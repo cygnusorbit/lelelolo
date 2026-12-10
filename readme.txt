@@ -1,6 +1,6 @@
 LELELOLO - nearby services marketplace
 ======================================
-Version: 0.0.1 = the next push. All work before the first push is counted as 0.0.0. (0.0.1 is already set in every package.json and app.json.)
+Version: 0.0.1
 Design doc: docs/MASTER_PLAN.md (master copy; the claude.ai Project doc design/nearby-services-marketplace-design.md is a synced copy)
 Live status: docs/STATUS.md. Claude Code loads CLAUDE.md + both docs automatically each session. Check with: npm run docs:check
 Stack: Expo (customer + vendor apps), Supabase (Postgres, RLS), Next.js admin (not started), TypeScript monorepo (npm workspaces + Turborepo).
@@ -30,8 +30,9 @@ RULES
   - Update this changelog BEFORE every git push.
 
 CHANGELOG
-  == 0.0.1 (next push: add new entries here) ==
+  == 0.0.1 (released 2026-12-10) ==
   2026-12-10  Version numbering started: the next push is 0.0.1; everything before it is 0.0.0.
+  2026-12-10  lelelolo is Born
   == 0.0.0 (everything before the first push) ==
   2026-12-10  Phase 0: monorepo skeleton, tokens, types (order rules, privacy rounding, availability, rewards), ui ToggleSwitch, empty customer and vendor Expo apps.
   2026-12-10  Phase 1: Supabase schema 0001 with row-level security; 0002 PostGIS search (unverified); 27 security tests.

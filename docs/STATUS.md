@@ -1,6 +1,7 @@
 # lelelolo — live status
 
 Last updated: 2026-12-10
+Current version: 0.0.1
 
 Read together with docs/MASTER_PLAN.md (the full design). Update this file at the end of every
 phase or work session. Build phases below (0-6) are build steps, not the marketing "Releases" in the plan.
