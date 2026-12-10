@@ -54,7 +54,8 @@ CHANGELOG
   2026-12-10  Push notifications groundwork: migration 0008 adds device_push_tokens plus register_push_token and unregister_push_token (own rows only, Expo token format checked); 3 new database tests (113 pass). The Expo client code and the sender Edge Function are not built yet.
   2026-12-10  Real-device setup: eas.json in both apps (development, development-simulator, preview, production), scripts/dev-vendor.sh (vendor Metro on 8081) and scripts/dev-customer.sh (native dev build), and docs/RELEASE_RUNBOOK.md (iPhone, EAS, TestFlight, push, Release 1.1 billing).
   2026-12-10  Push client helper createPushApi (packages/supabase/src/push.ts, 4 tests) and the sender Edge Function supabase/functions/send-push; the apps do not call them yet because expo-notifications is not installed.
-  2026-12-10  Safe area, back title, push tokens and helper, EAS and dev scripts; docs and checklist updated
+  2026-12-10  docs/TEST_CHECKLIST.md: steps 14, 16 and 18-20 re-checked in the real vendor app in the Simulator (offer, On my way, Arrived, proof photo, Done, chat photo) and all pass; the customer-side actions were run in the database.
+  2026-12-10  Safe area, back title, push tokens and helper, vendor app re-check; EAS and dev scripts; docs updated
   == 0.0.4 (released 2026-12-10) ==
   2026-12-10  Test setup: scripts/build-supabase-setup.sh builds supabase/setup/*.sql from the migrations; supabase/seed/test_seed.sql seeds the Bangkok franchise and first categories; docs/TEST_CHECKLIST.md is the 23-step walk-through for real devices (TEST Supabase project only).
   2026-12-10  Website dev and start now use port 3001 (3000 is taken by another project).

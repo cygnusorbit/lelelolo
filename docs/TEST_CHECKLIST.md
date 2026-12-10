@@ -53,3 +53,13 @@ Mark each step PASS or FAIL. For a FAIL, copy the exact error text or take a scr
 - Issue: there is no way back into an open request after leaving its screen (no My requests list).
 - Issue: the website /admin pages returned 500 (ENOENT zod) until apps/web/.next is removed after the dependency hoist.
 - Note: the Photos tile after Done is a grey placeholder because the test proof photo row has no image file.
+
+## Vendor app re-check (iOS Simulator, TEST project, 2026-12-10, late evening)
+The vendor app ran from its own Metro server (apps/vendor, port 8082 this time) and showed its own screens (My shop, Somchai Plumbing). Customer-side actions (create the request, choose the offer) were run in the database as the customer; every vendor action below was done by tapping in the real vendor app.
+- Step 14, vendor side: PASS. A photo sent from the vendor chat shows in the vendor app; the messages row is from the vendor with an image attached.
+- Step 16: PASS. Requests near me shows "About 460 m away (area only) - Cash - budget 500 - 9:53 left" with no exact location. An empty price is refused with "Enter your price in baht, for example 400"; a valid offer turns the button into "Update my offer" and adds "Withdraw my offer".
+- Step 18: PASS. On my way set the order to on_the_way, wrote one live-location row, and showed "Sharing your location with the customer until you arrive".
+- Step 19: PASS. I have arrived removed the live-location row (0 rows) and the location arrow left the status bar.
+- Step 20: PASS. Mark as done is greyed with "Add a proof photo first"; after Add proof of work photo (photo library fallback, no camera) the real photo shows as a thumbnail, Done is allowed, the order is done at the locked 44500 minor units, 1 proof photo, and 2 coin rewards were granted.
+- Not checked: the customer app showing the live distance for this order (customer app was not open in this pass).
+- Tooling note: the Simulator typing tool turns the digit 0 into the letter a and opens the accent popup, so offers were typed without zeros (445). This is a test-tooling issue, not an app bug.
