@@ -38,4 +38,4 @@ Keys for the Supabase TEST project, Google Maps and the SMS provider (go in .env
 
 ## Docs workflow
 - Master copy: docs/MASTER_PLAN.md. claude.ai Project doc design/nearby-services-marketplace-design.md is a copy.
-- Changelog lives in readme.txt and must be updated before every git push. Versions: 0.0.1 = the next push (already set in all package.json/app.json); all earlier work is 0.0.0.
+- Changelog lives in readme.txt and must be updated before every git push. Version 0.0.1 was released on 2026-12-10 (all earlier work is 0.0.0). Versions change ONLY on major pushes: `python3 scripts/update_version.py "message" X.Y.Z`. Small changes: `python3 scripts/update_version.py "message" --minor` (no bump, no tag; logged under "== Unreleased ==" until the next major push).

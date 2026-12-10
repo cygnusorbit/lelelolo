@@ -30,6 +30,8 @@ RULES
   - Update this changelog BEFORE every git push.
 
 CHANGELOG
+  == Unreleased (goes into the next major push) ==
+  2026-12-10  add minor push mode and release rules
   == 0.0.1 (released 2026-12-10) ==
   2026-12-10  Version numbering started: the next push is 0.0.1; everything before it is 0.0.0.
   2026-12-10  lelelolo is Born

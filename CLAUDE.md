@@ -19,6 +19,9 @@ are the master plan and the live status. They already answer most questions.
 - ~/Desktop/lelelolo-customer, -vendor, -driver are unused placeholders (pointer files only).
 - GitHub: https://github.com/cygnusorbit/lelelolo  ·  Dev test site: coming soon.
 - Commands: npm install · npm run typecheck · npm test · npm run docs:check
+- Release: MAJOR push = `python3 scripts/update_version.py "message" X.Y.Z` (bumps every version, tags, pushes).
+  SMALL change = `python3 scripts/update_version.py "message" --minor` (commit + push, no version bump, no tag).
+  Add `--dry-run` to preview. Run these in the user's own Terminal (a cloud session cannot push to GitHub).
 
 ## Working rules (from the user's Project instructions; follow all of them)
 1. Supply in-place Python safe-patches (`cat << 'EOF' | python3`) using str.replace or re.sub.
@@ -26,7 +29,7 @@ are the master plan and the live status. They already answer most questions.
 3. Multi-phase tasks: give the plan and your best recommendation first, then WAIT for approval before patching.
 4. Always use a Toggle-Slide button, never a check mark button.
 5. Save every patch in ~/Desktop/lelelolo/.patch-backups/ so the user can run it with python3.
-6. ALWAYS remind the user to update the changelog in readme.txt before pushing to git. Add new entries under the topmost version heading in the CHANGELOG (0.0.1 = the next push; everything before the first push is 0.0.0). Bump the heading and every package.json/app.json version together, only when the user says a release push is happening.
+6. ALWAYS remind the user to update the changelog in readme.txt before pushing to git. Add new entries under the topmost version heading in the CHANGELOG (0.0.1 = the next push; everything before the first push is 0.0.0). Versions change ONLY on major pushes (the user decides which push is major); small changes use `--minor` and are logged under "== Unreleased ==" in the changelog. Never bump versions on your own.
 7. Every piece of code, command and patch goes in its own fenced code block with a language tag. A full patch is ONE block, never split. Explanations stay outside the block.
 8. Before any patch: read the actual files first and quote the exact lines being changed. Never assume file structure.
 9. Fix the root cause. After patching, search the whole project for the same pattern and fix every instance, or list the ones skipped and why.

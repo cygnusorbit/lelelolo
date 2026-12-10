@@ -8,6 +8,9 @@ Usage (run from anywhere; always run it inside ~/Desktop/lelelolo):
     python3 scripts/update_version.py "commit message"            # bumps the patch number
     python3 scripts/update_version.py "commit message" 0.0.1 --dry-run   # show what would change, write nothing
     python3 scripts/update_version.py "commit message" 0.0.1 --no-push   # do everything except the push
+    python3 scripts/update_version.py "commit message" --minor           # SMALL change: commit + push, no version bump, no tag
+                                                                         # (logged under "== Unreleased ==" in the changelog;
+                                                                         #  the next major push turns that heading into the release)
 
 Version rule: plain semver X.Y.Z with no leading zeros (0.0.01 is written as 0.0.1).
 Everything before the first release push is 0.0.0; the next push is 0.0.1.
@@ -48,7 +51,8 @@ def die(msg, code=1):
 raw_args = sys.argv[1:]
 DRY = "--dry-run" in raw_args
 NO_PUSH = "--no-push" in raw_args
-raw_args = [a for a in raw_args if a not in ("--dry-run", "--no-push")]
+MINOR = "--minor" in raw_args
+raw_args = [a for a in raw_args if a not in ("--dry-run", "--no-push", "--minor")]
 
 # Strip straight and curly quotes: a message typed with curly quotes reaches the
 # script as several words ("lelelolo is Born") and is re-joined below.
@@ -80,7 +84,11 @@ def parse_ver(text):
 
 
 cur_t = parse_ver(current_version) or (0, 0, 0)
-if requested is None:
+if MINOR:
+    if requested is not None:
+        die("--minor does not take a version number. Versions change only on major pushes: run without --minor.")
+    target_t = cur_t
+elif requested is None:
     target_t = (cur_t[0], cur_t[1], cur_t[2] + 1)
 else:
     target_t = parse_ver(requested)
@@ -94,7 +102,10 @@ tag_name = f"working-stable-v{target_version}"
 branch_backup = f"backup/{tag_name}"
 today = datetime.date.today().isoformat()
 
-print(f"=== [{PROJECT}] SYNCHRONIZING TO VERSION {target_version} (current: {current_version}) ===")
+if MINOR:
+    print(f"=== [{PROJECT}] MINOR PUSH (version stays {current_version}, no tag) ===")
+else:
+    print(f"=== [{PROJECT}] SYNCHRONIZING TO VERSION {target_version} (current: {current_version}) ===")
 print(f"=== [{PROJECT}] COMMIT MESSAGE: '{commit_msg}' ===")
 if DRY:
     print("=== DRY RUN: nothing will be written and git will not be touched ===")
@@ -132,7 +143,7 @@ def current_of(path, data):
 
 VERSION_KEY_RE = re.compile(r'("version"\s*:\s*")([^"]*)(")')
 
-for vf in version_files():
+for vf in ([] if MINOR else version_files()):
     rel = vf.relative_to(repo_dir).as_posix()
     text = vf.read_text(encoding="utf-8")
     try:
@@ -160,10 +171,15 @@ for vf in version_files():
 # 4. readme.txt: Version line + CHANGELOG entry
 # ----------------------------------------------------------------------
 HEADING_RE = re.compile(r"^\s*==\s*(\d+\.\d+\.\d+)\b.*==\s*$")
+UNREL_RE = re.compile(r"^\s*==\s*Unreleased\b.*==\s*$")
+ANY_HEAD_RE = re.compile(r"^\s*==\s*\S.*==\s*$")
+UNRELEASED_HEAD = "  == Unreleased (goes into the next major push) =="
 readme = repo_dir / "readme.txt"
 if readme.is_file():
     text = readme.read_text(encoding="utf-8")
-    if re.search(r"^Version:.*$", text, re.M):
+    if MINOR:
+        pass  # small change: the Version line stays as it is
+    elif re.search(r"^Version:.*$", text, re.M):
         text = re.sub(r"^Version:.*$", f"Version: {target_version}", text, count=1, flags=re.M)
     else:
         text = re.sub(r"^(=+)\n", rf"\1\nVersion: {target_version}\n", text, count=1, flags=re.M)
@@ -173,18 +189,26 @@ if readme.is_file():
         die("readme.txt has no CHANGELOG line; add one before running this script.")
     cl = lines.index("CHANGELOG")
     entry = f"  {today}  {commit_msg}"
-    head = f"  == {target_version} (released {today}) =="
+    head = UNRELEASED_HEAD if MINOR else f"  == {target_version} (released {today}) =="
     hidx = None
+    unrel = None
     for i in range(cl + 1, len(lines)):
+        if UNREL_RE.match(lines[i]) and unrel is None:
+            unrel = i
+            if MINOR:
+                hidx = i
+                break
         hm = HEADING_RE.match(lines[i])
-        if hm and hm.group(1) == target_version:
+        if not MINOR and hm and hm.group(1) == target_version:
             hidx = i
             break
+    if hidx is None and not MINOR and unrel is not None:
+        hidx = unrel  # entries logged as Unreleased become this release
     if hidx is None:
         lines[cl + 1:cl + 1] = [head, entry]
     else:
         lines[hidx] = head
-        end = next((i for i in range(hidx + 1, len(lines)) if HEADING_RE.match(lines[i])), len(lines))
+        end = next((i for i in range(hidx + 1, len(lines)) if ANY_HEAD_RE.match(lines[i])), len(lines))
         section = [l.strip() for l in lines[hidx + 1:end]]
         if commit_msg not in " ".join(section):
             last = end
@@ -204,7 +228,9 @@ if status.is_file():
     text = status.read_text(encoding="utf-8")
     if re.search(r"^Last updated:.*$", text, re.M):
         text = re.sub(r"^Last updated:.*$", f"Last updated: {today}", text, count=1, flags=re.M)
-        if re.search(r"^Current version:.*$", text, re.M):
+        if MINOR:
+            pass  # small change: Current version stays as it is
+        elif re.search(r"^Current version:.*$", text, re.M):
             text = re.sub(r"^Current version:.*$", f"Current version: {target_version}", text, count=1, flags=re.M)
         else:
             text = re.sub(r"^(Last updated:.*)$", rf"\1\nCurrent version: {target_version}", text, count=1, flags=re.M)
@@ -242,7 +268,10 @@ if checker.is_file():
         die("docs check reported FAIL lines above. Fix them, then re-run.")
 
 if DRY:
-    print(f"\n[DRY RUN] would commit '{commit_msg}', tag {tag_name}, branch {branch_backup}, then push origin {BRANCH}.")
+    if MINOR:
+        print(f"\n[DRY RUN] would commit '{commit_msg}' and push origin {BRANCH} (no version bump, no tag).")
+    else:
+        print(f"\n[DRY RUN] would commit '{commit_msg}', tag {tag_name}, branch {branch_backup}, then push origin {BRANCH}.")
     print(f"[SUMMARY] files that would change: {len(UPDATED)} ({', '.join(UPDATED) or 'none'})")
     sys.exit(0)
 
@@ -298,11 +327,12 @@ else:
     die("git commit failed (is git user.name / user.email set?):\n"
         + (commit_res.stderr.strip() or commit_res.stdout.strip()))
 
-run_git(["tag", "-a", "-f", tag_name, "-m", f"{PROJECT.lower()} {target_version}: {commit_msg}"])
-print(f"[OK] git tag -a {tag_name}")
+if not MINOR:
+    run_git(["tag", "-a", "-f", tag_name, "-m", f"{PROJECT.lower()} {target_version}: {commit_msg}"])
+    print(f"[OK] git tag -a {tag_name}")
 
-run_git(["branch", "-f", branch_backup])
-print(f"[OK] git branch {branch_backup}")
+    run_git(["branch", "-f", branch_backup])
+    print(f"[OK] git branch {branch_backup}")
 
 if NO_PUSH:
     print(f"\n[STOPPED] --no-push given. Commit and tag are local. Push later with: git push -u origin {BRANCH}")
@@ -319,11 +349,15 @@ if push_res.returncode != 0:
     sys.exit(2)
 print(f"[SUCCESS] Pushed to origin/{BRANCH}.")
 
-tag_res = run_git(["push", "origin", f"+refs/tags/{tag_name}"], allow_fail=True)
-if tag_res.returncode == 0:
-    print(f"[OK] pushed tag {tag_name}")
-else:
-    print(f"[WARNING] tag {tag_name} was not pushed:\n{tag_res.stderr.strip()}")
+if not MINOR:
+    tag_res = run_git(["push", "origin", f"+refs/tags/{tag_name}"], allow_fail=True)
+    if tag_res.returncode == 0:
+        print(f"[OK] pushed tag {tag_name}")
+    else:
+        print(f"[WARNING] tag {tag_name} was not pushed:\n{tag_res.stderr.strip()}")
 
 print(f"[SUMMARY] files updated: {len(UPDATED)} ({', '.join(UPDATED) or 'none'}) | files changed in commit: {total_changed}")
-print(f"\n[COMPLETE] Version {target_version} updated, committed as '{commit_msg}', and pushed.")
+if MINOR:
+    print(f"\n[COMPLETE] Minor change committed as '{commit_msg}' and pushed (version stays {current_version}).")
+else:
+    print(f"\n[COMPLETE] Version {target_version} updated, committed as '{commit_msg}', and pushed.")
