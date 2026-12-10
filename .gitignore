@@ -10,3 +10,4 @@ dist
 _to_delete
 .claude/settings.local.json
 .patch-backups/_originals/
+__pycache__/

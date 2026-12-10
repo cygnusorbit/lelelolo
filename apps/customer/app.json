@@ -3,7 +3,7 @@
     "name": "Lelelolo",
     "slug": "lelelolo",
     "scheme": "lelelolo",
-    "version": "0.0.1",
+    "version": "0.0.2",
     "orientation": "portrait",
     "plugins": [
       "expo-router",

@@ -45,6 +45,7 @@ export default function MyShop() {
       {canSubmit ? <Button label="Send for approval" onPress={() => dispatch({ type: 'submit_for_approval' })} /> : null}
 
       <View style={{ gap: spacing.sm }}>
+        <Button label="Orders" onPress={() => router.push('/orders')} />
         <Button label="Shop profile" variant="secondary" onPress={() => router.push('/profile')} />
         <Button label="Services and products" variant="secondary" onPress={() => router.push('/catalog')} />
         <Button label="Weekly hours" variant="secondary" onPress={() => router.push('/schedule')} />

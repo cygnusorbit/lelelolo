@@ -1,0 +1,16 @@
+import { useLocalSearchParams } from 'expo-router';
+import { Text, View } from 'react-native';
+import { colors, fontSizes, spacing } from '@lelelolo/tokens';
+import { ChatThread } from '@lelelolo/ui';
+import { useChat } from '../../src/state/session';
+
+export default function Chat() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const { messages, send, error, userId } = useChat(id);
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      {error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body, padding: spacing.lg }}>{error}</Text> : null}
+      <ChatThread messages={messages} myUserId={userId} onSend={send} />
+    </View>
+  );
+}

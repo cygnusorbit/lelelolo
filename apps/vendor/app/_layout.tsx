@@ -14,6 +14,9 @@ export default function RootLayout() {
           <Stack.Screen name="profile" options={{ title: 'Shop profile' }} />
           <Stack.Screen name="catalog" options={{ title: 'Services and products' }} />
           <Stack.Screen name="schedule" options={{ title: 'Weekly hours' }} />
+          <Stack.Screen name="orders/index" options={{ title: 'Orders' }} />
+          <Stack.Screen name="orders/[id]" options={{ title: 'Order' }} />
+          <Stack.Screen name="chat/[id]" options={{ title: 'Chat' }} />
         </Stack>
       </VendorProvider>
     </AuthProvider>

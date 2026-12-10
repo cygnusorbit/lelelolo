@@ -1,6 +1,6 @@
 LELELOLO - nearby services marketplace
 ======================================
-Version: 0.0.1
+Version: 0.0.2
 Design doc: docs/MASTER_PLAN.md (master copy; the claude.ai Project doc design/nearby-services-marketplace-design.md is a synced copy)
 Live status: docs/STATUS.md. Claude Code loads CLAUDE.md + both docs automatically each session. Check with: npm run docs:check
 Stack: Expo (customer + vendor apps), Supabase (Postgres, RLS), Next.js admin (not started), TypeScript monorepo (npm workspaces + Turborepo).
@@ -30,8 +30,10 @@ RULES
   - Update this changelog BEFORE every git push.
 
 CHANGELOG
-  == Unreleased (goes into the next major push) ==
+  == 0.0.2 (released 2026-12-10) ==
+  2026-12-10  Phase 4: orders with server-computed locked price, time-slot booking (no double booking), extra charges the customer approves, chat; customer and vendor order screens; phone sign-in for both apps; sign-up profile trigger; tenant-isolation hardening (migrations 0003, 0004); 59 database security tests.
   2026-12-10  add minor push mode and release rules
+  2026-12-10  Phase 4: orders, booking, price lock, chat
   == 0.0.1 (released 2026-12-10) ==
   2026-12-10  Version numbering started: the next push is 0.0.1; everything before it is 0.0.0.
   2026-12-10  lelelolo is Born

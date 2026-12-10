@@ -35,8 +35,11 @@ export const makeDb = async (): Promise<PGlite> => {
     create function auth.uid() returns uuid language sql stable as
       $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
     grant usage on schema auth to anon, authenticated;
+    create table auth.users (id uuid primary key default gen_random_uuid(), phone text, raw_user_meta_data jsonb not null default '{}'::jsonb);
   `);
   await db.exec(migration('0001_core.sql'));
+  await db.exec(migration('0003_orders_booking_chat.sql'));
+  await db.exec(migration('0004_signup_profiles.sql'));
   await db.exec(`
     insert into franchises (id, name, is_master) values ('${ID.fA}','Franchise A',false),('${ID.fB}','Franchise B',false);
     insert into profiles (id, role, franchise_id, display_name, phone) values
@@ -56,6 +59,8 @@ export const makeDb = async (): Promise<PGlite> => {
     insert into offers (id, franchise_id, vendor_id, category_id, title, price_minor) values
       ('${ID.offerA}','${ID.fA}','${ID.vendorA}','${ID.cat}','Fix tap',30000),
       ('${ID.offerA2}','${ID.fA}','${ID.vendorA2}','${ID.cat}','Fix pipe',50000);
+    update vendors set schedule = (select jsonb_agg(jsonb_build_object('weekday', d, 'start', '08:00', 'end', '20:00')) from generate_series(0, 6) d);
+    update offers set duration_minutes = 60 where id = '${ID.offerA}';
     insert into orders (id, franchise_id, customer_id, vendor_id, locked_price_minor) values
       ('${ID.orderA}','${ID.fA}','${ID.custA}','${ID.vendorA}',30000),
       ('${ID.orderB}','${ID.fB}','${ID.custB}','${ID.vendorB}',20000);

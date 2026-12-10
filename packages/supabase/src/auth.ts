@@ -1,8 +1,11 @@
+/** Chosen when someone first signs up. The database accepts only these two (0004_signup_profiles.sql). */
+export type SignUpRole = 'customer' | 'vendor';
+
 export type AuthResult = { ok: true } | { ok: false; message: string };
 
 /** The small slice of supabase.auth that we use, so it can be tested without a network. */
 export type AuthClient = {
-  signInWithOtp: (args: { phone: string }) => Promise<{ error: { message: string; status?: number } | null }>;
+  signInWithOtp: (args: { phone: string; options?: { data: { role: SignUpRole } } }) => Promise<{ error: { message: string; status?: number } | null }>;
   verifyOtp: (args: { phone: string; token: string; type: 'sms' }) => Promise<{ error: { message: string; status?: number } | null }>;
   signOut: () => Promise<{ error: { message: string } | null }>;
 };
@@ -15,8 +18,8 @@ const friendly = (e: { message: string; status?: number }): string => {
 };
 
 export const createPhoneAuth = (auth: AuthClient) => ({
-  sendCode: async (phoneE164: string): Promise<AuthResult> => {
-    const { error } = await auth.signInWithOtp({ phone: phoneE164 });
+  sendCode: async (phoneE164: string, role?: SignUpRole): Promise<AuthResult> => {
+    const { error } = await auth.signInWithOtp(role ? { phone: phoneE164, options: { data: { role } } } : { phone: phoneE164 });
     return error ? { ok: false, message: friendly(error) } : { ok: true };
   },
   verifyCode: async (phoneE164: string, code: string): Promise<AuthResult> => {

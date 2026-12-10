@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { useRouter } from 'expo-router';
 import { Modal, Text, View } from 'react-native';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
-import { Screen } from '@lelelolo/ui';
-import { categories, seedVendors } from '../src/data/seed';
+import { Button, Screen } from '@lelelolo/ui';
+import { useCatalog } from '../src/data/useCatalog';
+import { useApis, useAuth } from '../src/state/session';
 import { useLookAround } from '../src/state/useLookAround';
 import { useRememberedView } from '../src/state/useRememberedView';
 import { useSearchCenter } from '../src/state/useSearchCenter';
@@ -15,27 +17,45 @@ import { ViewSwitch } from '../src/components/ViewSwitch';
 export default function LookAround() {
   const [mode, setMode] = useRememberedView();
   const { center, source } = useSearchCenter();
-  const la = useLookAround(seedVendors, center);
+  const { vendors, categories, source: catalogSource } = useCatalog();
+  const la = useLookAround(vendors, center);
+  const router = useRouter();
+  const { status } = useAuth();
+  const apis = useApis();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = la.results.find((r) => r.id === selectedId) ?? null;
-  const noop = () => { /* Order and Chat arrive in Phase 4 */ };
+  const [chatError, setChatError] = useState<string | null>(null);
+  const goOrder = (id: string) => {
+    if (status !== 'signed_in') { router.push('/sign-in'); return; }
+    const name = la.results.find((r) => r.id === id)?.name;
+    router.push({ pathname: '/order/[vendorId]', params: { vendorId: id, ...(name ? { name } : {}) } });
+  };
+  const goChat = async (id: string) => {
+    setChatError(null);
+    if (status !== 'signed_in' || !apis) { router.push('/sign-in'); return; }
+    const r = await apis.chat.openConversation(id);
+    if (r.ok) router.push({ pathname: '/chat/[id]', params: { id: r.data } });
+    else setChatError(r.message);
+  };
 
   return (
     <Screen title="Look Around">
       <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>
-        Beta · sample providers{source === 'denied' ? ' · location off, showing central Bangkok' : ''} · {la.results.length} nearby
+        Beta · {catalogSource === 'live' ? 'live providers' : 'sample providers'}{source === 'denied' ? ' · location off, showing central Bangkok' : ''} · {la.results.length} nearby
       </Text>
       <ViewSwitch mode={mode} onChange={setMode} onOpenFilters={() => setFiltersOpen(true)} />
+      <Button label={status === 'signed_in' ? 'My orders' : 'Sign in'} variant="secondary" onPress={() => router.push(status === 'signed_in' ? '/orders' : '/sign-in')} />
+      {chatError ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.caption }}>{chatError}</Text> : null}
       <View style={{ flex: 1, marginHorizontal: -spacing.lg }}>
         {mode === 'map' ? (
           <VendorMap center={center} results={la.results} categories={categories} selectedId={selectedId} onSelect={setSelectedId} onBoundsChange={la.setBounds} />
         ) : (
-          <VendorGrid results={la.results} categories={categories} onOrder={noop} onChat={noop} />
+          <VendorGrid results={la.results} categories={categories} onOrder={goOrder} onChat={(id) => { void goChat(id); }} />
         )}
         {mode === 'map' && selected ? (
           <View style={{ position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: spacing.lg }}>
-            <VendorCard vendor={selected} categoryName={categories.find((c) => c.id === selected.categoryId)?.name ?? ''} onOrder={noop} onChat={noop} />
+            <VendorCard vendor={selected} categoryName={categories.find((c) => c.id === selected.categoryId)?.name ?? ''} onOrder={() => goOrder(selected.id)} onChat={() => { void goChat(selected.id); }} />
           </View>
         ) : null}
       </View>

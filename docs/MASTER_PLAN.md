@@ -317,8 +317,10 @@ Code lives in the monorepo `~/Desktop/lelelolo` (apps: `customer`, `vendor`; pac
 | 1 | Supabase schema with row-level security, 27 security tests; PostGIS search functions (`0002`) | Schema done and tested; PostGIS file written but not run |
 | 2 | Look Around: search, filters, live counts, sorting, clustering; Map and Grid screens (sample data) | Done; screens never run on a phone |
 | 3 | Vendor app: phone-code sign-in, profile with required photo, catalog, weekly hours, online switch with approval and auto-offline | Done; screens never run on a phone; "send for approval" is local only |
-| 4 | Orders, time-slot booking, price lock, chat | Not started |
+| 4 | Orders, time-slot booking, price lock, chat (4a database and rules, 4b order screens, 4c chat) | Built and tested in an in-process database (59 security tests); screens typecheck but never ran on a phone; nothing run against a live Supabase project |
 | 5 | Request now, live tracking, proof of delivery | Not started |
 | 6 | Website: Master admin, franchise dashboard, rewards, affiliates | Not started |
+
+Phase 4 notes: orders are created only by the database function `place_order` (the app sends offer ids and quantities, never a price); the price is locked at creation; booking slots cannot overlap per vendor; extra charges need the customer's approval; chat is limited to the two people in an order or a pre-order conversation. Migrations `0003` (orders, booking, chat) and `0004` (sign-up profiles, tenant-isolation hardening). The vendor shop is not yet synced to Supabase (next: Phase 3b).
 
 Not yet verified: anything on a real phone, the PostGIS functions, the real SMS provider, and any connection to a live Supabase project. Keys for Supabase (test project), Google Maps and the SMS provider are still needed.

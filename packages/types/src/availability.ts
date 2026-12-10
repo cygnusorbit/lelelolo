@@ -1,6 +1,6 @@
 export type ScheduleSlot = { weekday: number; start: string; end: string }; // weekday 0=Sun..6=Sat, HH:MM
 
-const toMinutes = (hhmm: string): number => {
+export const toMinutes = (hhmm: string): number => {
   const [h, m] = hhmm.split(':').map(Number);
   return (h ?? 0) * 60 + (m ?? 0);
 };

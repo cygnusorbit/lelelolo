@@ -1,0 +1,18 @@
+import { describe, expect, it } from 'vitest';
+import { listingsFromRows } from './rows';
+
+const id = (n: number) => `123e4567-e89b-12d3-a456-42661417400${n}`;
+const row = (n: number, over: Record<string, unknown> = {}) => ({ id: id(n), shop_name: `Shop ${n}`, category_id: id(9), lat: 13.75, lng: 100.5, online: true, published: true, approved: true, schedule: [], ...over });
+
+describe('listingsFromRows', () => {
+  it('uses the lowest offer price and leaves ratings empty', () => {
+    const [l] = listingsFromRows([row(1)], [{ vendor_id: id(1), price_minor: 50000 }, { vendor_id: id(1), price_minor: 30000 }, { vendor_id: id(2), price_minor: 1 }]);
+    expect(l).toMatchObject({ name: 'Shop 1', minPriceMinor: 30000, ratingAverage: null, reviewCount: 0, verified: false, location: { lat: 13.75, lng: 100.5 } });
+  });
+  it('has no price when the provider has no offers', () => {
+    expect(listingsFromRows([row(1)], [])[0]?.minPriceMinor).toBeNull();
+  });
+  it('skips providers that have no category or no location', () => {
+    expect(listingsFromRows([row(1, { category_id: null }), row(2, { lat: null }), row(3, { lng: null }), row(4)], []).map((l) => l.id)).toEqual([id(4)]);
+  });
+});
