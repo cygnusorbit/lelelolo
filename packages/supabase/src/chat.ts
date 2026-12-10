@@ -47,6 +47,16 @@ export const createChatApi = (client: SupabaseClient) => ({
     return row.success ? ok(toMessageView(row.data)) : unexpected();
   },
 
+  /** Sends a photo that is already uploaded to the chat folder, with an optional caption. */
+  async sendImage(conversationId: string, senderId: string, path: string, caption = ''): Promise<ApiResult<MessageView>> {
+    const text = caption.trim();
+    if (text.length > MAX_MESSAGE_LENGTH) return { ok: false, message: `Messages can be up to ${MAX_MESSAGE_LENGTH} characters` };
+    const { data, error } = await client.from('messages').insert({ conversation_id: conversationId, sender_id: senderId, body: text, image_path: path }).select('*').single();
+    if (error) return failed(error);
+    const row = MessageRowSchema.safeParse(data);
+    return row.success ? ok(toMessageView(row.data)) : unexpected();
+  },
+
   async markRead(conversationId: string, userId: string): Promise<void> {
     await client.from('conversation_members').update({ last_read_at: new Date().toISOString() }).eq('conversation_id', conversationId).eq('user_id', userId);
   },

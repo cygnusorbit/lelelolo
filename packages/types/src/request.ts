@@ -1,0 +1,75 @@
+import { z } from 'zod';
+import { PaymentMethodSchema } from './domain';
+
+/** Request now: how long a request stays open and how the search widens. Mirrors app.request_radius_m in migration 0006. */
+export const REQUEST_EXPIRY_MINUTES = 10;
+export const REQUEST_MAX_NOTE = 500;
+export const REQUEST_MAX_OPEN = 3;
+
+export const requestRadiusMeters = (createdAtMs: number, nowMs: number): number => {
+  const age = nowMs - createdAtMs;
+  if (age < 2 * 60_000) return 3000;
+  if (age < 4 * 60_000) return 5000;
+  return 10_000;
+};
+export const requestSecondsLeft = (expiresAtMs: number, nowMs: number): number => Math.max(0, Math.ceil((expiresAtMs - nowMs) / 1000));
+export const formatCountdown = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+export const requestStatuses = ['open', 'matched', 'cancelled'] as const;
+export const RequestRowSchema = z.object({
+  id: z.string().uuid(), category_id: z.string().uuid(), note: z.string(), budget_minor: z.number().int().nullable(),
+  payment_method: PaymentMethodSchema, status: z.enum(requestStatuses), order_id: z.string().uuid().nullable(),
+  created_at: z.string(), expires_at: z.string(),
+});
+export type RequestView = {
+  id: string; categoryId: string; note: string; budgetMinor: number | null; paymentMethod: z.infer<typeof PaymentMethodSchema>;
+  status: (typeof requestStatuses)[number]; orderId: string | null; createdAtMs: number; expiresAtMs: number;
+};
+export const toRequestView = (r: z.infer<typeof RequestRowSchema>): RequestView => ({
+  id: r.id, categoryId: r.category_id, note: r.note, budgetMinor: r.budget_minor, paymentMethod: r.payment_method, status: r.status,
+  orderId: r.order_id, createdAtMs: Date.parse(r.created_at), expiresAtMs: Date.parse(r.expires_at),
+});
+/** Open and not yet expired (the database only flips the status when someone chooses or cancels). */
+export const isRequestOpen = (r: Pick<RequestView, 'status' | 'expiresAtMs'>, nowMs: number): boolean => r.status === 'open' && nowMs < r.expiresAtMs;
+
+/** An offer from a provider, as the customer sees it. */
+export const OfferRowSchema = z.object({
+  id: z.string().uuid(), vendor_id: z.string().uuid(), shop_name: z.string(), price_minor: z.number().int(), eta_minutes: z.number().int(),
+  distance_m: z.number().nullable(), created_at: z.string(),
+});
+export type RequestOfferView = { id: string; vendorId: string; shopName: string; priceMinor: number; etaMinutes: number; distanceM: number | null };
+export const toOfferView = (r: z.infer<typeof OfferRowSchema>): RequestOfferView => ({
+  id: r.id, vendorId: r.vendor_id, shopName: r.shop_name.trim() === '' ? 'Provider' : r.shop_name, priceMinor: r.price_minor, etaMinutes: r.eta_minutes, distanceM: r.distance_m,
+});
+
+/** A request as a provider sees it: rounded area only. */
+export const OpenRequestRowSchema = z.object({
+  id: z.string().uuid(), category_id: z.string().uuid(), note: z.string(), budget_minor: z.number().int().nullable(),
+  payment_method: PaymentMethodSchema, distance_m: z.number(), created_at: z.string(), expires_at: z.string(),
+  my_offer_status: z.enum(['offered', 'chosen', 'declined', 'withdrawn']).nullable(), my_offer_id: z.string().uuid().nullable(),
+});
+export type OpenRequestView = {
+  id: string; categoryId: string; note: string; budgetMinor: number | null; paymentMethod: z.infer<typeof PaymentMethodSchema>;
+  distanceM: number; createdAtMs: number; expiresAtMs: number; myOfferStatus: 'offered' | 'chosen' | 'declined' | 'withdrawn' | null; myOfferId: string | null;
+};
+export const toOpenRequestView = (r: z.infer<typeof OpenRequestRowSchema>): OpenRequestView => ({
+  id: r.id, categoryId: r.category_id, note: r.note, budgetMinor: r.budget_minor, paymentMethod: r.payment_method, distanceM: r.distance_m,
+  createdAtMs: Date.parse(r.created_at), expiresAtMs: Date.parse(r.expires_at), myOfferStatus: r.my_offer_status, myOfferId: r.my_offer_id,
+});
+
+export const NewRequestSchema = z.object({
+  categoryId: z.string().uuid('Choose a service'),
+  note: z.string().trim().max(REQUEST_MAX_NOTE, `Up to ${REQUEST_MAX_NOTE} characters`),
+  budgetMinor: z.number().int().nonnegative().max(100_000_000).nullable(),
+  paymentMethod: PaymentMethodSchema,
+  location: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }, { required_error: 'Share your location so providers know which area you are in' }),
+});
+export type NewRequest = z.infer<typeof NewRequestSchema>;
+export const createRequestRpcArgs = (r: NewRequest) => ({
+  p_category: r.categoryId, p_note: r.note, p_budget_minor: r.budgetMinor, p_payment: r.paymentMethod, p_lat: r.location.lat, p_lng: r.location.lng,
+});
+
+export const AnswerSchema = z.object({
+  priceMinor: z.number().int('Enter the price in baht').min(0, 'Enter the price in baht').max(100_000_000),
+  etaMinutes: z.number().int('Enter minutes as a whole number').min(1, 'Arrival time is at least 1 minute').max(600, 'Arrival time is at most 600 minutes'),
+});

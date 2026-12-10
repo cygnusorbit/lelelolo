@@ -1,0 +1,75 @@
+'use client';
+import type { CSSProperties, ReactNode } from 'react';
+import { colors, fontSizes, minHitArea, radius, sizes, spacing } from '@lelelolo/tokens';
+
+const base: CSSProperties = { fontSize: fontSizes.body, color: colors.text };
+
+export const H1 = ({ children }: { children: ReactNode }) => <h1 style={{ fontSize: fontSizes.headline, fontWeight: 700, margin: 0, color: colors.text }}>{children}</h1>;
+export const H2 = ({ children }: { children: ReactNode }) => <h2 style={{ fontSize: fontSizes.title, fontWeight: 700, margin: 0, color: colors.text }}>{children}</h2>;
+export const Muted = ({ children }: { children: ReactNode }) => <p style={{ ...base, color: colors.textMuted, margin: 0 }}>{children}</p>;
+export const Stack = ({ children, gap = spacing.md }: { children: ReactNode; gap?: number }) => <div style={{ display: 'flex', flexDirection: 'column', gap }}>{children}</div>;
+export const Row = ({ children, gap = spacing.sm }: { children: ReactNode; gap?: number }) => <div style={{ display: 'flex', flexWrap: 'wrap', gap, alignItems: 'center' }}>{children}</div>;
+
+export const Card = ({ children }: { children: ReactNode }) => (
+  <section style={{ background: colors.surface, border: `${sizes.borderThin}px solid ${colors.border}`, borderRadius: radius.lg, padding: spacing.lg, display: 'flex', flexDirection: 'column', gap: spacing.md }}>{children}</section>
+);
+
+export const Notice = ({ kind, children }: { kind: 'error' | 'ok' | 'info'; children: ReactNode }) => (
+  <p role={kind === 'error' ? 'alert' : 'status'} style={{ ...base, margin: 0, color: kind === 'error' ? colors.danger : kind === 'ok' ? colors.success : colors.textMuted }}>{children}</p>
+);
+
+export const Button = ({ label, onClick, variant = 'primary', disabled = false, type = 'button' }: { label: string; onClick?: () => void; variant?: 'primary' | 'secondary'; disabled?: boolean; type?: 'button' | 'submit' }) => (
+  <button
+    type={type}
+    onClick={onClick}
+    disabled={disabled}
+    style={{
+      minHeight: minHitArea, padding: `0 ${spacing.lg}px`, borderRadius: radius.md, fontSize: fontSizes.body, fontWeight: 500, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1,
+      background: variant === 'primary' ? colors.primary : colors.background, color: variant === 'primary' ? colors.primaryText : colors.text,
+      border: variant === 'primary' ? 'none' : `${sizes.borderThin}px solid ${colors.border}`,
+    }}
+  >{label}</button>
+);
+
+const inputStyle: CSSProperties = { minHeight: minHitArea, padding: `0 ${spacing.md}px`, borderRadius: radius.md, border: `${sizes.borderThin}px solid ${colors.border}`, fontSize: fontSizes.body, color: colors.text, background: colors.background, boxSizing: 'border-box', width: '100%' };
+
+export const Field = ({ label, value, onChange, placeholder, type = 'text', inputMode, maxLength }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; type?: string; inputMode?: 'text' | 'numeric' | 'decimal' | 'tel'; maxLength?: number }) => (
+  <label style={{ display: 'flex', flexDirection: 'column', gap: spacing.xs, flex: 1, minWidth: 160 }}>
+    <span style={{ ...base, fontWeight: 500 }}>{label}</span>
+    <input style={inputStyle} value={value} type={type} inputMode={inputMode} maxLength={maxLength} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+  </label>
+);
+
+export const Select = ({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: readonly { value: string; label: string }[] }) => (
+  <label style={{ display: 'flex', flexDirection: 'column', gap: spacing.xs, flex: 1, minWidth: 160 }}>
+    <span style={{ ...base, fontWeight: 500 }}>{label}</span>
+    <select style={inputStyle} value={value} onChange={(e) => onChange(e.target.value)}>
+      {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+    </select>
+  </label>
+);
+
+/** The slide switch used everywhere instead of check boxes (project rule). Works with mouse, touch and keyboard. */
+export const Switch = ({ label, value, onChange, disabled = false }: { label: string; value: boolean; onChange: (next: boolean) => void; disabled?: boolean }) => (
+  <button
+    type="button" role="switch" aria-checked={value} aria-label={label} disabled={disabled} onClick={() => onChange(!value)}
+    style={{ display: 'inline-flex', alignItems: 'center', gap: spacing.sm, minHeight: minHitArea, background: 'none', border: 'none', padding: 0, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1, ...base }}
+  >
+    <span style={{ position: 'relative', width: sizes.toggleTrackWidth, height: sizes.toggleTrackHeight, borderRadius: radius.pill, background: value ? colors.primary : colors.toggleOff, transition: 'background 120ms' }}>
+      <span style={{ position: 'absolute', top: (sizes.toggleTrackHeight - sizes.toggleKnob) / 2, left: value ? sizes.toggleTrackWidth - sizes.toggleKnob - (sizes.toggleTrackHeight - sizes.toggleKnob) / 2 : (sizes.toggleTrackHeight - sizes.toggleKnob) / 2, width: sizes.toggleKnob, height: sizes.toggleKnob, borderRadius: radius.pill, background: colors.toggleKnob, transition: 'left 120ms' }} />
+    </span>
+    <span>{label}</span>
+  </button>
+);
+
+export const Table = ({ head, rows, empty }: { head: readonly string[]; rows: readonly (readonly ReactNode[])[]; empty: string }) => (
+  <div style={{ overflowX: 'auto' }}>
+    <table style={{ borderCollapse: 'collapse', width: '100%', ...base }}>
+      <thead><tr>{head.map((h) => <th key={h} style={{ textAlign: 'left', padding: spacing.sm, borderBottom: `${sizes.borderThin}px solid ${colors.border}`, color: colors.textMuted, fontWeight: 500, fontSize: fontSizes.caption }}>{h}</th>)}</tr></thead>
+      <tbody>
+        {rows.length === 0 ? <tr><td colSpan={head.length} style={{ padding: spacing.md, color: colors.textMuted }}>{empty}</td></tr> : null}
+        {rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} style={{ padding: spacing.sm, borderBottom: `${sizes.borderThin}px solid ${colors.border}`, verticalAlign: 'middle' }}>{c}</td>)}</tr>)}
+      </tbody>
+    </table>
+  </div>
+);

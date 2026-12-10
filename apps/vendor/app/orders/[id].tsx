@@ -2,10 +2,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
-import { canProposeExtra, vendorActions, type OrderAction } from '@lelelolo/types';
-import { Button, Card, OrderDetailView, Screen, TextField, confirmAction } from '@lelelolo/ui';
+import { canProposeExtra, photoKinds, photoLabel, vendorActions, type OrderAction } from '@lelelolo/types';
+import { Button, Card, OrderDetailView, PhotoGrid, Screen, TextField, confirmAction } from '@lelelolo/ui';
 import { bahtToMinor } from '@lelelolo/vendor-core';
-import { useApis, useOrderDetail } from '../../src/state/AuthProvider';
+import { choosePhoto, currentPosition } from '../../src/state/device';
+import { useApis, useOrderDetail, useOrderPhotos } from '../../src/state/AuthProvider';
+import { useLiveShare } from '../../src/state/useLiveShare';
 
 export default function OrderDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -15,6 +17,10 @@ export default function OrderDetail() {
   const [problem, setProblem] = useState<string | null>(null);
   const [extraText, setExtraText] = useState('');
   const [extraPrice, setExtraPrice] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const { photos, reload: reloadPhotos } = useOrderPhotos(id);
+  // Location is shared only between "On my way" and "Arrived".
+  const share = useLiveShare(id, detail?.order.status === 'on_the_way');
 
   if (!detail) return <Screen title="Order"><Text style={{ color: error ? colors.danger : colors.textMuted, fontSize: fontSizes.body }}>{error ?? 'Loading…'}</Text></Screen>;
   const { order } = detail;
@@ -39,6 +45,19 @@ export default function OrderDetail() {
     await reload();
   };
 
+  const addPhoto = async (kind: (typeof photoKinds)[number]) => {
+    if (!apis || uploading) return;
+    setUploading(true); setProblem(null);
+    const uri = await choosePhoto();
+    if (!uri) { setUploading(false); setProblem('No photo was added'); return; }
+    const here = await currentPosition();
+    const r = await apis.photos.uploadOrderPhoto(order.id, kind, uri, here);
+    setUploading(false);
+    setProblem(r.ok ? null : r.message);
+    await Promise.all([reload(), reloadPhotos()]);
+  };
+
+  const canAddPhotos = order.status === 'arrived' || order.status === 'started';
   const actions = vendorActions(order.status, order.proofPhotoCount);
   return (
     <Screen title="Order" scroll>
@@ -49,9 +68,25 @@ export default function OrderDetail() {
           {actions.map((a) => (
             <View key={a.to} style={{ gap: spacing.xs }}>
               <Button label={a.label} variant={a.to === 'cancelled' ? 'secondary' : 'primary'} disabled={a.blockedReason !== undefined} onPress={() => { void press(a); }} />
-              {a.blockedReason ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{a.blockedReason} (photo upload arrives in the next phase)</Text> : null}
+              {a.blockedReason ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{a.blockedReason}</Text> : null}
             </View>
           ))}
+        </Card>
+      ) : null}
+      {order.status === 'on_the_way' ? (
+        <Text accessibilityLiveRegion="polite" style={{ color: share === 'sharing' ? colors.success : colors.textMuted, fontSize: fontSizes.caption }}>
+          {share === 'denied' ? 'Allow location so the customer can see you coming' : share === 'failed' ? 'Could not share your location. Keep the app open and check your connection' : share === 'sharing' ? 'Sharing your location with the customer until you arrive' : 'Starting location sharing…'}
+        </Text>
+      ) : null}
+      {canAddPhotos || photos.length > 0 ? (
+        <Card>
+          <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700' }}>Photos</Text>
+          {photos.length > 0 ? <PhotoGrid photos={photos.map((p) => ({ id: p.id, url: p.url, label: photoLabel[p.kind] }))} /> : <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>A proof photo is needed before you can mark the order as done.</Text>}
+          {canAddPhotos ? (
+            <View style={{ gap: spacing.sm }}>
+              {photoKinds.map((k) => <Button key={k} label={uploading ? 'Uploading…' : `Add ${photoLabel[k].toLowerCase()} photo`} variant={k === 'proof' ? 'primary' : 'secondary'} disabled={uploading} onPress={() => { void addPhoto(k); }} />)}
+            </View>
+          ) : null}
         </Card>
       ) : null}
       {canProposeExtra(order.status) ? (

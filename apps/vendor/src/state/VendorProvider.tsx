@@ -2,11 +2,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useReducer, useRef, useState, type Dispatch, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { initialVendorState, vendorReducer, type VendorAction, type VendorState } from '@lelelolo/vendor-core';
+import { useShopSync, type ShopSync } from './ShopSync';
 import { INACTIVITY_CHECK_MS, INACTIVITY_LIMIT_MINUTES } from '../config/settings';
 
 const KEY = 'vendor.shop.v1';
 
-type Ctx = { state: VendorState; dispatch: Dispatch<VendorAction>; ready: boolean };
+type Ctx = { state: VendorState; dispatch: Dispatch<VendorAction>; ready: boolean; sync: ShopSync };
 const VendorContext = createContext<Ctx | null>(null);
 
 export const useVendor = (): Ctx => {
@@ -46,5 +47,6 @@ export const VendorProvider = ({ children }: { children: ReactNode }) => {
     return () => { clearInterval(timer); sub.remove(); };
   }, []);
 
-  return <VendorContext.Provider value={{ state, dispatch: dispatch as Dispatch<VendorAction>, ready }}>{children}</VendorContext.Provider>;
+  const sync = useShopSync(state, dispatch as Dispatch<VendorAction>, ready);
+  return <VendorContext.Provider value={{ state, dispatch: dispatch as Dispatch<VendorAction>, ready, sync }}>{children}</VendorContext.Provider>;
 };

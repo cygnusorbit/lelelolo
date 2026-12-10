@@ -45,6 +45,7 @@ export default function LookAround() {
         Beta · {catalogSource === 'live' ? 'live providers' : 'sample providers'}{source === 'denied' ? ' · location off, showing central Bangkok' : ''} · {la.results.length} nearby
       </Text>
       <ViewSwitch mode={mode} onChange={setMode} onOpenFilters={() => setFiltersOpen(true)} />
+      <Button label="Request now" onPress={() => router.push(status === 'signed_in' ? '/request/new' : '/sign-in')} />
       <Button label={status === 'signed_in' ? 'My orders' : 'Sign in'} variant="secondary" onPress={() => router.push(status === 'signed_in' ? '/orders' : '/sign-in')} />
       {chatError ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.caption }}>{chatError}</Text> : null}
       <View style={{ flex: 1, marginHorizontal: -spacing.lg }}>

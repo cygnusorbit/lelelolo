@@ -10,14 +10,26 @@ export type VendorState = ShopDraft & {
 };
 
 export const initialVendorState = (nowMs: number): VendorState => ({
-  shopName: '', categoryId: null, profilePhotoUri: null, offers: [], schedule: [],
+  shopName: '', categoryId: null, profilePhotoUri: null, profilePhotoPath: null, location: null, offers: [], schedule: [],
   approval: 'draft', online: false, lastActiveAtMs: nowMs, notice: null,
 });
+
+/** What the server holds for this vendor (offers carry their ids). */
+export type ServerShop = Pick<ShopDraft, 'shopName' | 'categoryId' | 'profilePhotoPath' | 'location' | 'offers' | 'schedule'> & { approval: ApprovalState; online: boolean };
+
+/** True while nothing has been entered yet, so the server copy can be adopted without losing work. */
+export const isBlankShop = (s: ShopDraft): boolean =>
+  s.shopName.trim() === '' && s.categoryId === null && !s.profilePhotoUri && !s.profilePhotoPath && !s.location && s.offers.length === 0 && s.schedule.length === 0;
 
 export type VendorAction =
   | { type: 'set_name'; name: string }
   | { type: 'set_category'; categoryId: string }
   | { type: 'set_photo'; uri: string }
+  | { type: 'set_location'; lat: number; lng: number }
+  | { type: 'photo_uploaded'; path: string }
+  | { type: 'offers_saved'; ids: readonly string[] } // server ids, in the order sent
+  | { type: 'server_status'; approval: ApprovalState; online: boolean } // the server's current answer
+  | { type: 'adopt_server'; shop: ServerShop } // load what is saved online into an empty shop
   | { type: 'add_offer'; offer: OfferDraft }
   | { type: 'toggle_offer'; index: number }
   | { type: 'remove_offer'; index: number }
@@ -34,7 +46,15 @@ export const vendorReducer = (state: VendorState, action: VendorAction): VendorS
   switch (action.type) {
     case 'set_name': return { ...state, shopName: action.name };
     case 'set_category': return { ...state, categoryId: action.categoryId };
-    case 'set_photo': return { ...state, profilePhotoUri: action.uri };
+    case 'set_photo': return { ...state, profilePhotoUri: action.uri, profilePhotoPath: null };
+    case 'set_location': return { ...state, location: { lat: action.lat, lng: action.lng } };
+    case 'photo_uploaded': return { ...state, profilePhotoPath: action.path };
+    case 'offers_saved':
+      // Ignore a late answer for a list that has since changed length.
+      return action.ids.length === state.offers.length ? { ...state, offers: state.offers.map((o, i) => ({ ...o, id: action.ids[i] ?? o.id })) } : state;
+    case 'server_status': return { ...state, approval: action.approval, online: action.approval === 'approved' && action.online, notice: state.notice };
+    case 'adopt_server':
+      return { ...state, ...action.shop, profilePhotoUri: null, notice: null, online: action.shop.approval === 'approved' && action.shop.online };
     case 'add_offer': return { ...state, offers: [...state.offers, action.offer] };
     case 'toggle_offer':
       return { ...state, offers: state.offers.map((o, i) => (i === action.index ? { ...o, active: !o.active } : o)) };

@@ -13,6 +13,8 @@ export default function RootLayout() {
         <Stack.Screen name="orders/index" options={{ title: 'My orders' }} />
         <Stack.Screen name="orders/[id]" options={{ title: 'Order' }} />
         <Stack.Screen name="chat/[id]" options={{ title: 'Chat' }} />
+        <Stack.Screen name="request/new" options={{ title: 'Request now' }} />
+        <Stack.Screen name="request/[id]" options={{ title: 'Request' }} />
       </Stack>
     </AuthProvider>
   );

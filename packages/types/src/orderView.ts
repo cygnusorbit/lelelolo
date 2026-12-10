@@ -27,8 +27,18 @@ export const ExtraRowSchema = z.object({
   status: z.enum(extraStatuses), created_at: z.string(),
 });
 export const MessageRowSchema = z.object({
-  id: z.string().uuid(), conversation_id: z.string().uuid(), sender_id: z.string().uuid(), body: z.string(), created_at: z.string(),
+  id: z.string().uuid(), conversation_id: z.string().uuid(), sender_id: z.string().uuid(), body: z.string(), created_at: z.string(), image_path: z.string().nullable().optional(),
 });
+
+/** Proof, before and after photos of an order. `path` lives in the private order-photos bucket. */
+export const photoKinds = ['before', 'after', 'proof'] as const;
+export const photoLabel: Readonly<Record<(typeof photoKinds)[number], string>> = { before: 'Before', after: 'After', proof: 'Proof of work' };
+export const OrderPhotoRowSchema = z.object({
+  id: z.string().uuid(), order_id: z.string().uuid(), kind: z.enum(photoKinds), path: z.string(), taken_at: z.string(),
+  lat: z.number().nullable(), lng: z.number().nullable(),
+});
+export type OrderPhotoView = { id: string; kind: (typeof photoKinds)[number]; path: string; takenAtMs: number; lat: number | null; lng: number | null };
+export const toOrderPhotoView = (row: z.infer<typeof OrderPhotoRowSchema>): OrderPhotoView => ({ id: row.id, kind: row.kind, path: row.path, takenAtMs: Date.parse(row.taken_at), lat: row.lat, lng: row.lng });
 
 export type OrderView = {
   id: string; vendorId: string; customerId: string; status: OrderStatus;
@@ -38,7 +48,7 @@ export type OrderView = {
 };
 export type OrderItemView = { id: string; orderId: string; title: string; priceMinor: number; quantity: number };
 export type ExtraView = { id: string; orderId: string; description: string; amountMinor: number; status: (typeof extraStatuses)[number]; createdAtMs: number };
-export type MessageView = { id: string; conversationId: string; senderId: string; body: string; createdAtMs: number };
+export type MessageView = { id: string; conversationId: string; senderId: string; body: string; imagePath: string | null; createdAtMs: number };
 
 const ms = (iso: string): number => Date.parse(iso);
 const msOrNull = (iso: string | null): number | null => (iso === null ? null : ms(iso));
@@ -53,7 +63,7 @@ export const toOrderView = (row: z.infer<typeof OrderRowSchema>): OrderView => (
 });
 export const toItemView = (row: z.infer<typeof OrderItemRowSchema>): OrderItemView => ({ id: row.id, orderId: row.order_id, title: row.title, priceMinor: row.price_minor, quantity: row.quantity });
 export const toExtraView = (row: z.infer<typeof ExtraRowSchema>): ExtraView => ({ id: row.id, orderId: row.order_id, description: row.description, amountMinor: row.amount_minor, status: row.status, createdAtMs: ms(row.created_at) });
-export const toMessageView = (row: z.infer<typeof MessageRowSchema>): MessageView => ({ id: row.id, conversationId: row.conversation_id, senderId: row.sender_id, body: row.body, createdAtMs: ms(row.created_at) });
+export const toMessageView = (row: z.infer<typeof MessageRowSchema>): MessageView => ({ id: row.id, conversationId: row.conversation_id, senderId: row.sender_id, body: row.body, imagePath: row.image_path ?? null, createdAtMs: ms(row.created_at) });
 
 // ----- Wording -----
 export const statusLabel: Readonly<Record<OrderStatus, string>> = {
@@ -106,8 +116,44 @@ export const friendlyOrderError = (message: string): string => {
     [/illegal order transition/i, 'This order has already moved on. Refresh and try again'],
     [/already decided/i, 'This extra charge was already answered'],
     [/service not found/i, 'That service is no longer offered'],
+    [/no longer open/i, 'This request is no longer open'],
+    [/no longer available/i, 'That offer is no longer available'],
+    [/too many open requests/i, 'You already have 3 open requests. Cancel one to start another'],
+    [/cannot be requested instantly/i, 'This service cannot be requested instantly. Open the provider and order instead'],
+    [/offer not found|request not found/i, 'That request or offer could not be found'],
+    [/invalid arrival time/i, 'Enter the arrival time in minutes, from 1 to 600'],
+    [/only customers can make a request/i, 'Only customer accounts can make a request'],
+    [/only providers can answer/i, 'Only provider accounts can answer requests'],
+    [/photos can be added once/i, 'You can add photos once you have arrived, until the job is done'],
+    [/only the provider can add photos/i, 'Only the provider of this order can add photos'],
+    [/too many photos/i, 'This order already has the maximum number of photos'],
+    [/invalid photo path/i, 'That photo could not be saved. Please pick it again'],
     [/invalid quantity/i, 'Choose a quantity between 1 and 99'],
+    [/must be approved before going online/i, 'Your shop must be approved before you can go online'],
+    [/only the franchise can approve/i, 'Only your franchise can approve a shop'],
+    [/choose a category first/i, 'Choose a category first'],
+    [/every service needs a title/i, 'Every service needs a title'],
+    [/choose at least one payment method/i, 'Choose at least one payment method for every service'],
+    [/invalid weekly hours/i, 'Check your weekly hours: each opening time must be before its closing time'],
+    [/invalid price/i, 'Check the price of your services'],
+    [/not linked to a franchise/i, 'Your account is not linked to a city yet. Please contact support'],
+    [/only the master account/i, 'Only the master account can do this'],
+    [/this role cannot be set here|this account type cannot be changed/i, 'This account type cannot be changed here'],
+    [/franchise not found/i, 'Choose a franchise first'],
+    [/user not found/i, 'No account was found with that phone number'],
+    [/rate must be between/i, 'The commission rate must be between 0% and 20%'],
+    [/code not found/i, 'That code was not found. Check it and try again'],
+    [/you cannot use your own code/i, 'You cannot use your own code'],
+    [/already used a code/i, 'You already used a code'],
+    [/only providers can use an affiliate code/i, 'Only provider accounts can use an affiliate code'],
+    [/before your shop is approved/i, 'Codes can only be used before your shop is approved'],
+    [/commission not found or already paid/i, 'That commission was not found or is already paid'],
+    [/invalid payment amount|payment reference is required/i, 'Enter the payment amount and its reference'],
+    [/affiliate not found/i, 'That affiliate was not found'],
+    [/^not allowed$/i, 'You do not have access to this page'],
   ];
+  const missing = /shop is not ready: add your (.+)/i.exec(message);
+  if (missing?.[1]) return `Add your ${missing[1]} before sending for approval`;
   const hit = rules.find(([re]) => re.test(message));
   return hit ? hit[1] : 'Something went wrong. Please try again';
 };

@@ -3,14 +3,21 @@
     "name": "Lelelolo",
     "slug": "lelelolo",
     "scheme": "lelelolo",
-    "version": "0.0.2",
+    "version": "0.0.3",
     "orientation": "portrait",
     "plugins": [
       "expo-router",
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Lelelolo uses your location to show service providers near you. You can also pick a place instead."
+          "locationWhenInUsePermission": "Lelelolo uses your location to show service providers near you, to send a request, and to work out how far your provider is. You can also pick a place instead."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Lelelolo needs your photos so you can send a picture in chat.",
+          "cameraPermission": "Lelelolo needs the camera so you can send a picture in chat."
         }
       ]
     ],

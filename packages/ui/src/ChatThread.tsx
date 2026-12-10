@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, Text, TextInput, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { FlatList, Image, KeyboardAvoidingView, Platform, Text, TextInput, View } from 'react-native';
 import { colors, fontSizes, minHitArea, radius, sizes, spacing } from '@lelelolo/tokens';
 import type { MessageView } from '@lelelolo/types';
 import { Button } from './Button';
@@ -10,6 +10,25 @@ export type ChatThreadProps = {
   /** Resolves to an error message, or null when the message was sent. */
   onSend: (text: string) => Promise<string | null>;
   maxLength?: number;
+  /** Photo sending. The app owns the camera/gallery, so this package needs no native module. Resolves to a picture's uri, or null when cancelled. */
+  pickPhoto?: () => Promise<string | null>;
+  /** Resolves to an error message, or null when the photo was sent. */
+  onSendPhoto?: (uri: string) => Promise<string | null>;
+  /** Turns a stored photo path into a link to load the picture from. */
+  photoUrl?: (path: string) => Promise<string | null>;
+};
+
+/** A photo bubble: fetches its own short-lived link and shows a quiet placeholder until then. */
+const ChatPhoto = ({ path, photoUrl }: { path: string; photoUrl?: (path: string) => Promise<string | null> }) => {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    if (photoUrl) void photoUrl(path).then((u) => { if (alive) setUrl(u); });
+    return () => { alive = false; };
+  }, [path, photoUrl]);
+  return url
+    ? <Image accessibilityLabel="Photo in chat" source={{ uri: url }} style={{ width: sizes.photo, height: sizes.photo, borderRadius: radius.sm }} />
+    : <View accessibilityLabel="Loading photo" style={{ width: sizes.photo, height: sizes.photo, borderRadius: radius.sm, backgroundColor: colors.border }} />;
 };
 
 const timeOf = (ms: number): string => {
@@ -18,7 +37,7 @@ const timeOf = (ms: number): string => {
 };
 
 /** One chat screen for both apps: my messages on the right, theirs on the left, an input at the bottom. */
-export const ChatThread = ({ messages, myUserId, onSend, maxLength = 2000 }: ChatThreadProps) => {
+export const ChatThread = ({ messages, myUserId, onSend, maxLength = 2000, pickPhoto, onSendPhoto, photoUrl }: ChatThreadProps) => {
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -30,6 +49,15 @@ export const ChatThread = ({ messages, myUserId, onSend, maxLength = 2000 }: Cha
     const problem = await onSend(text);
     setBusy(false);
     if (problem) setError(problem); else setText('');
+  };
+
+  const attach = async () => {
+    if (busy || !pickPhoto || !onSendPhoto) return;
+    setBusy(true); setError(null);
+    const uri = await pickPhoto();
+    const problem = uri ? await onSendPhoto(uri) : null;
+    setBusy(false);
+    if (problem) setError(problem);
   };
 
   return (
@@ -45,7 +73,8 @@ export const ChatThread = ({ messages, myUserId, onSend, maxLength = 2000 }: Cha
           const mine = item.senderId === myUserId;
           return (
             <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '80%', backgroundColor: mine ? colors.primary : colors.surface, borderRadius: radius.md, padding: spacing.md, borderWidth: mine ? 0 : sizes.borderThin, borderColor: colors.border }}>
-              <Text style={{ color: mine ? colors.primaryText : colors.text, fontSize: fontSizes.body }}>{item.body}</Text>
+              {item.imagePath ? <ChatPhoto path={item.imagePath} photoUrl={photoUrl} /> : null}
+              {item.body.length > 0 ? <Text style={{ color: mine ? colors.primaryText : colors.text, fontSize: fontSizes.body }}>{item.body}</Text> : null}
               <Text style={{ color: mine ? colors.primaryText : colors.textMuted, fontSize: fontSizes.caption, marginTop: spacing.xs }}>{timeOf(item.createdAtMs)}</Text>
             </View>
           );
@@ -53,6 +82,7 @@ export const ChatThread = ({ messages, myUserId, onSend, maxLength = 2000 }: Cha
       />
       {error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.caption, paddingHorizontal: spacing.lg }}>{error}</Text> : null}
       <View style={{ flexDirection: 'row', gap: spacing.sm, padding: spacing.lg, alignItems: 'flex-end', borderTopWidth: sizes.borderThin, borderColor: colors.border, backgroundColor: colors.background }}>
+        {pickPhoto && onSendPhoto ? <Button label="Photo" variant="secondary" onPress={attach} disabled={busy} /> : null}
         <TextInput
           accessibilityLabel="Message"
           value={text}

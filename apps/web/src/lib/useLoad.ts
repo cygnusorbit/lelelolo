@@ -1,0 +1,34 @@
+'use client';
+import { useCallback, useEffect, useState } from 'react';
+import { friendlyOrderError } from '@lelelolo/types';
+
+/** Runs a query when the page opens and again on demand. Errors are shown in plain words. */
+export const useLoad = <T,>(run: () => PromiseLike<{ data: T | null; error: { message: string } | null }>, enabled = true) => {
+  const [data, setData] = useState<T | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const reload = useCallback(async () => {
+    const r = await run();
+    if (r.error) setError(friendlyOrderError(r.error.message)); else { setError(null); setData(r.data); }
+    setLoading(false);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => { if (enabled) void reload(); }, [enabled, reload]);
+  return { data, error, loading, reload };
+};
+
+/** Runs one action (a button press) and reports the outcome. */
+export const useAction = () => {
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
+  const run = useCallback(async (action: () => PromiseLike<{ error: { message: string } | null }>, okText: string, after?: () => Promise<void>): Promise<boolean> => {
+    setBusy(true); setMessage(null);
+    const r = await action();
+    setBusy(false);
+    if (r.error) { setMessage({ kind: 'error', text: friendlyOrderError(r.error.message) }); return false; }
+    setMessage({ kind: 'ok', text: okText });
+    if (after) await after();
+    return true;
+  }, []);
+  return { busy, message, run };
+};

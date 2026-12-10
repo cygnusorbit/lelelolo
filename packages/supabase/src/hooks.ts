@@ -1,16 +1,23 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { MessageView, OrderView } from '@lelelolo/types';
+import { seedCategories, type CategoryInfo, type MessageView, type OpenRequestView, type OrderView, type RequestOfferView, type RequestView } from '@lelelolo/types';
 import { createChatApi, type ChatApi } from './chat';
+import { createShopApi, type ShopApi } from './shop';
 import { createOrdersApi, type OrderDetail, type OrdersApi } from './orders';
+import { createRequestsApi, type RequestsApi } from './requests';
+import { createPhotosApi, type OrderPhoto, type PhotosApi } from './photos';
+import { createTrackingApi, type LiveLocation, type TrackingApi } from './tracking';
 
-export type Apis = { orders: OrdersApi; chat: ChatApi };
+export type Apis = { orders: OrdersApi; chat: ChatApi; shop: ShopApi; requests: RequestsApi; photos: PhotosApi; tracking: TrackingApi };
+
+const REQUEST_POLL_MS = 4000;
+const OPEN_REQUESTS_POLL_MS = 8000;
 
 /** The data hooks both apps use. `client` is null while Supabase is not configured: hooks then stay empty. */
 export const createDataHooks = (getClient: () => SupabaseClient | null, getUserId: () => string | null) => {
   const useApis = (): Apis | null => {
     const client = getClient();
-    return useMemo(() => (client ? { orders: createOrdersApi(client), chat: createChatApi(client) } : null), [client]);
+    return useMemo(() => (client ? { orders: createOrdersApi(client), chat: createChatApi(client), shop: createShopApi(client), requests: createRequestsApi(client), photos: createPhotosApi(client), tracking: createTrackingApi(client) } : null), [client]);
   };
 
   /** All orders I can see, refreshed live. */
@@ -82,8 +89,104 @@ export const createDataHooks = (getClient: () => SupabaseClient | null, getUserI
       add(r.data);
       return null;
     }, [apis, userId, conversationId, add]);
-    return { messages, send, error, userId };
+    /** Uploads a photo from this device and sends it as a message. Resolves to an error message, or null when sent. */
+    const sendPhoto = useCallback(async (uri: string): Promise<string | null> => {
+      if (!apis || !userId) return 'Please sign in first';
+      const up = await apis.photos.uploadChatPhoto(conversationId, uri);
+      if (!up.ok) return up.message;
+      const r = await apis.chat.sendImage(conversationId, userId, up.data);
+      if (!r.ok) return r.message;
+      add(r.data);
+      return null;
+    }, [apis, userId, conversationId, add]);
+    /** Turns a stored photo path into a link the picture can load from. */
+    const photoUrl = useCallback(async (path: string): Promise<string | null> => (apis ? apis.photos.chatPhotoUrl(path) : null), [apis]);
+    return { messages, send, sendPhoto, photoUrl, error, userId };
   };
 
-  return { useApis, useOrders, useOrderDetail, useChat };
+  /** Categories from Supabase, or the built-in starting list when it is not configured or cannot be reached. */
+  const useCategories = (): { categories: readonly CategoryInfo[]; source: 'live' | 'sample' } => {
+    const apis = useApis();
+    const [live, setLive] = useState<CategoryInfo[] | null>(null);
+    useEffect(() => {
+      if (!apis) return;
+      let alive = true;
+      void apis.shop.listCategories().then((r) => { if (alive && r.ok && r.data.length > 0) setLive(r.data); });
+      return () => { alive = false; };
+    }, [apis]);
+    return live ? { categories: live, source: 'live' } : { categories: seedCategories, source: 'sample' };
+  };
+
+  /** One "Request now" for the customer: the request and the offers coming in, refreshed live and by polling as a safety net. */
+  const useRequest = (requestId: string) => {
+    const apis = useApis();
+    const [request, setRequest] = useState<RequestView | null>(null);
+    const [offers, setOffers] = useState<RequestOfferView[]>([]);
+    const [error, setError] = useState<string | null>(null);
+    const reload = useCallback(async () => {
+      if (!apis) return;
+      const [r, o] = await Promise.all([apis.requests.getRequest(requestId), apis.requests.offersFor(requestId)]);
+      if (r.ok) { setRequest(r.data); setError(null); } else setError(r.message);
+      if (o.ok) setOffers(o.data);
+    }, [apis, requestId]);
+    useEffect(() => {
+      void reload();
+      if (!apis) return undefined;
+      const stop = apis.requests.subscribe(requestId, () => { void reload(); });
+      const timer = setInterval(() => { void reload(); }, REQUEST_POLL_MS);
+      return () => { stop(); clearInterval(timer); };
+    }, [apis, requestId, reload]);
+    return { request, offers, error, reload, apis };
+  };
+
+  /** For providers: requests near them that they can answer, refreshed by polling. */
+  const useOpenRequests = (enabled: boolean) => {
+    const apis = useApis();
+    const [requests, setRequests] = useState<OpenRequestView[]>([]);
+    const [error, setError] = useState<string | null>(null);
+    const reload = useCallback(async () => {
+      if (!apis) return;
+      const r = await apis.requests.openForVendor();
+      if (r.ok) { setRequests(r.data); setError(null); } else setError(r.message);
+    }, [apis]);
+    useEffect(() => {
+      if (!enabled) { setRequests([]); return undefined; }
+      void reload();
+      const timer = setInterval(() => { void reload(); }, OPEN_REQUESTS_POLL_MS);
+      return () => clearInterval(timer);
+    }, [enabled, reload]);
+    return { requests, error, reload, apis };
+  };
+
+  /** The provider's live position for an order, or null when none is shared. */
+  const useVendorLocation = (orderId: string, enabled: boolean) => {
+    const apis = useApis();
+    const [location, setLocation] = useState<LiveLocation | null>(null);
+    useEffect(() => {
+      if (!apis || !enabled) { setLocation(null); return undefined; }
+      let alive = true;
+      void apis.tracking.getLocation(orderId).then((r) => { if (alive && r.ok) setLocation(r.data); });
+      const stop = apis.tracking.subscribe(orderId, (l) => { if (alive) setLocation(l); });
+      return () => { alive = false; stop(); };
+    }, [apis, orderId, enabled]);
+    return location;
+  };
+
+  /** Photos on an order (proof, before, after), refreshed with the order. */
+  const useOrderPhotos = (orderId: string) => {
+    const apis = useApis();
+    const [photos, setPhotos] = useState<OrderPhoto[]>([]);
+    const reload = useCallback(async () => {
+      if (!apis) return;
+      const r = await apis.photos.listOrderPhotos(orderId);
+      if (r.ok) setPhotos(r.data);
+    }, [apis, orderId]);
+    useEffect(() => {
+      void reload();
+      return apis ? apis.orders.subscribe(() => { void reload(); }) : undefined;
+    }, [apis, reload]);
+    return { photos, reload, apis };
+  };
+
+  return { useApis, useOrders, useOrderDetail, useChat, useCategories, useRequest, useOpenRequests, useVendorLocation, useOrderPhotos };
 };

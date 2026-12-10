@@ -1,13 +1,14 @@
 LELELOLO - nearby services marketplace
 ======================================
-Version: 0.0.2
+Version: 0.0.3
 Design doc: docs/MASTER_PLAN.md (master copy; the claude.ai Project doc design/nearby-services-marketplace-design.md is a synced copy)
 Live status: docs/STATUS.md. Claude Code loads CLAUDE.md + both docs automatically each session. Check with: npm run docs:check
-Stack: Expo (customer + vendor apps), Supabase (Postgres, RLS), Next.js admin (not started), TypeScript monorepo (npm workspaces + Turborepo).
+Stack: Expo (customer + vendor apps), Supabase (Postgres, RLS), Next.js website (admin and franchise dashboard), TypeScript monorepo (npm workspaces + Turborepo).
 
 LAYOUT
   apps/customer      Customer app (Expo Router)
   apps/vendor        Vendor/partner app, driver mode lives here later (Expo Router)
+  apps/web           Website (Next.js): sign-in, franchise dashboard, Master admin (needs apps/web/.env.local)
   packages/tokens    Design tokens (colours, spacing, fonts). Never hard-code these elsewhere.
   packages/types     Zod schemas + pure business rules (order state machine, privacy rounding, availability, rewards)
   packages/ui        Shared components (ToggleSwitch replaces check marks everywhere, Button)
@@ -23,6 +24,14 @@ SETUP
   npm run typecheck
   npm test
   npm --workspace @lelelolo/customer run dev
+  npm --workspace @lelelolo/web run dev        (website; copy apps/web/.env.example to apps/web/.env.local first)
+
+TRYING IT AGAINST SUPABASE (TEST project only)
+  1. Run supabase/migrations 0001 to 0007 in order (0002 needs PostGIS).
+  2. Insert one franchise (is_master false, for example "Bangkok") and, after signing in once with your phone, set your own profile to role 'master' in the SQL editor.
+  3. On the website: Franchises and staff -> add franchise staff; Categories -> check "Request now" on urgent services; Rewards -> Set up coins, then add rules.
+  4. In the vendor app: fill the shop and press "Send for approval"; approve it on the website (franchise dashboard).
+  5. Idle providers are set offline by function app.expire_idle_vendors(minutes). Migration 0006 schedules it with pg_cron if the extension exists; otherwise schedule it yourself (every minute, for example 20).
 
 RULES
   - Toggle-slide buttons, not check marks.
@@ -30,6 +39,12 @@ RULES
   - Update this changelog BEFORE every git push.
 
 CHANGELOG
+  == 0.0.3 (released 2026-12-10) ==
+  2026-12-10  Phase 3b: vendor shop, category, offers and weekly hours sync to Supabase (migration 0005): approval states, one-call save, shop photo bucket, first categories seeded; vendor app autosaves and shows approval.
+  2026-12-10  Phase 5: Request now (offers with price and arrival time, radius widens, 10 minute expiry), live tracking between "On my way" and "Arrived", proof/before/after order photos counted by the database, chat photos, idle-provider expiry (migration 0006); customer and vendor screens; 22 more database tests.
+  2026-12-10  Phase 6: website apps/web (sign-in, franchise dashboard with provider approval, Master admin for franchises and staff, categories, reward rules, fee plans, affiliates); migration 0007 (coin rewards, affiliates with approval, pending/approved/paid commissions, dashboard numbers); 14 more database tests.
+  2026-12-10  Fixes found in review: live categories now keep the Request now flag; camera cancel no longer opens the gallery; vendor app.json now declares the location plugin; one shared money parser in packages/types.
+  2026-12-10  Phase 3b, 5, 6: shop sync, Request now, tracking, photos, website
   == 0.0.2 (released 2026-12-10) ==
   2026-12-10  Phase 4: orders with server-computed locked price, time-slot booking (no double booking), extra charges the customer approves, chat; customer and vendor order screens; phone sign-in for both apps; sign-up profile trigger; tenant-isolation hardening (migrations 0003, 0004); 59 database security tests.
   2026-12-10  add minor push mode and release rules

@@ -1,16 +1,17 @@
 # lelelolo — live status
 
 Last updated: 2026-12-10
-Current version: 0.0.2
+Current version: 0.0.3
 
 Read together with docs/MASTER_PLAN.md (the full design). Update this file at the end of every
 phase or work session. Build phases below (0-6) are build steps, not the marketing "Releases" in the plan.
 
 ## Current position
-- Build phases 0-4 are built (see table). Phase 4 is NOT yet released: it goes out as version 0.0.2 on the next major push.
-- Next build phase: **Phase 3b — connect the vendor shop (profile, categories, offers, hours) to Supabase**, because today a vendor's shop lives only on the phone, so an order cannot be placed end to end without seeding a vendor by SQL. Then Phase 5 (Request now, live tracking, proof photo upload).
+- Build phases 0-6 are built (see table), plus 3b. Version 0.0.2 is released; everything since (Phases 3b, 5, 6) is unreleased and goes out as **0.0.3** on the next major push.
+- Next: connect a real Supabase TEST project and run the whole flow on real phones (nothing has run outside the in-process test database), then payments and reviews.
+- Run `npm install` after pulling: apps/web and expo-image-picker (customer app) add dependencies.
 - Phase 4 decisions: payment is only recorded (cash, bank transfer or PromptPay, no gateway); a customer may chat before ordering; slots are 30 minutes, default service length 60 minutes. Orders can only be created through the database function place_order, which computes the price on the server.
-- Latest work (2026-12-10): session memory system (CLAUDE.md, this file, SessionStart hook, docs:check, pointer files); master plan re-uploaded to the claude.ai Project doc and marked synced.
+- Latest work (2026-12-10): Phase 3b (shop sync), Phase 5 (Request now, tracking, photos), Phase 6 (website, rewards, affiliates). Patches 07-10 in .patch-backups.
 
 ## Build phases
 | Phase | What | Status |
@@ -20,15 +21,22 @@ phase or work session. Build phases below (0-6) are build steps, not the marketi
 | 2 | Look Around: search, filters, live counts, sorting, clustering; Map and Grid screens (sample data) | Done; screens never run on a phone |
 | 3 | Vendor app: phone-code sign-in, profile with required photo, catalog, weekly hours, online switch with approval and auto-offline | Done; screens never run on a phone; "send for approval" is local only |
 | 4 | Orders, time-slot booking, price lock, chat (4a database and rules, 4b order screens, 4c chat) | Built and tested in an in-process database (59 security tests); screens typecheck but never ran on a phone; nothing run against a live Supabase project |
-| 5 | Request now, live tracking, proof of delivery | Not started |
-| 6 | Website: Master admin, franchise dashboard, rewards, affiliates | Not started |
+| 3b | Vendor shop, category, offers and hours sync to Supabase (migration 0005); approval states; shop photo bucket | Built and tested (15 database tests, 12 API tests); screens never ran on a phone |
+| 5 | Request now (offers, choose, widening radius), live tracking, proof/before/after photos, chat photos, idle-provider expiry (migration 0006) | Built and tested in the in-process database (22 tests); screens typecheck but never ran on a phone; foreground location only |
+| 6 | Website (apps/web, Next.js): sign-in, franchise dashboard with provider approval, Master admin (franchises and staff, categories, rewards, fee plans, affiliates); migration 0007 | Built, builds and typechecks, 14 database tests; never opened against a live Supabase project |
 
-## Phase 4 known gaps
-- Vendor shop, categories, offers and hours are not synced to Supabase yet (Phase 3b). A test vendor must be seeded by SQL: a franchise (not master), categories, a vendor with approved, published and online all true, a location, a schedule, and offers.
-- No proof-photo upload, so "Mark as done" stays blocked in the app (Phase 5). No chat photos (the column exists, no screen or storage bucket).
+## Known gaps (Phases 4-6)
+- To try the apps against Supabase you still need a franchise row (not master) and the Master account created by SQL; categories 101-104 are seeded by migration 0005. Providers then create their shop in the app and franchise staff approve it on the website. The first Master profile must be inserted by SQL (role master); staff are then assigned on the website.
+- Location sharing and Request now run only while the app is open (no background tracking, no push "ringing" for new requests: providers see requests by polling every 8 seconds). Background tracking needs expo-task-manager and a development build.
+- ETA is a straight line at 25 km/h, not a route. Customers see distance and a rough time, not a map line.
+- Idle providers are set offline by app.expire_idle_vendors, which is scheduled by pg_cron only if that extension exists in your project; otherwise schedule it (see migration 0006).
+- Coins have no money value yet; order-done coins can be farmed by two accounts trading fake orders (daily caps and once-only rules limit it, no fraud checks yet).
+- Affiliate commission is recorded by hand from the website (no payment system yet). Commission length in months and per-plan rates from the plan are not built: one rate per affiliate.
+- No affiliate or customer-facing web pages yet; the apps do not yet show an "Enter a code" or "Become an affiliate" screen (the database functions exist: apply_affiliate, use_referral_code).
+- The web admin has no vendor detail view (documents, photos, offers) when approving; it lists shop name, category and status only.
 - No payment gateway or paid status; no expiry for unanswered requests; no cap on active orders.
 - A vendor with no weekly hours cannot be booked for a time (an order with no time is still possible).
-- Vendors can still set the proof photo count themselves until Phase 5 ties it to real uploads.
+- Proof photos are now counted only from real uploads (Phase 5).
 - Not stress-tested: two customers booking the same slot at the same moment (a database lock guards it, covered by a sequential test only).
 
 ## Not yet verified
@@ -42,7 +50,7 @@ Keys for the Supabase TEST project, Google Maps and the SMS provider (go in .env
 - Repo layout: one monorepo vs one repo per app. Recommendation: keep one monorepo. Until decided: all work happens in ~/Desktop/lelelolo.
 
 ## Known gaps in the setup (checked 2026-12-10)
-- No .git directory exists inside ~/Desktop/lelelolo. The GitHub repo cygnusorbit/lelelolo is public but has no branches or commits (empty). Before the first push: git init, add the remote, review `git status`, commit. Update the readme.txt changelog first.
+- The repo is a normal git repository pushed to cygnusorbit/lelelolo (tags working-stable-v0.0.1 and -v0.0.2). Pushes are done from the user's own Terminal; update the readme.txt changelog first.
 - Start Claude Code sessions in ~/Desktop/lelelolo (the repo root). The SessionStart hook only runs from there or from the three placeholder folders; CLAUDE.md alone loads from subfolders.
 
 ## Docs workflow

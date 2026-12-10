@@ -309,7 +309,7 @@ Release 1 is still substantial: the marketplace, Request now with live tracking,
 - **Folder and repository layout.** Today everything lives in one monorepo, `~/Desktop/lelelolo`. The folders `lelelolo-customer`, `lelelolo-vendor` and `lelelolo-driver` exist on the Desktop but are unused. Options: keep one monorepo, or split into one repository per app. Recommendation: keep one monorepo, so the order rules, privacy rules, design tokens and security tests exist once and the two apps cannot disagree.
 
 ## 15. Build status (2026-12-10)
-Code lives in the monorepo `~/Desktop/lelelolo` (apps: `customer`, `vendor`; packages: `tokens`, `types`, `ui`, `discovery`, `vendor-core`, `supabase`, `db-tests`; SQL in `supabase/migrations`). The website (Next.js) is not started.
+Code lives in the monorepo `~/Desktop/lelelolo` (apps: `customer`, `vendor`; packages: `tokens`, `types`, `ui`, `discovery`, `vendor-core`, `supabase`, `db-tests`; SQL in `supabase/migrations`). The website (Next.js) lives in `apps/web`.
 
 | Phase | What | Status |
 |---|---|---|
@@ -318,9 +318,13 @@ Code lives in the monorepo `~/Desktop/lelelolo` (apps: `customer`, `vendor`; pac
 | 2 | Look Around: search, filters, live counts, sorting, clustering; Map and Grid screens (sample data) | Done; screens never run on a phone |
 | 3 | Vendor app: phone-code sign-in, profile with required photo, catalog, weekly hours, online switch with approval and auto-offline | Done; screens never run on a phone; "send for approval" is local only |
 | 4 | Orders, time-slot booking, price lock, chat (4a database and rules, 4b order screens, 4c chat) | Built and tested in an in-process database (59 security tests); screens typecheck but never ran on a phone; nothing run against a live Supabase project |
-| 5 | Request now, live tracking, proof of delivery | Not started |
-| 6 | Website: Master admin, franchise dashboard, rewards, affiliates | Not started |
+| 3b | Vendor shop, category, offers and hours sync to Supabase (migration 0005); approval states; shop photo bucket | Built and tested (15 database tests, 12 API tests); screens never ran on a phone |
+| 5 | Request now (offers, choose, widening radius), live tracking, proof/before/after photos, chat photos, idle-provider expiry (migration 0006) | Built and tested in the in-process database (22 tests); screens typecheck but never ran on a phone; foreground location only |
+| 6 | Website (apps/web, Next.js): sign-in, franchise dashboard with provider approval, Master admin (franchises and staff, categories, rewards, fee plans, affiliates); migration 0007 | Built, builds and typechecks, 14 database tests; never opened against a live Supabase project |
 
-Phase 4 notes: orders are created only by the database function `place_order` (the app sends offer ids and quantities, never a price); the price is locked at creation; booking slots cannot overlap per vendor; extra charges need the customer's approval; chat is limited to the two people in an order or a pre-order conversation. Migrations `0003` (orders, booking, chat) and `0004` (sign-up profiles, tenant-isolation hardening). The vendor shop is not yet synced to Supabase (next: Phase 3b).
+Phase 4 notes: orders are created only by the database function `place_order` (the app sends offer ids and quantities, never a price); the price is locked at creation; booking slots cannot overlap per vendor; extra charges need the customer's approval; chat is limited to the two people in an order or a pre-order conversation. Migrations `0003` (orders, booking, chat) and `0004` (sign-up profiles, tenant-isolation hardening). 
+
+Phase 3b/5/6 notes: a provider's shop is saved to Supabase automatically and sent for approval from the app; approval is by franchise staff or Master on the website. **Request now:** customers pick an instant category, providers within 3 km (then 5 km after 2 minutes, then 10 km after 4 minutes) see only a rounded area and answer with a price and arrival time; the customer picks one and an accepted order is created at that price; requests expire after 10 minutes. **Tracking:** the provider's phone shares its position only between "On my way" and "Arrived" while the app is open (foreground only); the database deletes it on arrival. **Photos:** proof/before/after photos are added only by the provider after arriving; "Done" needs at least one proof photo counted by the database; chat photos live in a private bucket. **Rewards and affiliates (migration 0007):** coins are given by Master-set rules when an order is done; affiliates apply, Master approves them and sets a rate (0-20%); providers sign up with a code before their shop is approved; commission = a recorded subscription payment x rate, pending then approved then paid (paid outside the app). No subscription payments exist yet, so Master records them by hand in the website.
+
 
 Not yet verified: anything on a real phone, the PostGIS functions, the real SMS provider, and any connection to a live Supabase project. Keys for Supabase (test project), Google Maps and the SMS provider are still needed.

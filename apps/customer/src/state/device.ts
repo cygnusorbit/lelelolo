@@ -1,0 +1,27 @@
+import * as ImagePicker from 'expo-image-picker';
+import * as Location from 'expo-location';
+
+/** Opens the camera. When camera access is not allowed it falls back to the photo library. Null when the person cancels. */
+export const choosePhoto = async (): Promise<string | null> => {
+  const cam = await ImagePicker.requestCameraPermissionsAsync();
+  if (cam.granted) {
+    const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7 });
+    return res.canceled ? null : res.assets?.[0]?.uri ?? null;
+  }
+  return pickFromLibrary();
+};
+
+const pickFromLibrary = async (): Promise<string | null> => {
+  const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!perm.granted) return null;
+  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+  return res.canceled ? null : res.assets?.[0]?.uri ?? null;
+};
+
+/** The device's position right now, or null when location is off or not allowed. Used once, never watched, never kept. */
+export const currentPosition = async (): Promise<{ lat: number; lng: number } | null> => {
+  const perm = await Location.requestForegroundPermissionsAsync();
+  if (perm.status !== 'granted') return null;
+  const pos = await Location.getCurrentPositionAsync({});
+  return { lat: pos.coords.latitude, lng: pos.coords.longitude };
+};

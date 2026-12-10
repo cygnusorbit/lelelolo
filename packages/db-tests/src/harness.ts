@@ -37,9 +37,23 @@ export const makeDb = async (): Promise<PGlite> => {
     grant usage on schema auth to anon, authenticated;
     create table auth.users (id uuid primary key default gen_random_uuid(), phone text, raw_user_meta_data jsonb not null default '{}'::jsonb);
   `);
+  // Minimal stand-in for Supabase Storage so bucket policies can be tested.
+  await db.exec(`
+    create schema storage;
+    create table storage.buckets (id text primary key, name text not null, public boolean not null default false);
+    create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text not null references storage.buckets(id), name text not null, owner uuid);
+    alter table storage.objects enable row level security;
+    create function storage.foldername(name text) returns text[] language sql immutable as $$ select string_to_array(name, '/') $$;
+    grant usage on schema storage to anon, authenticated;
+    grant select, insert, update, delete on storage.objects to anon, authenticated;
+    grant select on storage.buckets to anon, authenticated;
+  `);
   await db.exec(migration('0001_core.sql'));
   await db.exec(migration('0003_orders_booking_chat.sql'));
   await db.exec(migration('0004_signup_profiles.sql'));
+  await db.exec(migration('0005_vendor_shop_sync.sql'));
+  await db.exec(migration('0006_requests_tracking_photos.sql'));
+  await db.exec(migration('0007_rewards_affiliates_admin.sql'));
   await db.exec(`
     insert into franchises (id, name, is_master) values ('${ID.fA}','Franchise A',false),('${ID.fB}','Franchise B',false);
     insert into profiles (id, role, franchise_id, display_name, phone) values

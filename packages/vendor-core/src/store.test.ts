@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { initialVendorState, vendorReducer, type VendorAction, type VendorState } from './store';
+import { initialVendorState, isBlankShop, vendorReducer, type ServerShop, type VendorAction, type VendorState } from './store';
 import { OfferDraftSchema } from './shop';
 import { openDay } from './schedule';
 
@@ -8,7 +8,7 @@ const run = (s: VendorState, ...actions: VendorAction[]): VendorState => actions
 const T0 = 1_000_000;
 
 const complete = (): VendorState => run(initialVendorState(T0),
-  { type: 'set_name', name: 'Somchai' }, { type: 'set_category', categoryId: 'c1' }, { type: 'set_photo', uri: 'file://p.jpg' },
+  { type: 'set_name', name: 'Somchai' }, { type: 'set_category', categoryId: 'c1' }, { type: 'set_photo', uri: 'file://p.jpg' }, { type: 'set_location', lat: 13.75, lng: 100.5 },
   { type: 'add_offer', offer }, { type: 'set_schedule', schedule: openDay([], 1) });
 
 describe('vendor flow', () => {
@@ -60,5 +60,39 @@ describe('vendor flow', () => {
     expect(s.offers).toHaveLength(0);
     s = run(s, { type: 'set_schedule', schedule: [{ weekday: 2, start: '09:00', end: '12:00' }, { weekday: 2, start: '11:00', end: '14:00' }, { weekday: 2, start: '15:00', end: '14:00' }] });
     expect(s.schedule).toEqual([{ weekday: 2, start: '09:00', end: '14:00' }]);
+  });
+});
+
+describe('syncing with the server', () => {
+  const id1 = '123e4567-e89b-12d3-a456-426614174001';
+  it('stores the server ids on offers, in the order they were sent', () => {
+    const two = run(complete(), { type: 'add_offer', offer: { ...offer, title: 'B' } });
+    const s = run(two, { type: 'offers_saved', ids: [id1, '123e4567-e89b-12d3-a456-426614174002'] });
+    expect(s.offers.map((o) => o.id)).toEqual([id1, '123e4567-e89b-12d3-a456-426614174002']);
+  });
+  it('ignores a late answer when the offer list changed meanwhile', () => {
+    const s = complete();
+    expect(run(s, { type: 'offers_saved', ids: [id1, 'extra'] })).toEqual(s);
+  });
+  it('an uploaded photo path replaces the need for the local file', () => {
+    const s = run(complete(), { type: 'photo_uploaded', path: 'u/p.jpg' });
+    expect(s.profilePhotoPath).toBe('u/p.jpg');
+    expect(run(s, { type: 'set_photo', uri: 'file://new.jpg' }).profilePhotoPath).toBeNull();
+  });
+  it('knows when a shop is still blank', () => {
+    expect(isBlankShop(initialVendorState(T0))).toBe(true);
+    expect(isBlankShop(run(initialVendorState(T0), { type: 'set_name', name: 'x' }))).toBe(false);
+  });
+  it('adopts the shop saved online, including approval and online state', () => {
+    const server: ServerShop = { shopName: 'Saved', categoryId: 'c', profilePhotoPath: 'u/p.jpg', location: { lat: 1, lng: 2 }, offers: [{ ...offer, id: id1 }], schedule: openDay([], 1), approval: 'approved', online: true };
+    const s = run(initialVendorState(T0), { type: 'adopt_server', shop: server });
+    expect(s).toMatchObject({ shopName: 'Saved', approval: 'approved', online: true, profilePhotoUri: null });
+    expect(run(initialVendorState(T0), { type: 'adopt_server', shop: { ...server, approval: 'pending' } }).online).toBe(false);
+  });
+  it('follows the server decision: approval turns on, rejection forces offline', () => {
+    const s = run(complete(), { type: 'submit_for_approval' }, { type: 'server_status', approval: 'approved', online: false });
+    expect(s).toMatchObject({ approval: 'approved', online: false });
+    expect(run(s, { type: 'server_status', approval: 'approved', online: true }).online).toBe(true);
+    expect(run(s, { type: 'server_status', approval: 'rejected', online: true })).toMatchObject({ approval: 'rejected', online: false });
   });
 });

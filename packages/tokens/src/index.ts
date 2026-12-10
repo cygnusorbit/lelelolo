@@ -20,7 +20,7 @@ export const radius = { sm: 6, md: 12, lg: 20, pill: 999 } as const;
 export const fontSizes = { caption: 12, body: 15, title: 18, headline: 24 } as const;
 export const fontWeights = { regular: '400', medium: '500', bold: '700' } as const;
 export const minHitArea = 44;
-export const sizes = { avatar: 96, pin: 44, toggleTrackWidth: 48, toggleTrackHeight: 28, toggleKnob: 22, labelColumn: 64, borderThin: 1, borderThick: 2 } as const;
+export const sizes = { avatar: 96, pin: 44, toggleTrackWidth: 48, toggleTrackHeight: 28, toggleKnob: 22, labelColumn: 64, photo: 200, borderThin: 1, borderThick: 2 } as const;
 
 export const tokens = { colors, spacing, radius, fontSizes, fontWeights, minHitArea, sizes } as const;
 export type Tokens = typeof tokens;

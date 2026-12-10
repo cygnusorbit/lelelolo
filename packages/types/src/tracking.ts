@@ -1,0 +1,20 @@
+
+/** Average speed used for arrival estimates in city traffic. Replaced by a routes service in a later release. */
+export const TRAVEL_SPEED_KMH = 25;
+/** A location older than this is shown as "last seen" instead of live. */
+export const LOCATION_STALE_MS = 60_000;
+
+/** Whole minutes, at least 1, at the average city speed. */
+export const etaMinutes = (meters: number, speedKmh: number = TRAVEL_SPEED_KMH): number =>
+  Math.max(1, Math.ceil(meters / ((speedKmh * 1000) / 60)));
+
+export const formatDistance = (meters: number): string =>
+  meters < 1000 ? `${Math.max(10, Math.round(meters / 10) * 10)} m` : `${(meters / 1000).toFixed(1)} km`;
+
+export type Freshness = 'live' | 'stale';
+export const locationFreshness = (updatedAtMs: number, nowMs: number): Freshness => (nowMs - updatedAtMs > LOCATION_STALE_MS ? 'stale' : 'live');
+
+export const formatAge = (updatedAtMs: number, nowMs: number): string => {
+  const s = Math.max(0, Math.round((nowMs - updatedAtMs) / 1000));
+  return s < 60 ? `${s} s ago` : `${Math.floor(s / 60)} min ago`;
+};

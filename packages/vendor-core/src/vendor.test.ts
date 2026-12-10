@@ -88,13 +88,20 @@ describe('schedule', () => {
 });
 
 const goodOffer = OfferDraftSchema.parse({ title: 'Fix tap', priceMinor: 30000, serviceLocation: 'at_customer', paymentMethods: ['cash'] });
-const ready: ShopDraft = { shopName: 'Somchai', categoryId: 'c1', profilePhotoUri: 'file://p.jpg', offers: [goodOffer], schedule: openDay([], 1) };
+const ready: ShopDraft = { shopName: 'Somchai', categoryId: 'c1', profilePhotoUri: 'file://p.jpg', location: { lat: 13.75, lng: 100.5 }, offers: [goodOffer], schedule: openDay([], 1) };
 
 describe('publish readiness', () => {
   it('a complete shop has no blockers', () => expect(publishBlockers(ready)).toEqual([]));
   it('lists every missing piece, photo included', () => {
     expect(publishBlockers({ shopName: ' ', categoryId: null, profilePhotoUri: null, offers: [], schedule: [] }))
-      .toEqual(['shop_name', 'category', 'profile_photo', 'offer', 'schedule']);
+      .toEqual(['shop_name', 'category', 'profile_photo', 'location', 'offer', 'schedule']);
+  });
+  it('an uploaded photo counts even when the local file is gone (new phone)', () => {
+    expect(publishBlockers({ ...ready, profilePhotoUri: null, profilePhotoPath: 'u/p.jpg' })).toEqual([]);
+  });
+  it('a shop without a location is blocked: it could never appear on the map', () => {
+    expect(publishBlockers({ ...ready, location: null })).toEqual(['location']);
+    expect(publishBlockers({ ...ready, location: undefined })).toEqual(['location']);
   });
   it('inactive offers do not count', () => {
     expect(publishBlockers({ ...ready, offers: [{ ...goodOffer, active: false }] })).toEqual(['offer']);

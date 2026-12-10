@@ -1,8 +1,9 @@
 // SEED DATA ONLY until categories are loaded from Supabase (admin-managed).
-export type CategoryInfo = { id: string; name: string };
+/** `instant` = the category accepts Request now (set by admin). */
+export type CategoryInfo = { id: string; name: string; instant?: boolean };
 export const seedCategories: readonly CategoryInfo[] = [
-  { id: 'cat-plumbing', name: 'Plumbing' },
-  { id: 'cat-cleaning', name: 'Cleaning' },
-  { id: 'cat-electric', name: 'Electrician' },
-  { id: 'cat-dentist', name: 'Dentist' },
+  { id: '00000000-0000-4000-8000-000000000101', name: 'Plumbing', instant: true },
+  { id: '00000000-0000-4000-8000-000000000102', name: 'Cleaning' },
+  { id: '00000000-0000-4000-8000-000000000103', name: 'Electrician', instant: true },
+  { id: '00000000-0000-4000-8000-000000000104', name: 'Dentist' },
 ];

@@ -9,4 +9,4 @@ const kit = createSessionKit(
   { EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_ANON_KEY: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY },
   AsyncStorage,
 );
-export const { AuthProvider, useAuth, useApis, useOrders, useOrderDetail, useChat } = kit;
+export const { AuthProvider, useAuth, useApis, useOrders, useOrderDetail, useChat, useRequest, useOpenRequests, useVendorLocation, useOrderPhotos, useCategories } = kit;

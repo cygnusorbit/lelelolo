@@ -94,6 +94,7 @@ export const createOrdersApi = (client: SupabaseClient) => ({
       .channel(`orders-${Math.random().toString(36).slice(2)}`)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, onChange)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'order_extras' }, onChange)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'order_photos' }, onChange)
       .subscribe();
     return () => { void client.removeChannel(channel); };
   },

@@ -1,6 +1,6 @@
 {
   "name": "@lelelolo/db-tests",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "private": true,
   "scripts": { "typecheck": "tsc -p tsconfig.json", "test": "vitest run" },
   "devDependencies": { "@electric-sql/pglite": "^0.2.12", "@types/node": "^22.0.0" }

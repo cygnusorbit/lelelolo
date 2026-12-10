@@ -5,4 +5,5 @@ export * from './Card';
 export * from './PhoneSignIn';
 export * from './ChatThread';
 export * from './OrderViews';
+export * from './TrackingViews';
 export * from './confirm';

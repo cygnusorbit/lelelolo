@@ -13,11 +13,11 @@ const v = (id: string, name: string, categoryId: string, dLat: number, dLng: num
 });
 
 export const seedVendors: readonly VendorListing[] = [
-  v('v1', 'Somchai Plumbing', 'cat-plumbing', 0.004, 0.003, { verified: true, minPriceMinor: 35000 }),
-  v('v2', 'Aroon Pipe Fix', 'cat-plumbing', -0.01, 0.006, { ratingAverage: 4.2, reviewCount: 5, minPriceMinor: 25000 }),
-  v('v3', 'Clean Home BKK', 'cat-cleaning', 0.012, -0.004, { minPriceMinor: 80000, verified: true }),
-  v('v4', 'Nok Cleaners', 'cat-cleaning', -0.002, -0.012, { ratingAverage: 5, reviewCount: 1, minPriceMinor: 60000 }),
-  v('v5', 'Bright Spark Electric', 'cat-electric', 0.02, 0.015, { minPriceMinor: 45000 }),
-  v('v6', 'Smile Dental', 'cat-dentist', -0.018, 0.01, { minPriceMinor: 120000, verified: true, kinds: ['service'] }),
-  v('v7', 'Offline Plumber', 'cat-plumbing', 0.001, 0.001, { online: false }),
+  v('v1', 'Somchai Plumbing', '00000000-0000-4000-8000-000000000101', 0.004, 0.003, { verified: true, minPriceMinor: 35000 }),
+  v('v2', 'Aroon Pipe Fix', '00000000-0000-4000-8000-000000000101', -0.01, 0.006, { ratingAverage: 4.2, reviewCount: 5, minPriceMinor: 25000 }),
+  v('v3', 'Clean Home BKK', '00000000-0000-4000-8000-000000000102', 0.012, -0.004, { minPriceMinor: 80000, verified: true }),
+  v('v4', 'Nok Cleaners', '00000000-0000-4000-8000-000000000102', -0.002, -0.012, { ratingAverage: 5, reviewCount: 1, minPriceMinor: 60000 }),
+  v('v5', 'Bright Spark Electric', '00000000-0000-4000-8000-000000000103', 0.02, 0.015, { minPriceMinor: 45000 }),
+  v('v6', 'Smile Dental', '00000000-0000-4000-8000-000000000104', -0.018, 0.01, { minPriceMinor: 120000, verified: true, kinds: ['service'] }),
+  v('v7', 'Offline Plumber', '00000000-0000-4000-8000-000000000101', 0.001, 0.001, { online: false }),
 ];

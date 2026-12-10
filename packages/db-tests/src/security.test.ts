@@ -88,7 +88,8 @@ describe('order rules enforced in the database', () => {
     await as(db, ID.vendorA, `update orders set status = 'accepted' where id = '${ID.orderA}'`);
     await as(db, ID.vendorA, `update orders set status = 'started' where id = '${ID.orderA}'`);
     expect(await errorOf(db, ID.vendorA, `update orders set status = 'done' where id = '${ID.orderA}'`)).toMatch(/proof photo required/);
-    await as(db, ID.vendorA, `update orders set proof_photo_count = 1 where id = '${ID.orderA}'`);
+    expect(await errorOf(db, ID.vendorA, `update orders set proof_photo_count = 1 where id = '${ID.orderA}'`)).toMatch(/counted from uploads/);
+    await as(db, ID.vendorA, `select public.add_order_photo('${ID.orderA}', 'proof', '${ID.orderA}/p1.jpg', 13.7, 100.5)`);
     expect(await errorOf(db, ID.vendorA, `update orders set status = 'done' where id = '${ID.orderA}'`)).toBeNull();
     expect(await errorOf(db, ID.vendorA, `update orders set status = 'cancelled' where id = '${ID.orderA}'`)).toMatch(/illegal order transition/);
   });

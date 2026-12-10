@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { categoryCounts, displayRating, searchVendors, toggleCategory, type SearchFilters, type VendorListing } from './search';
 import { clusterPins } from './cluster';
 
-const plumbing = 'cat-plumbing';
+const plumbing = '00000000-0000-4000-8000-000000000101';
 const clean = 'cat-clean';
 const base = (o: Partial<VendorListing> & { id: string }): VendorListing => ({
   name: o.id, categoryId: plumbing, location: { lat: 13.75, lng: 100.5 }, online: true, published: true, approved: true, verified: false,

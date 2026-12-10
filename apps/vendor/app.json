@@ -3,14 +3,21 @@
     "name": "Lelelolo Partner",
     "slug": "lelelolo-partner",
     "scheme": "lelelolo-partner",
-    "version": "0.0.2",
+    "version": "0.0.3",
     "orientation": "portrait",
     "plugins": [
       "expo-router",
       [
         "expo-image-picker",
         {
-          "photosPermission": "Lelelolo Partner needs your photos so you can add a profile picture."
+          "photosPermission": "Lelelolo Partner needs your photos so you can add pictures of your shop and your work.",
+          "cameraPermission": "Lelelolo Partner needs the camera so you can take proof-of-work photos."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Lelelolo Partner uses your location to place your shop on the map and to show customers you are on the way."
         }
       ]
     ],

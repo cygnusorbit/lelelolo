@@ -11,3 +11,5 @@ _to_delete
 .claude/settings.local.json
 .patch-backups/_originals/
 __pycache__/
+next-env.d.ts
+*.tsbuildinfo
