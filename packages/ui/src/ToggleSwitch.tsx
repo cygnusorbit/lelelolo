@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Pressable, ScrollView, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, fontSizes, minHitArea, radius, sizes, spacing } from '@lelelolo/tokens';
 
 export type ToggleSwitchProps = {
@@ -49,6 +50,7 @@ export const Screen = ({ title, children, scroll = false }: { title: string; chi
       {children}
     </>
   );
-  if (scroll) return <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>{body}</ScrollView>;
-  return <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.lg, gap: spacing.md }}>{body}</View>;
+  // Top edge only: under a native header the inset is 0, without a header it clears the status bar and notch.
+  if (scroll) return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}><ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>{body}</ScrollView></SafeAreaView>;
+  return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}><View style={{ flex: 1, padding: spacing.lg, gap: spacing.md }}>{body}</View></SafeAreaView>;
 };

@@ -1,0 +1,35 @@
+// Sends Expo push notifications to one person. Not called by the apps: a database webhook or another Edge Function calls it
+// with the header x-push-secret. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase to the function runtime
+// (never put in the apps); PUSH_SEND_SECRET is set with `supabase secrets set`.
+// Body: { "user_id": "<uuid>", "title": "...", "body": "...", "data": { "orderId": "..." } }
+import { createClient } from 'npm:@supabase/supabase-js@2';
+
+const EXPO_URL = 'https://exp.host/--/api/v2/push/send';
+type Body = { user_id?: string; title?: string; body?: string; data?: Record<string, unknown> };
+const json = (status: number, payload: unknown) => new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json' } });
+
+Deno.serve(async (req) => {
+  const secret = Deno.env.get('PUSH_SEND_SECRET');
+  if (!secret || req.headers.get('x-push-secret') !== secret) return json(401, { error: 'not allowed' });
+  if (req.method !== 'POST') return json(405, { error: 'POST only' });
+  const input = (await req.json().catch(() => ({}))) as Body;
+  if (!input.user_id || !input.title) return json(400, { error: 'user_id and title are required' });
+
+  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  const { data: rows, error } = await db.from('device_push_tokens').select('token').eq('user_id', input.user_id);
+  if (error) return json(500, { error: 'could not read tokens' });
+  const tokens = (rows ?? []).map((r: { token: string }) => r.token);
+  if (tokens.length === 0) return json(200, { sent: 0 });
+
+  const res = await fetch(EXPO_URL, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json' },
+    body: JSON.stringify(tokens.map((to: string) => ({ to, title: input.title, body: input.body ?? '', data: input.data ?? {}, sound: 'default' }))),
+  });
+  if (!res.ok) return json(502, { error: 'push service refused the request' });
+  const { data: tickets } = (await res.json()) as { data?: { status: string; details?: { error?: string } }[] };
+  // Phones that uninstalled the app: remove their tokens so we stop sending to them.
+  const dead = tokens.filter((_t: string, i: number) => tickets?.[i]?.details?.error === 'DeviceNotRegistered');
+  if (dead.length > 0) await db.from('device_push_tokens').delete().in('token', dead);
+  return json(200, { sent: tokens.length - dead.length, removed: dead.length });
+});

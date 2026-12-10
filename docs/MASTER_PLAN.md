@@ -1,6 +1,6 @@
 # Nearby Services Marketplace — Design and Roadmap
 
-Status: draft for approval · Last updated 2026-12-10 (free public beta added; who-uses-what, slide toggles, open decisions and build status added)
+Status: draft for approval · Last updated 2026-12-10 (free public beta added; who-uses-what, slide toggles, open decisions and build status added; development environment, dependency pins and test results added)
 
 ## 1. Intent
 A scalable business, designed for every country and launched in one city first. It helps people find **nearby solo freelancers, self-employed workers and professionals**, such as handymen, cleaners, dentists, lawyers and engineers. Customers can see them on a map, chat with them, book or order, and pay. The idea started from WeChat's "Look Around": discovery is map-first and both ways, so customers find vendors and vendors find customer requests.
@@ -65,6 +65,15 @@ Three products in total: the **customer app** and the **vendor app** (both mobil
 - **Push:** Expo Notifications. **Payments:** Stripe Billing for vendor and franchise fees (Release 1.1, after the free beta), and Stripe Connect with PromptPay and cards for in-app payments (Release 2).
 - **Operations:** EAS Build and Update, Sentry, PostHog, and GitHub Actions running tests on security rules.
 - **Interface rule:** slide toggles replace check marks everywhere (filters, settings, online/offline). Colours, spacing, sizes and fonts come only from the shared design tokens.
+
+### Development environment and dependency pins (decided 2026-12-10)
+- **Node 22 LTS** on the Mac: `export PATH="$(brew --prefix node@22)/bin:$PATH"`. Node 26 breaks Expo and `pod install`. npm 10.9.9 (the `packageManager` field).
+- **Expo SDK 52** with React Native 0.76.5 and React 18.3.1 in both apps. `react-native-maps` 1.18.0 (the version bundled in Expo Go for SDK 52) is used by the customer app only.
+- **Root `package.json`** hoists `expo-router ~4.0.0` and pins these with npm `overrides`: react-native-reanimated ~3.16.1, react-native-screens ~4.4.0, react-native-safe-area-context 4.12.0, @react-navigation/core 7.13.6, native 7.1.25, routers 7.5.2, elements 2.9.2, native-stack 7.8.6 and bottom-tabs 7.8.12. Without the pins npm installs newer peers that need a newer React Native (errors seen: EXPO_ROUTER_APP_ROOT, Reanimated ERESOLVE, missing query-string, Unknown prop type in react-native-screens).
+- **Declared in each app at SDK 52 versions:** react-native-screens, react-native-safe-area-context, expo-linking and expo-constants; the customer app also declares zod. `expo-linking` has native code: without it the vendor dev build failed with "Cannot find native module ExpoLinking". `packages/ui` lists react-native-safe-area-context as a peer dependency.
+- **Dev servers:** the customer app runs in Expo Go (Metro on port 8082); the vendor app is a native dev build (`expo run:ios`, Metro on 8081, started from `apps/vendor`); the website `apps/web` uses port 3001. `apps/*/ios` and `apps/*/android` are generated and git-ignored.
+- After a dependency change that moves packages (for example hoisting), remove `apps/web/.next` before restarting the website, or Next shows ENOENT errors for the old package path.
+- When a pin or the Node version changes, update this section in the same push.
 
 ## 6. Core concepts (data model)
 - **Tenant:** every business table carries `franchise_id`. Row-level security checks the user's role and franchise. Areas without a franchisee belong to the Master's own franchise.
@@ -321,10 +330,13 @@ Code lives in the monorepo `~/Desktop/lelelolo` (apps: `customer`, `vendor`; pac
 | 3b | Vendor shop, category, offers and hours sync to Supabase (migration 0005); approval states; shop photo bucket | Built and tested (15 database tests, 12 API tests); screens never ran on a phone |
 | 5 | Request now (offers, choose, widening radius), live tracking, proof/before/after photos, chat photos, idle-provider expiry (migration 0006) | Built and tested in the in-process database (22 tests); screens typecheck but never ran on a phone; foreground location only |
 | 6 | Website (apps/web, Next.js): sign-in, franchise dashboard with provider approval, Master admin (franchises and staff, categories, rewards, fee plans, affiliates); migration 0007 | Built, builds and typechecks, 14 database tests; never opened against a live Supabase project |
+| T | Test pass on the TEST Supabase project and the iOS Simulator (docs/TEST_CHECKLIST.md) | Steps 1-13 and 15-23 pass; step 14 partial |
 
 Phase 4 notes: orders are created only by the database function `place_order` (the app sends offer ids and quantities, never a price); the price is locked at creation; booking slots cannot overlap per vendor; extra charges need the customer's approval; chat is limited to the two people in an order or a pre-order conversation. Migrations `0003` (orders, booking, chat) and `0004` (sign-up profiles, tenant-isolation hardening). 
 
 Phase 3b/5/6 notes: a provider's shop is saved to Supabase automatically and sent for approval from the app; approval is by franchise staff or Master on the website. **Request now:** customers pick an instant category, providers within 3 km (then 5 km after 2 minutes, then 10 km after 4 minutes) see only a rounded area and answer with a price and arrival time; the customer picks one and an accepted order is created at that price; requests expire after 10 minutes. **Tracking:** the provider's phone shares its position only between "On my way" and "Arrived" while the app is open (foreground only); the database deletes it on arrival. **Photos:** proof/before/after photos are added only by the provider after arriving; "Done" needs at least one proof photo counted by the database; chat photos live in a private bucket. **Rewards and affiliates (migration 0007):** coins are given by Master-set rules when an order is done; affiliates apply, Master approves them and sets a rate (0-20%); providers sign up with a code before their shop is approved; commission = a recorded subscription payment x rate, pending then approved then paid (paid outside the app). No subscription payments exist yet, so Master records them by hand in the website.
 
 
-Not yet verified: anything on a real phone, the PostGIS functions, the real SMS provider, and any connection to a live Supabase project. Keys for Supabase (test project), Google Maps and the SMS provider are still needed.
+Test pass (2026-12-10, TEST Supabase project, iOS Simulator): the migrations ran on the TEST project, the PostGIS search works, and the customer app completed Look Around, ordering, chat with a photo, Request now, tracking text, Done with proof and coins. The vendor-side steps of Request now, tracking and Done were run in the database as the vendor (row-level security and the real functions apply), because the vendor app could not be pointed at its own Metro server in that session. The Simulator map is Apple Maps, not Google Maps.
+
+Not yet verified: anything on a real iPhone (camera, location accuracy, push notifications), the vendor app's own screens for checklist steps 14, 16 and 18-20, the real SMS provider (test numbers only so far), payments (not built), Google Maps keys, and any production Supabase project. One map crash (bubblingEventTypes, react-native-maps marker in Expo Go) happened once and did not repeat; a MapBoundary now shows the error and offers the grid.

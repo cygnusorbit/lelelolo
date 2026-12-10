@@ -11,6 +11,7 @@ import { useSearchCenter } from '../src/state/useSearchCenter';
 import { FilterPanel } from '../src/components/FilterPanel';
 import { VendorCard } from '../src/components/VendorCard';
 import { VendorGrid } from '../src/components/VendorGrid';
+import { MapBoundary } from '../src/components/MapBoundary';
 import { VendorMap } from '../src/components/VendorMap';
 import { ViewSwitch } from '../src/components/ViewSwitch';
 
@@ -50,7 +51,9 @@ export default function LookAround() {
       {chatError ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.caption }}>{chatError}</Text> : null}
       <View style={{ flex: 1, marginHorizontal: -spacing.lg }}>
         {mode === 'map' ? (
-          <VendorMap center={center} results={la.results} categories={categories} selectedId={selectedId} onSelect={setSelectedId} onBoundsChange={la.setBounds} />
+          <MapBoundary onUseGrid={() => setMode('grid')}>
+            <VendorMap center={center} results={la.results} categories={categories} selectedId={selectedId} onSelect={setSelectedId} onBoundsChange={la.setBounds} />
+          </MapBoundary>
         ) : (
           <VendorGrid results={la.results} categories={categories} onOrder={goOrder} onChat={(id) => { void goChat(id); }} />
         )}

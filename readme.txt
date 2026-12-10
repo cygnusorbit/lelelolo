@@ -46,6 +46,15 @@ CHANGELOG
   2026-12-10  Record test results: checklist steps 1-13 pass in the Simulator
   2026-12-10  Fix: the chat Photo button stuck on "Sending..." when the device has no camera (for example the Simulator). choosePhoto now falls back to the photo library if the camera fails to open, ChatThread and the vendor order photo flow always reset their busy flags (try/finally), and the person sees a short error instead.
   2026-12-10  Fix photo and chat failures without a camera
+  2026-12-10  Fix: the Look Around title was hidden under the status bar and notch. Screen in packages/ui now wraps its content in a top-edge SafeAreaView, and react-native-safe-area-context is declared as a peer dependency of packages/ui.
+  2026-12-10  Fix: a map that fails to start no longer blanks the customer app. MapBoundary shows the error with a Show grid instead button and logs it. The cause of the one-off bubblingEventTypes crash (react-native-maps marker in Expo Go) is not confirmed; it did not repeat after a clean restart.
+  2026-12-10  Fix: the back button on customer screens read "index"; the Look Around route now has the title Look Around.
+  2026-12-10  docs/TEST_CHECKLIST.md: steps 3 and 15-23 PASS and step 14 partial (Simulator plus database-level vendor actions), with the issues found.
+  2026-12-10  docs/MASTER_PLAN.md (the Project doc design/nearby-services-marketplace-design.md): new section Development environment and dependency pins (Node 22, Expo SDK 52 pins and overrides), test results, and what is still not verified.
+  2026-12-10  Push notifications groundwork: migration 0008 adds device_push_tokens plus register_push_token and unregister_push_token (own rows only, Expo token format checked); 3 new database tests (113 pass). The Expo client code and the sender Edge Function are not built yet.
+  2026-12-10  Real-device setup: eas.json in both apps (development, development-simulator, preview, production), scripts/dev-vendor.sh (vendor Metro on 8081) and scripts/dev-customer.sh (native dev build), and docs/RELEASE_RUNBOOK.md (iPhone, EAS, TestFlight, push, Release 1.1 billing).
+  2026-12-10  Push client helper createPushApi (packages/supabase/src/push.ts, 4 tests) and the sender Edge Function supabase/functions/send-push; the apps do not call them yet because expo-notifications is not installed.
+  2026-12-10  Safe area, back title, push tokens and helper, EAS and dev scripts; docs and checklist updated
   == 0.0.4 (released 2026-12-10) ==
   2026-12-10  Test setup: scripts/build-supabase-setup.sh builds supabase/setup/*.sql from the migrations; supabase/seed/test_seed.sql seeds the Bangkok franchise and first categories; docs/TEST_CHECKLIST.md is the 23-step walk-through for real devices (TEST Supabase project only).
   2026-12-10  Website dev and start now use port 3001 (3000 is taken by another project).

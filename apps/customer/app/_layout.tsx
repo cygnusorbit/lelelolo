@@ -7,7 +7,7 @@ export default function RootLayout() {
     <AuthProvider>
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: true }}>
-        <Stack.Screen name="index" options={{ headerShown: false }} />
+        <Stack.Screen name="index" options={{ headerShown: false, title: 'Look Around' }} />
         <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
         <Stack.Screen name="order/[vendorId]" options={{ title: 'Order' }} />
         <Stack.Screen name="orders/index" options={{ title: 'My orders' }} />
