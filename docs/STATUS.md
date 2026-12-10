@@ -37,4 +37,4 @@ Keys for the Supabase TEST project, Google Maps and the SMS provider (go in .env
 
 ## Docs workflow
 - Master copy: docs/MASTER_PLAN.md. claude.ai Project doc design/nearby-services-marketplace-design.md is a copy.
-- Changelog lives in readme.txt and must be updated before every git push.
+- Changelog lives in readme.txt and must be updated before every git push. Versions: 0.0.1 = the next push (already set in all package.json/app.json); all earlier work is 0.0.0.

@@ -9,3 +9,4 @@ dist
 .DS_Store
 _to_delete
 .claude/settings.local.json
+.patch-backups/_originals/

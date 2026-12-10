@@ -26,7 +26,7 @@ are the master plan and the live status. They already answer most questions.
 3. Multi-phase tasks: give the plan and your best recommendation first, then WAIT for approval before patching.
 4. Always use a Toggle-Slide button, never a check mark button.
 5. Save every patch in ~/Desktop/lelelolo/.patch-backups/ so the user can run it with python3.
-6. ALWAYS remind the user to update the changelog in readme.txt before pushing to git.
+6. ALWAYS remind the user to update the changelog in readme.txt before pushing to git. Add new entries under the topmost version heading in the CHANGELOG (0.0.1 = the next push; everything before the first push is 0.0.0). Bump the heading and every package.json/app.json version together, only when the user says a release push is happening.
 7. Every piece of code, command and patch goes in its own fenced code block with a language tag. A full patch is ONE block, never split. Explanations stay outside the block.
 8. Before any patch: read the actual files first and quote the exact lines being changed. Never assume file structure.
 9. Fix the root cause. After patching, search the whole project for the same pattern and fix every instance, or list the ones skipped and why.

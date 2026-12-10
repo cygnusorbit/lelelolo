@@ -1,5 +1,6 @@
 LELELOLO - nearby services marketplace
 ======================================
+Version: 0.0.1 = the next push. All work before the first push is counted as 0.0.0. (0.0.1 is already set in every package.json and app.json.)
 Design doc: docs/MASTER_PLAN.md (master copy; the claude.ai Project doc design/nearby-services-marketplace-design.md is a synced copy)
 Live status: docs/STATUS.md. Claude Code loads CLAUDE.md + both docs automatically each session. Check with: npm run docs:check
 Stack: Expo (customer + vendor apps), Supabase (Postgres, RLS), Next.js admin (not started), TypeScript monorepo (npm workspaces + Turborepo).
@@ -29,8 +30,13 @@ RULES
   - Update this changelog BEFORE every git push.
 
 CHANGELOG
+  == 0.0.1 (next push: add new entries here) ==
+  2026-12-10  Version numbering started: the next push is 0.0.1; everything before it is 0.0.0.
+  == 0.0.0 (everything before the first push) ==
   2026-12-10  Phase 0: monorepo skeleton, tokens, types (order rules, privacy rounding, availability, rewards), ui ToggleSwitch, empty customer and vendor Expo apps.
   2026-12-10  Phase 1: Supabase schema 0001 with row-level security; 0002 PostGIS search (unverified); 27 security tests.
   2026-12-10  Phase 2: packages/discovery (search, filters, live category counts, sorting, clustering, min-reviews rule); customer Look Around screen with Map/Grid, slide-toggle filters, bottom card (seed data).
   2026-12-10  Phase 3: packages/vendor-core (phone to E.164, baht entry, weekly schedule, publish checks, approval/online/auto-offline reducer), packages/supabase (phone code sign-in, config), vendor app screens (sign-in, profile with required photo, catalog, weekly hours, online toggle). Size tokens added; no raw sizes in screens.
   2026-12-10  Session memory system: CLAUDE.md (rules + imports of docs/STATUS.md and docs/MASTER_PLAN.md), SessionStart hook (.claude/hooks/session-start.sh), scripts/check-docs.py (npm run docs:check), pointer CLAUDE.md files in the three placeholder folders.
+  2026-12-10  Docs sync: docs/MASTER_PLAN.md uploaded to the claude.ai Project doc and marked synced (docs/.master-plan.synced); docs/STATUS.md known-gaps updated (no local .git yet, GitHub repo is empty, start sessions in the repo root).
+  2026-12-10  Version 0.0.1 shown in readme.txt (all package.json and app.json files already use 0.0.1; 0.0.01 is not valid semver).
