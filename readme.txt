@@ -44,6 +44,8 @@ CHANGELOG
   == Unreleased (goes into the next major push) ==
   2026-12-10  docs/TEST_CHECKLIST.md: steps 1, 2 and 4-13 marked PASS from a Simulator run on the TEST project (vendor setup and approval, Look Around, order at the locked price, vendor accepts); results and known issues recorded at the end of the file.
   2026-12-10  Record test results: checklist steps 1-13 pass in the Simulator
+  2026-12-10  Fix: the chat Photo button stuck on "Sending..." when the device has no camera (for example the Simulator). choosePhoto now falls back to the photo library if the camera fails to open, ChatThread and the vendor order photo flow always reset their busy flags (try/finally), and the person sees a short error instead.
+  2026-12-10  Fix photo and chat failures without a camera
   == 0.0.4 (released 2026-12-10) ==
   2026-12-10  Test setup: scripts/build-supabase-setup.sh builds supabase/setup/*.sql from the migrations; supabase/seed/test_seed.sql seeds the Bangkok franchise and first categories; docs/TEST_CHECKLIST.md is the 23-step walk-through for real devices (TEST Supabase project only).
   2026-12-10  Website dev and start now use port 3001 (3000 is taken by another project).

@@ -48,12 +48,17 @@ export default function OrderDetail() {
   const addPhoto = async (kind: (typeof photoKinds)[number]) => {
     if (!apis || uploading) return;
     setUploading(true); setProblem(null);
-    const uri = await choosePhoto();
-    if (!uri) { setUploading(false); setProblem('No photo was added'); return; }
-    const here = await currentPosition();
-    const r = await apis.photos.uploadOrderPhoto(order.id, kind, uri, here);
-    setUploading(false);
-    setProblem(r.ok ? null : r.message);
+    try {
+      const uri = await choosePhoto();
+      if (!uri) { setProblem('No photo was added'); return; }
+      const here = await currentPosition();
+      const r = await apis.photos.uploadOrderPhoto(order.id, kind, uri, here);
+      setProblem(r.ok ? null : r.message);
+    } catch {
+      setProblem('The photo could not be added. Try again.');
+    } finally {
+      setUploading(false);
+    }
     await Promise.all([reload(), reloadPhotos()]);
   };
 

@@ -5,8 +5,13 @@ import * as Location from 'expo-location';
 export const choosePhoto = async (): Promise<string | null> => {
   const cam = await ImagePicker.requestCameraPermissionsAsync();
   if (cam.granted) {
-    const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7 });
-    return res.canceled ? null : res.assets?.[0]?.uri ?? null;
+    try {
+      const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.7 });
+      return res.canceled ? null : res.assets?.[0]?.uri ?? null;
+    } catch {
+      // No camera on this device (for example a Simulator): use the photo library instead of failing.
+      return pickFromLibrary();
+    }
   }
   return pickFromLibrary();
 };

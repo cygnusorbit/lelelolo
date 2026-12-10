@@ -54,10 +54,15 @@ export const ChatThread = ({ messages, myUserId, onSend, maxLength = 2000, pickP
   const attach = async () => {
     if (busy || !pickPhoto || !onSendPhoto) return;
     setBusy(true); setError(null);
-    const uri = await pickPhoto();
-    const problem = uri ? await onSendPhoto(uri) : null;
-    setBusy(false);
-    if (problem) setError(problem);
+    try {
+      const uri = await pickPhoto();
+      const problem = uri ? await onSendPhoto(uri) : null;
+      if (problem) setError(problem);
+    } catch {
+      setError('The photo could not be sent. Try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
