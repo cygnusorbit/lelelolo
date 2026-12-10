@@ -1,0 +1,21 @@
+import { Stack } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { AuthProvider } from '../src/state/AuthProvider';
+import { VendorProvider } from '../src/state/VendorProvider';
+
+export default function RootLayout() {
+  return (
+    <AuthProvider>
+      <VendorProvider>
+        <StatusBar style="auto" />
+        <Stack screenOptions={{ headerShown: true }}>
+          <Stack.Screen name="index" options={{ title: 'My shop' }} />
+          <Stack.Screen name="sign-in" options={{ title: 'Sign in' }} />
+          <Stack.Screen name="profile" options={{ title: 'Shop profile' }} />
+          <Stack.Screen name="catalog" options={{ title: 'Services and products' }} />
+          <Stack.Screen name="schedule" options={{ title: 'Weekly hours' }} />
+        </Stack>
+      </VendorProvider>
+    </AuthProvider>
+  );
+}

@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "Lelelolo Partner",
+    "slug": "lelelolo-partner",
+    "scheme": "lelelolo-partner",
+    "version": "0.0.1",
+    "orientation": "portrait",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Lelelolo Partner needs your photos so you can add a profile picture."
+        }
+      ]
+    ],
+    "ios": {
+      "bundleIdentifier": "com.lelelolo.vendor"
+    },
+    "android": {
+      "package": "com.lelelolo.vendor"
+    }
+  }
+}

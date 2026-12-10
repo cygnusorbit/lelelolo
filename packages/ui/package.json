@@ -1,0 +1,11 @@
+{
+  "name": "@lelelolo/ui",
+  "version": "0.0.1",
+  "private": true,
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": { "typecheck": "tsc -p tsconfig.json" },
+  "dependencies": { "@lelelolo/tokens": "*" },
+  "peerDependencies": { "react": "*", "react-native": "*" },
+  "devDependencies": { "@types/react": "~18.3.12", "react": "18.3.1", "react-native": "0.76.5", "typescript": "^5.6.0" }
+}

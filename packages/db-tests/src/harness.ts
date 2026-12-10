@@ -1,0 +1,93 @@
+import { PGlite } from '@electric-sql/pglite';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const migration = (name: string): string => readFileSync(join(here, '../../../supabase/migrations', name), 'utf8');
+
+// Fixed ids so tests read clearly.
+export const ID = {
+  fA: '00000000-0000-0000-0000-0000000000a1', // franchise A
+  fB: '00000000-0000-0000-0000-0000000000b1', // franchise B
+  master: '00000000-0000-0000-0000-00000000000f',
+  staffA: '00000000-0000-0000-0000-0000000000a2',
+  vendorA: '00000000-0000-0000-0000-0000000000a3',
+  vendorA2: '00000000-0000-0000-0000-0000000000a4',
+  custA: '00000000-0000-0000-0000-0000000000a5',
+  custA2: '00000000-0000-0000-0000-0000000000a6',
+  vendorB: '00000000-0000-0000-0000-0000000000b3',
+  custB: '00000000-0000-0000-0000-0000000000b5',
+  cat: '00000000-0000-0000-0000-0000000000c1',
+  offerA: '00000000-0000-0000-0000-0000000000d1',
+  offerA2: '00000000-0000-0000-0000-0000000000d2',
+  orderA: '00000000-0000-0000-0000-0000000000e1',
+  orderB: '00000000-0000-0000-0000-0000000000e2',
+  conv: '00000000-0000-0000-0000-0000000000f1',
+  tokenType: '00000000-0000-0000-0000-0000000000a9',
+} as const;
+
+export const makeDb = async (): Promise<PGlite> => {
+  const db = new PGlite();
+  await db.exec(`
+    create role anon nologin; create role authenticated nologin;
+    create schema auth;
+    create function auth.uid() returns uuid language sql stable as
+      $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+    grant usage on schema auth to anon, authenticated;
+  `);
+  await db.exec(migration('0001_core.sql'));
+  await db.exec(`
+    insert into franchises (id, name, is_master) values ('${ID.fA}','Franchise A',false),('${ID.fB}','Franchise B',false);
+    insert into profiles (id, role, franchise_id, display_name, phone) values
+      ('${ID.master}','master',null,'Master','+660'),
+      ('${ID.staffA}','franchise','${ID.fA}','Staff A','+661'),
+      ('${ID.vendorA}','vendor','${ID.fA}','Vendor A','+662'),
+      ('${ID.vendorA2}','vendor','${ID.fA}','Vendor A2','+663'),
+      ('${ID.custA}','customer','${ID.fA}','Cust A','+664'),
+      ('${ID.custA2}','customer','${ID.fA}','Cust A2','+665'),
+      ('${ID.vendorB}','vendor','${ID.fB}','Vendor B','+666'),
+      ('${ID.custB}','customer','${ID.fB}','Cust B','+667');
+    insert into categories (id, group_name, name) values ('${ID.cat}','Home services','Plumbing');
+    insert into vendors (id, franchise_id, shop_name, category_id, approved, published, online, lat, lng) values
+      ('${ID.vendorA}','${ID.fA}','Shop A','${ID.cat}',true,true,true,13.75,100.5),
+      ('${ID.vendorA2}','${ID.fA}','Shop A2 (offline)','${ID.cat}',true,true,false,13.76,100.5),
+      ('${ID.vendorB}','${ID.fB}','Shop B (unapproved)','${ID.cat}',false,true,true,13.77,100.5);
+    insert into offers (id, franchise_id, vendor_id, category_id, title, price_minor) values
+      ('${ID.offerA}','${ID.fA}','${ID.vendorA}','${ID.cat}','Fix tap',30000),
+      ('${ID.offerA2}','${ID.fA}','${ID.vendorA2}','${ID.cat}','Fix pipe',50000);
+    insert into orders (id, franchise_id, customer_id, vendor_id, locked_price_minor) values
+      ('${ID.orderA}','${ID.fA}','${ID.custA}','${ID.vendorA}',30000),
+      ('${ID.orderB}','${ID.fB}','${ID.custB}','${ID.vendorB}',20000);
+    insert into order_private_location (order_id, lat, lng) values ('${ID.orderA}',13.756331,100.501762);
+    insert into vendor_live_location (order_id, lat, lng) values ('${ID.orderA}',13.7,100.5);
+    insert into conversations (id, franchise_id, order_id) values ('${ID.conv}','${ID.fA}','${ID.orderA}');
+    insert into conversation_members values ('${ID.conv}','${ID.custA}'),('${ID.conv}','${ID.vendorA}');
+    insert into messages (conversation_id, sender_id, body) values ('${ID.conv}','${ID.custA}','hello');
+    insert into token_types (id, code, name) values ('${ID.tokenType}','COIN','Coins');
+    insert into token_ledger (user_id, token_type_id, amount, fiat_value_minor, reason) values
+      ('${ID.custA}','${ID.tokenType}',100,100,'seed'),('${ID.custB}','${ID.tokenType}',50,50,'seed');
+  `);
+  return db;
+};
+
+/** Run SQL as a Supabase user (role authenticated + jwt sub) or as anon. Always restores the superuser. */
+export const as = async <T = Record<string, unknown>>(db: PGlite, who: string | 'anon', sql: string): Promise<T[]> => {
+  await db.exec(`reset role; select set_config('request.jwt.claim.sub', '${who === 'anon' ? '' : who}', false); set role ${who === 'anon' ? 'anon' : 'authenticated'};`);
+  try {
+    const res = await db.query<T>(sql);
+    return res.rows;
+  } finally {
+    await db.exec('reset role');
+  }
+};
+
+/** Resolves to the error message if the statement throws, otherwise null. */
+export const errorOf = async (db: PGlite, who: string | 'anon', sql: string): Promise<string | null> => {
+  try {
+    await as(db, who, sql);
+    return null;
+  } catch (e) {
+    return e instanceof Error ? e.message : String(e);
+  }
+};

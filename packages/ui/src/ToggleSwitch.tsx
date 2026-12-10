@@ -1,0 +1,54 @@
+import { useEffect, useRef } from 'react';
+import { Animated, Pressable, ScrollView, Text, View } from 'react-native';
+import { colors, fontSizes, minHitArea, radius, sizes, spacing } from '@lelelolo/tokens';
+
+export type ToggleSwitchProps = {
+  value: boolean;
+  onValueChange: (next: boolean) => void;
+  label: string;
+  disabled?: boolean;
+};
+
+const TRACK_W = sizes.toggleTrackWidth;
+const TRACK_H = sizes.toggleTrackHeight;
+const KNOB = sizes.toggleKnob;
+const PAD = (TRACK_H - KNOB) / 2;
+
+/** Slide toggle. Used everywhere instead of check marks (project rule 4): filters, online/offline, settings. */
+export const ToggleSwitch = ({ value, onValueChange, label, disabled = false }: ToggleSwitchProps) => {
+  const x = useRef(new Animated.Value(value ? 1 : 0)).current;
+
+  useEffect(() => {
+    Animated.timing(x, { toValue: value ? 1 : 0, duration: 160, useNativeDriver: false }).start();
+  }, [value, x]);
+
+  const knobLeft = x.interpolate({ inputRange: [0, 1], outputRange: [PAD, TRACK_W - KNOB - PAD] });
+  const trackColor = x.interpolate({ inputRange: [0, 1], outputRange: [colors.toggleOff, colors.primary] });
+
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={label}
+      accessibilityState={{ checked: value, disabled }}
+      disabled={disabled}
+      onPress={() => onValueChange(!value)}
+      style={{ minHeight: minHitArea, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, opacity: disabled ? 0.5 : 1 }}
+    >
+      <Text style={{ color: colors.text, fontSize: fontSizes.body, flexShrink: 1 }}>{label}</Text>
+      <Animated.View style={{ width: TRACK_W, height: TRACK_H, borderRadius: radius.pill, backgroundColor: trackColor, justifyContent: 'center' }}>
+        <Animated.View style={{ position: 'absolute', left: knobLeft, width: KNOB, height: KNOB, borderRadius: radius.pill, backgroundColor: colors.toggleKnob }} />
+      </Animated.View>
+    </Pressable>
+  );
+};
+
+export const Screen = ({ title, children, scroll = false }: { title: string; children?: React.ReactNode; scroll?: boolean }) => {
+  const body = (
+    <>
+      <Text style={{ color: colors.text, fontSize: fontSizes.headline, fontWeight: '700' }}>{title}</Text>
+      {children}
+    </>
+  );
+  if (scroll) return <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>{body}</ScrollView>;
+  return <View style={{ flex: 1, backgroundColor: colors.background, padding: spacing.lg, gap: spacing.md }}>{body}</View>;
+};

@@ -1,0 +1,324 @@
+# Nearby Services Marketplace — Design and Roadmap
+
+Status: draft for approval · Last updated 2026-12-10 (free public beta added; who-uses-what, slide toggles, open decisions and build status added)
+
+## 1. Intent
+A scalable business, designed for every country and launched in one city first. It helps people find **nearby solo freelancers, self-employed workers and professionals**, such as handymen, cleaners, dentists, lawyers and engineers. Customers can see them on a map, chat with them, book or order, and pay. The idea started from WeChat's "Look Around": discovery is map-first and both ways, so customers find vendors and vendors find customer requests.
+
+**Why it can win (from competitor research):** customers mainly complain about no-shows, prices that rise on the day, poor work and slow replies. Vendors complain about paying for leads and high commissions (Thumbtack lead fees, Airtasker's 12.5–20% fee, Urban Company's ~28%). Our edge is map-based discovery, trust features built into the product, flexible vendor fees, and local franchise operators.
+
+**Business shape:** Master (you) > Franchise > Vendor > Customer, plus Drivers, Affiliates and Resellers. Start with a free public beta to collect data, switch on fees, then grow release by release.
+
+## 2. Goals, non-goals, anti-goals
+**Goals**
+- Vendors and customers find each other easily on a live map or grid within a chosen radius.
+- Launch as a free public beta to collect real demand, price and reliability data, then switch on vendor and franchise fees, then add in-app payments and more products.
+- Trust that's visible: verified reviews, a reliability guarantee, price lock and photo proof.
+- One codebase and one database that grow to franchises and many countries without a rewrite.
+
+**Non-goals for launch:** in-app card payments, platform drivers, event ticketing, pay-per-question experts, advanced franchise tools, affiliate payouts, and open selling by anyone. All of these are planned in later releases.
+
+**Anti-goals**
+- Storing a searcher's location, or showing anyone's exact location without consent. Customer requests show a rounded area until accepted.
+- Showing a vendor's or driver's live location outside an active order.
+- Any user seeing another franchise's data.
+- Paid placements that aren't labelled, or that hide offline or unverified status.
+- Running production on Supabase's free tier.
+
+## 3. Roles
+| Role | What they do |
+|---|---|
+| **Master** | Platform owner. Sets categories, fee plans, token types and rates, reward rules, coupons, boosts, contests and affiliate rules. Approves vendors (until franchises exist). Sees everything. |
+| **Franchise** | Tenant that owns a territory (map polygon). Recruits, approves and manages its vendors. Sees only its own data. Chooses a White-label or Standard plan. (Lean version in Release 1; advanced tools in Release 5) |
+| **Vendor** | A solo freelancer, shop or professional. Has a profile, catalog, weekly schedule, online/offline switch and payment methods. Serves customers themselves or, later, uses platform drivers. |
+| **Customer** | Browses without logging in. Logs in to chat, order, book, review, favourite and earn coins. Can post task requests. |
+| **Driver** | Delivers or travels for a vendor. Either a member of the vendor's own team, assigned by the vendor (Release 1.5), or a freelance platform driver hired per job (Release 4). Uses driver mode in the vendor app (see the open decision in section 14). |
+| **Affiliate / Reseller** | Earns commission from referral codes, with single-level rates set by Master. Simple affiliate program with manual payouts in Release 1.1; resellers and automatic payouts in Release 6. |
+
+### Who uses what
+Three products in total: the **customer app** and the **vendor app** (both mobile), and one **website**.
+
+| Who | Uses | What for |
+|---|---|---|
+| **Master** (you) | Website (admin) | Vendor approval, categories, fee plans, tokens and reward rules, contests, affiliates, moderation, beta data dashboard |
+| **Franchisee** | Website (franchise dashboard, white-label themed if on that plan) | Invites and campaigns, vendor approval, gap report, earnings |
+| **Vendor** | Vendor app | Shop, catalog, schedule, jobs, chat, On my way, proof photos, earnings, Team |
+| **Driver** | Vendor app, driver mode | Assigned jobs only, On my way, live location, proof photos |
+| **Customer** | Customer app, plus the public web shop pages | Look Around, shops and cart, Request now, booking, tracking, chat, reviews, rewards |
+
+## 4. Approaches considered
+- **A. The database does the work (picked).** Supabase with Postgres and PostGIS functions, Auth, row-level security, Realtime and Storage. Edge Functions handle webhooks and scheduled jobs. It's the least code and cheapest to run, but the logic lives in SQL, so security rules need automated tests.
+- B. Edge Functions in front of everything. It's easier to test, but there's more to deploy and requests are slower.
+- C. A custom Node and WebSocket server. It's the most work, and it drops Supabase.
+
+## 5. Tech stack
+- **Language:** TypeScript everywhere, in a Turborepo monorepo with shared types, Zod validation and the Supabase client.
+- **Mobile: two Expo (React Native) apps from one monorepo**, both using Expo Router and shared packages (design system and components, data layer and Supabase client, maps, chat, translations, rewards):
+  - **Customer app:** Look Around, shops and cart, Request now, booking, live tracking of the vendor, chat, reviews, rewards and contests. No background location, which keeps store review simpler.
+  - **Vendor app (partner app):** shop and catalog management, schedule and online/offline switch, Request now job alerts, orders, chat, On my way with background location, proof of delivery, earnings, coupons, contests, invites, Pro tools and Team. **Driver mode lives in the vendor app:** team drivers (Release 1.5) and platform drivers (Release 4) sign in with their own phone number and see only jobs assigned to them. (A separate driver app is an open question; see section 14.)
+  - One login system for both: the same phone number works in both apps for someone who is both a customer and a vendor. Separate store listings, icons and push setups.
+- **Web admin:** Next.js, one app serving the Master admin and the lean franchise dashboard in Release 1, themed per franchise for White-label plans, plus white-label booking pages on subdomains and the public web shop pages (`/s/<shop-name>`).
+- **Backend:** Supabase on a paid plan in production, with separate test and live projects.
+- **Map:** `react-native-maps` with Google Maps. Animated pins and boost highlights use Reanimated and Skia.
+- **Lists and chat:** FlashList. **Data and forms:** TanStack Query, React Hook Form and Zod.
+- **Translations:** i18next, with Thai and English at launch.
+- **Push:** Expo Notifications. **Payments:** Stripe Billing for vendor and franchise fees (Release 1.1, after the free beta), and Stripe Connect with PromptPay and cards for in-app payments (Release 2).
+- **Operations:** EAS Build and Update, Sentry, PostHog, and GitHub Actions running tests on security rules.
+- **Interface rule:** slide toggles replace check marks everywhere (filters, settings, online/offline). Colours, spacing, sizes and fonts come only from the shared design tokens.
+
+## 6. Core concepts (data model)
+- **Tenant:** every business table carries `franchise_id`. Row-level security checks the user's role and franchise. Areas without a franchisee belong to the Master's own franchise.
+- **Franchise brand:** plan (`standard` | `white_label`), display name, logo, colours, web subdomain or custom domain, LINE Official Account, and message templates. Standard franchises use the platform's brand.
+- **Category:** set up by admin and grouped (Home services, Health, Legal and finance, Engineering and technical, Education, Events). For each category, admin sets the allowed offer types, required verification documents, disclaimer text and privacy level. Adding a profession is a settings change.
+- **Offer:** what a vendor sells, with `type` = `service` | `product` | `expert_question` | `event` | `voucher`. It has a title, photos, price or "from" price, duration, stock and variants for products, accepted payment methods, and a **service location**: `at_customer` | `at_vendor` | `either` | `vendor_delivers` | `online`. The service location decides whether the job uses delivery-style tracking or directions.
+- **Post:** something a customer or employer publishes, with `type` = `task_request` (vendors quote) | `hiring` (workers apply).
+- **Order / Booking:** links a customer, vendor and one or more order items (each an offer with quantity, variant and price) or a post. It moves through requested, accepted, on the way, arrived, started and done, or cancelled; it also records the service location and, for travelling vendors, the time tracking started and stopped. It stores the locked price, approved extra charges, payment method and paid status, the time slot, before and after photos, proof-of-delivery photos (time, GPS, taken by), the confirmation code or customer confirmation, and the assigned person (vendor, team driver or platform driver).
+- **Conversation:** has members, so a 1:1 chat is two members and groups use the same structure. It can link to an offer, post or order.
+- **Redeemable:** the QR engine for vouchers and tickets, with uses or credit, expiry, status and scan history.
+- **Coupon, Review, Favourite, Alert, Boost and Fee plan** are separate tables, all configured by admin.
+- **Tokens (in-system currency):** `token_types` created by Master (name, code, icon, scope: platform, one franchise or one vendor; earnable, spendable, purchasable (off by default), transferable between users (off by default); expiry period; daily caps; what it can pay for). `token_rates` per fiat currency with start dates (e.g. 100 Coins = 1 THB), so history keeps its value. One `token_ledger` for every earn, spend, expiry and reversal, recording the token type and its fiat value at that moment.
+- **Affiliates:** `affiliates` (approved by Master, code, link, payout details), `referrals` (who signed up through which code), `commissions` (amount, plan, month, status pending, approved or paid) and `payouts` (monthly batches marked paid by admin).
+- **Contests:** creator (vendor, franchise or platform), goal metric, period, eligibility, prizes per place, terms, status; a leaderboard computed from the events log; winners linked to prize vouchers.
+- **Rewards:** an `events` log of user actions, `reward_rules` (action, audience, reward, conditions, limits, dates, territory), and `rewards_granted` (status pending, granted or reversed), feeding the token ledger, XP and levels, and badges.
+
+## 7. Releases
+
+### Release 1: Free public beta (Bangkok, Thai and English)
+**Beta rules**
+- Free for everyone: all vendor features (Free and Pro) and franchises at no charge. Fee plans exist from day one but admin sets them to free.
+- "Beta" label in the app, web pages and dashboards; a feedback button on every screen; a clear note that paid plans come later.
+- **Founding members:** vendors who join during the beta get a "Founding vendor" badge and an admin-set reward after the beta (such as free Pro months or a discount); founding franchisees get territory priority and a lower first-year fee.
+- **End of beta:** a time limit (e.g. 3 months) or targets (active vendors, completed jobs, repeat customers), whichever admin decides. Admin then switches prices on (see Release 1.1).
+- **Analytics consent** at sign-up and a privacy policy that says what is collected and why (PDPA).
+
+**Beta data dashboard (admin web)**
+- Demand: searches and Request now by service and area; "most wanted, no vendor nearby".
+- Speed and reliability: time to accept, no-shows, cancellations, promised vs actual arrival.
+- Prices: real prices by service and area, to set fair fees later.
+- Supply: invite-to-active-vendor rates by source and campaign; franchisee growth.
+- Retention: vendors and customers active after 30 days; repeat bookings.
+
+**Discovery: Look Around**
+- Map view and Grid view of the same results within a radius. The view can be switched, and the last one is remembered.
+- The search centre is GPS or a chosen place, with a radius slider.
+- Pins are round profile photos with a category badge. They cluster when zoomed out, and a "search this area" button appears after panning.
+- Tapping a pin opens a bottom card with the photo, name, offers and prices, distance, available-now label and the Order and Chat buttons. Swiping up opens the full profile.
+- **Filters:** a filter panel with one slide toggle per category (never check marks), plus Select all and Clear. Each category shows a live vendor count, such as "Plumbing (12)", that follows the radius, the visible area and the other filters, and counts only online, published vendors. Other filters are price range, available now, rating, services or products, and verified only. Map and Grid share the filters.
+- Sort by Nearest, Top rated or Lowest price.
+
+**Vendors**
+- Phone-number sign-up with an OTP code. A profile photo is required before publishing, and admin approves new vendors.
+- A catalog of services and products.
+- **Vendor shop (every vendor):** a shop front with name, logo, banner, description, opening hours, shop address or "comes to you", ratings and the review profile; shop sections that group services and products; stock counts and "sold out"/"not today" switches; a **cart** so the customer orders several items at once and chooses pickup, vendor delivery or a time slot; a public web version of the shop (e.g. `yourbrand.com/s/<shop-name>`) with a QR code to share on LINE and Facebook; follow the shop (favourites) and shop coupons. Tapping a pin on Look Around opens the shop.
+- A weekly schedule and an online/offline switch. Offline vendors are hidden from the map, the grid and alerts. "Available now" means online and within the schedule. Vendors go offline automatically after a period of inactivity set by admin.
+- Payment methods: cash, bank transfer or a PromptPay QR code, shown on offers.
+- Vendor coupons, funded by the vendor and applied on the order.
+
+**Vendor invitations (automated, Release 1)**
+- **Vendor invites vendor:** each vendor has an invite link and QR code. When an invited vendor is approved and completes a first job, both get a reward (coins or a free month, set by admin).
+- **Customer invites their own vendor:** "Invite your handyman" — the customer enters the vendor's name, phone and service, and the app sends an invite with a pre-filled draft profile the vendor claims and completes. The customer gets coins when the vendor joins.
+- **Unmet-demand invites:** when Request now or a search finds no vendor in a category and area, the demand is logged, and the admin dashboard shows "most wanted" categories by area. Admin can start an invite campaign for that gap.
+- **Campaigns from the admin site:** upload a list (CSV) of vendors who have agreed to be contacted, such as from partner shops, trade groups or events. Pick a message template, channel (SMS, LINE or email) and schedule.
+- **Automatic follow-ups:** invite, then a reminder after 2 days, then a nudge for each unfinished signup step (photo, catalog, schedule), then a "you're live" message, then a first-job tip. Each stops once the step is done or the vendor opts out.
+- **Funnel tracking:** invited, opened, signed up, approved, first job, still active after 30 days, per source and campaign.
+- **Offline invites:** printable QR posters and flyers for hardware stores, markets and trade groups, each with its own tracking code.
+- **Rules:** contact only people who gave consent or were invited by someone who knows them, include an opt-out in every message, cap messages per person, and keep a do-not-contact list, in line with Thailand's PDPA and anti-spam rules.
+
+**Customers**
+- **Request now (Grab-style), for every ad hoc service** (locksmith, plumber, electrician, cleaner, AC repair, mechanic, moving help, massage and any category admin switches on for instant requests): the customer picks or searches a service, budget, time ("now" or later), payment method and optional photos. Online vendors in that category within the radius get a ringing push request with a countdown. The first vendor to accept is shown to the customer with price and arrival time, and the customer confirms (or waits for more offers). If no one accepts in time, the radius widens automatically (e.g. 3 km, then 5 km, then 10 km), with limits set by admin. Declines and timeouts feed the reliability score.
+- **Delivery-style tracking for every job where the vendor travels** (Request now, booked time slots, accepted quotes, products the vendor delivers): after the job is confirmed, the vendor taps **On my way**; the customer sees the vendor's pin moving toward them with a live arrival time and Call/Chat buttons, until the vendor taps **Arrived**. Then **Started**, **Done**, photo proof and review. For booked slots, the vendor gets a reminder to leave on time and the customer is warned if the vendor is running late (feeds the "shows up" guarantee). The vendor's location is shared only with that customer and only between On my way and Arrived. Needs background location in the vendor app (Expo development build, store permission explanations).
+- **When the customer travels to the vendor** (clinic, salon, workshop): the order shows the vendor's address, opening hours and a directions button; the customer can optionally tap "I'm on my way" so the vendor sees their arrival time (customer location shared only if they choose).
+- **Task requests**, where vendors reply with a quote. Vendors see requests on their own map, showing only a rounded area.
+- **Alerts for customers:** categories, price range, radius and a saved place such as home or work. Matching happens on the server and sends a push notification, with rate limits. (Alerts for vendors come in Release 1.5.)
+- Favourites, with optional notifications when a favourite goes online, adds a new offer or starts a coupon.
+
+**Orders, booking and chat**
+- Ordering, plus **time-slot booking** from the vendor's schedule. Each offer has a duration, and booked slots are blocked.
+- Status updates with push notifications. The vendor marks an order paid, and the customer can confirm it.
+- **Chat:** 1:1 with instant sending, automatic retry, typing indicator and read receipts. Several photos can be sent at once, compressed with a progress bar. A context card for the order or offer sits at the top. The data model already supports groups.
+
+**Trust, from the competitor research**
+- A **"shows up" guarantee**: reliability score, penalties for no-shows and late cancellations, and automatic coins or a voucher for the customer.
+- **Price lock**: the quote is fixed on the order, and any extra charge must be approved by the customer in chat.
+- **Photo proof**: before and after photos are needed to close a job, and they appear in the vendor's portfolio.
+- **Proof of delivery and completion** (same for vendors and drivers): a photo at handover, at the door or of the finished job is required before marking Delivered or Done. Each photo is stamped with time, GPS location and who took it. The customer confirms with "Received"/"Job done", or the deliverer enters a 4-digit code the customer reads out; if the customer is absent, photo plus location counts as proof. Visible to customer, vendor, driver, and admin or the franchise in disputes; stored on the order.
+- **Free rescheduling** within a window set by admin.
+- **Reviews**: only after a completed order. Stars, text, photos and tags, with a public vendor reply. Vendors rate customers privately. Reviews can be reported, and an average shows only after a minimum number of reviews.
+- **Review profile, like Google Maps, on every vendor:** average stars, total count, a bar for each star level, and topic chips built from review tags (such as "on time 42"). Sort by Most relevant, Newest, Highest or Lowest. Filter by star level, with photos, or topic. A "Helpful" vote on each review, the vendor's reply under it, and a gallery of customer photos next to the vendor's before-and-after portfolio. Reviewers have a public mini-profile with their level and number of reviews, linked to coins and levels, like Local Guides. An AI review summary at the top comes in Release 2.
+
+**Rewards engine (action-triggered, Release 1)**
+- **How it works:** every important action records an event (for example `profile_completed`, `first_offer_published`, `order_completed`, `review_written`, `vendor_invited_joined`, `arrived_on_time`, `proof_photo_uploaded`, `daily_login`). Each event is checked against admin-set **reward rules**, and a matching rule gives the reward automatically, right after the action.
+- **Reward rules (set by admin, no code change):** the action; who it is for (customer, vendor, driver, franchise); the reward (coins, XP towards levels, a badge, a vendor voucher, free Pro days); conditions (e.g. order value, rating 4+ stars, on time); limits (once only, per day, per week, total budget); active dates and territory.
+- **Examples at launch:** customer: sign-up, first booking, review with photo, inviting a vendor who joins. Vendor: completing the shop, first offer, first completed job, on-time arrival, photo proof, a 5-star review, inviting another vendor.
+- **Instant feedback:** a short reward pop-up with animation when it's earned, a push notification if the app is closed, and a rewards history in the profile.
+- **Fair and safe:** rewards for actions that can be reversed (an order that may be disputed) are held as "pending" until a set number of days without a dispute; daily caps per person; one reward per real action; flags for unusual patterns such as many new accounts from one device; admin can reverse fraudulent rewards.
+- **Levels:** XP from actions raises customer and vendor levels (shown on profiles), which reviewer levels use too.
+- **Tokens:** the token system and ledger launch with one active token ("Coins") and its THB rate set by Master; every reward, invite bonus and "shows up" compensation is recorded in the token ledger with its baht value. Tokens are earned only: they can't be bought, cashed out or sent between users.
+
+**Franchises (lean, Release 1): kick off with a few hard-working franchisees**
+- **Two plans, chosen by each franchisee:**
+  - **Standard:** runs a territory under the platform's brand. Lower fee, fastest start.
+  - **White-label:** the franchisee's own name, logo and colours shown to customers and vendors in their territory ("Sukhumvit Home Pros, powered by [platform]"), their own web booking page on a subdomain (custom domains in Release 1.5), their own LINE Official Account, branded invites, QR posters and dashboard. Higher fee. Customers still use the one shared app and map, so vendors across territory borders stay visible.
+  - Later add-on for White-label: their own App Store and Play Store app. Apple guideline 4.2.6 means it must be submitted under the franchisee's own developer account, and it would split the shared map, so it's a premium option only.
+- **Territory:** a polygon drawn by Master; customers and vendors are routed to the franchise that covers their location.
+- **Lean web dashboard:** invite campaigns and funnels, vendor approval and list, "most wanted services" gap report, and earnings.
+- **Earnings:** a share of vendor fees from their territory plus bonuses for vendors who stay active, set by Master per plan. Starts with the paid launch (Release 1.1); during the beta, franchisees build their vendor base and earn founding perks.
+- **Starter kit:** training guide, Thai invite templates, flyers, and a target such as 50 active vendors in 90 days.
+
+**Platform basics (needed for a real launch and app-store approval)**
+- Onboarding: each app has its own sign-up (customer app for customers; vendor app for vendors and their drivers), language (Thai/English), location permission with a "pick a place instead" fallback, notification permission.
+- Notification centre and per-type notification settings (orders, chat, alerts, promotions).
+- Block and report users, offers, reviews and chats; an admin moderation queue.
+- Disputes for orders paid manually: customer or vendor opens a dispute with photos; admin decides and can apply penalties or coins.
+- Help and support: FAQ plus a support inbox to admin (and to the franchise for its territory).
+- Account deletion inside the app (an Apple requirement) and personal-data export on request (PDPA).
+- Deep links for invite links, vendor booking links, offers and QR posters, opening the app or the web page if the app isn't installed.
+- Analytics events for the main funnels: search, Request now, booking, invite, signup.
+
+**Revenue and administration**
+- **Vendor fees** through a `fee_plans` setting: monthly subscription, commission, per lead or free, with amount and currency, per franchise or country. All set to free during the beta; billing through Stripe Billing starts in Release 1.1. Admin decides the models and prices.
+- **Vendor plans:** **Free** (profile, shop with cart and web page, catalog, schedule, Request now jobs, chat, reviews, vendor coupons) and **Pro**, the paid monthly subscription (customer list with repeat-booking reminders, earnings reports, a search boost, shop themes and colours, and shop stats such as visits and best sellers). Both are fee plans, so prices stay in admin's hands. Pro quotes and invoices come in Release 1.5. If a vendor stops paying for Pro, the Pro features switch off but the shop, profile, reviews and order history stay.
+- **Franchise fees:** Standard and White-label plans, also set by admin.
+- **Master admin (web):** vendor approval, categories and groups, fee plans, token types and fiat rates, reward rules (with a preview of cost and caps), reports and moderation, and settings.
+- Basic legal pages (terms, privacy under Thailand's PDPA), test and live environments, and tests on security rules.
+
+### Release 1.1: Paid launch (right after the beta)
+- Stripe Billing switched on for vendor plans (Free and Pro) and franchise plans (Standard and White-label), with prices set from beta data.
+- Founding-member rewards applied automatically; "Beta" labels removed.
+- Franchise revenue share starts.
+- **Simple affiliate program:** Master approves affiliates (people, influencers, partners). Each affiliate gets a personal code and link (with QR). Vendors and franchisees who sign up through it are linked to the affiliate. When those vendors or franchisees pay their subscription, the affiliate earns a commission (rate and how many months it lasts set by Master, per plan). Commission stays "pending" until the payment clears and the refund window passes, then becomes "approved". Affiliates see their referrals and earnings in a simple web dashboard. Admin gets a monthly payout report and pays manually (bank transfer or PromptPay), then marks it paid. Rules: no self-referral, one affiliate per signup (first code used wins), fraud flags, Thai tax withholding handled in the payout report.
+
+### Release 1.5: Engagement without payments
+- Moved here to launch Release 1 faster: neighbour recommendations, the response-time badge, alerts for vendors, more reward rules and **missions** (multi-step goals such as "complete 3 bookings this week" or a daily login streak, each with a reward), custom domains for white-label franchisees, and Vendor Pro quotes and invoices.
+- The QR redeem engine, with vendor vouchers priced in coins that the vendor scans in store.
+- **More token types:** Master adds token types (e.g. vendor-only "Pro Gems", a franchise's own token, a vendor's shop loyalty points), with rates per fiat currency, expiry, caps and what each can pay for. A **token liability report** shows the baht value of unspent tokens by type and franchise.
+- **Contests (vendor, franchise and platform):** the creator sets a goal (most completed bookings, most spent, most friends invited who join, best review with photo), a period, who can join (all customers or followers), and prizes for 1st, 2nd and 3rd (free service, product or voucher). A live leaderboard shows on the shop and in the app, counting only completed, verified orders; winners are picked automatically at the end (ties go to whoever reached the score first), notified, and receive the prize as a voucher in their wallet. Vendor contests are vendor-funded; franchise and platform contests can reward vendors too (e.g. top 3 vendors in a territory win free Pro months). Rankings are skill-based only, no random draws; cancelled or disputed orders don't count; vendors can't enter their own contests; every contest shows clear terms.
+- **Paid boosts with coins**: a highlight animation on the map and a "Featured" spot at the top of the grid. Boosts are targeted by category, radius and period, limited to 3 per screen with rotation, and always labelled "Sponsored".
+- Group chat screens: name and photo, roles, invite by link or QR, mute, leave, and moderation. Groups start with a 200-member limit.
+- **Vendor's own drivers and team (Vendor Pro "Team"):** vendors invite their staff or drivers by phone or QR into driver mode; assign each order to themselves or a team member; team members see only jobs assigned to them; the customer sees the assigned driver's name, photo and live pin; the vendor sees the team on a map with busy/free status and completed jobs; same proof of delivery.
+
+### Release 2: In-app payments and more ways to earn
+- In-app payment through Stripe Connect with PromptPay and cards, vendor identity checks, payouts, refunds and disputes.
+- Vouchers bought with money: prepaid, giftable and held in a QR wallet. The platform holds the money until redemption, with clear refund rules.
+- Coupons funded by the platform and franchises. Coins can be redeemed for platform rewards and partner prizes.
+- **Buying tokens with money stays off** unless a Thai legal check (e-money and digital-asset rules) allows it; if switched on, digital uses inside the app may need Apple's and Google's in-app purchase.
+- Boosts paid with money. The full ranking system: score, badges such as "Top rated in Bangkok", and leaderboards by category and territory. New vendors get a temporary boost.
+
+### Release 3: Professionals, jobs and events
+- **Ask-an-expert:** doctors, lawyers, dentists, engineers and others sell answers per question. The customer pays upfront, the money is held until the expert answers, and it's refunded automatically if the deadline passes. Experts need licence verification and a verified badge, a disclaimer shows on their offers, and health and legal data gets stricter privacy.
+- **Hiring posts:** pay, hours and location. Workers apply and are shortlisted, hired or rejected. Employers are verified, and posts are moderated.
+- **Event ticketing:** sold by organizers only, with capacity, QR tickets, check-in scanning and refunds, using the redeem engine.
+
+### Release 4: Delivery and tracking
+- **Hire a platform driver per job:** when a vendor has no free driver, they tap "Find a driver"; nearby online freelance drivers get the request and the first to accept takes it. Driver sign-up, verification and vehicle type; delivery fees and driver earnings; same proof of delivery. Check Thai labour-status and insurance rules first.
+- Live tracking extended to platform drivers, reusing the vendor tracking from Release 1.
+
+### Release 5: Advanced franchise tools
+- Franchise-run coupons, boosts and promotions, franchise-wide group chats, multi-territory franchisees, and detailed territory analytics.
+- White-label upgrades: full branded website with SEO pages per service and district, their own payment account, and the premium own-app option.
+
+### Release 6: Partners and global growth
+- Reseller program, referral codes that also work as customer coupons, and automatic affiliate payouts (building on the Release 1.1 affiliate program).
+- More languages, currencies, payment methods and countries, with the law checked for each country.
+- Open item selling by anyone, like Facebook Marketplace, with stronger moderation.
+- **Our own MCP server:** lets AI assistants search nearby vendors and send a Request now on a user's behalf, with the user's permission. Needs in-app payment and identity checks first.
+
+## 8. Third-party services
+How each charges is a general guide; check current prices before signing up.
+
+### Release 1 (launch)
+| Service | What it does for us | How it charges |
+|---|---|---|
+| **Supabase** (Pro plan) | Database with PostGIS, logins, chat and live updates (Realtime), photo storage, scheduled jobs and Edge Functions | Monthly plan plus usage |
+| **Google Maps Platform** | Map on mobile, Places search for addresses, Geocoding, Routes API for arrival times | Free monthly allowance per service, then pay per request |
+| **SMS provider** (Twilio, Vonage or MessageBird via Supabase Auth, or a Thai bulk-SMS provider via a custom hook) | Phone login codes, invite and reminder texts | Per message |
+| **LINE Messaging API** (LINE Official Account) | Invites, reminders and notifications on Thailand's main chat app; one account per white-label franchisee | Free tier, then monthly plan by message volume |
+| **Stripe Billing** (from Release 1.1) | Monthly fees for vendors (Free/Pro) and franchisees (Standard/White-label) after the beta | Per transaction |
+| **Expo EAS** | iOS and Android builds, over-the-air updates, push notifications | Free tier, then monthly plan |
+| **Firebase Cloud Messaging** | Required for Android push (used through Expo) | Free |
+| **Apple Developer Program** and **Google Play Console** | Publishing the app | Yearly (Apple), one-time (Google) |
+| **Vercel** (or similar) | Hosts the Next.js admin, franchise dashboards and white-label booking pages, with subdomains and custom domains | Free tier, then monthly per team member |
+| **Cloudflare** | DNS, custom domains and SSL for white-label franchisees, basic bot protection | Free tier |
+| **Resend** or **Postmark** | Email: admin alerts, receipts, approval and invite emails | Free tier, then by volume |
+| **Sentry** | Crash and error reports for app and web | Free tier, then monthly |
+| **PostHog** | Analytics and funnels (invites, signups, Request now) | Free tier, then usage |
+| **Google Cloud Vision SafeSearch** (or similar) | Screens profile, review and chat photos for unsafe content | Free allowance, then per image |
+| **GitHub** | Code, CI (security-rule tests) and MCP access for Claude Code | Free tier |
+
+### Later releases
+| Service | Release | What it does |
+|---|---|---|
+| **Stripe Connect** (cards, PromptPay) | 2 | In-app payments, money held for vouchers and expert questions, payouts to vendors |
+| **Stripe Identity** or a Thai identity/KYC provider | 2–3 | Vendor, expert and employer identity and licence checks |
+| **Omise (Opn Payments)** or **2C2P** | 2 (backup) | Thai payment alternative if a Stripe Connect feature isn't available in Thailand |
+| **Claude API** (or similar AI) | 2 | AI review summaries, help writing offers, moderation support |
+| **Daily** or **Agora** | 3 (optional) | Video calls if experts offer video consultations |
+| **Crowdin** or **Lokalise** | 6 | Translation management for new languages and countries |
+
+### Running cost at launch
+Fixed costs at launch are mainly Supabase, the app-store accounts and any paid tiers you outgrow. Usage costs grow with activity: SMS, Google Maps beyond its free allowance, LINE messages and Stripe fees. Everything else starts free.
+
+## 9. MCP servers for building with Claude Code
+Supabase MCP (connected to the test project only), GitHub MCP, Stripe MCP, Sentry MCP, a docs MCP such as Context7, and Playwright MCP for testing the admin website.
+
+## 10. Decided in conversation
+- Expo and Supabase, using approach A.
+- Look Around has Map and Grid views, profile-photo pins, multi-select category slide toggles (not check marks) and live counts.
+- Slide toggles replace check marks everywhere in the apps.
+- Vendors set their own payment methods. Payment is manual at launch, and in-app payment is the next big release.
+- Vendors set their own recurring schedules.
+- Fees are set by admin later, not fixed in advance.
+- Both kinds of job posting, chat with images, group chat, coupons, vouchers (including vouchers bought with coins), coins and rewards, ranking, favourites, reviews, the online/offline switch, paid boosts, professional categories and the six trust features.
+- Built as a scalable business, not only for learning.
+- Kick off with a few hard-working franchisees, with a lean franchise layer in Release 1.
+- Franchisees choose between two plans: White-label and Standard (non-white-label).
+- Automated vendor invitations in Release 1.
+- Launch in Bangkok, in Thai and English.
+- Delivery-style live tracking in Release 1 for every confirmed job where the vendor travels (not only Request now).
+- Release 1 trimmed for a faster launch (see Release 1.5).
+- Vendor Free and Pro plans from launch.
+- Release 1 is a free public beta for everyone, to collect data; fees start in Release 1.1.
+- Vendors can assign their own drivers or hire platform drivers; photo proof of delivery for both vendors and drivers.
+- A vendor shop with a cart in Release 1; Pro is the paid monthly vendor subscription.
+- An action-triggered rewards engine in Release 1: rewards are given automatically after vendors and customers complete actions.
+- Contests with top-3 prizes, run by vendors, franchises or the platform, in Release 1.5.
+- Coins are part of a multi-token in-system currency: Master can add token types and set how many tokens equal one unit of each fiat currency. Tokens are closed-loop: spent only inside the app.
+- A simple affiliate program in Release 1.1, with manual monthly payouts.
+- Three products: a customer app and a vendor app (both mobile, with driver mode inside the vendor app for now), plus one website (admin, franchise dashboard, public shop pages), built from one shared codebase.
+
+## 11. My calls (please check)
+- **Google Maps** over MapLibre, for better place search.
+- **Phone-number login** with an SMS code, which adds a small SMS cost per login.
+- **Stripe** for vendor and franchise fees from the paid launch (Release 1.1) and Stripe Connect later, since it supports PromptPay in Thailand.
+- **Time-slot booking in Release 1**, so the "shows up" guarantee and free rescheduling have something to apply to.
+- Alerts watch saved places, not the phone's live location.
+- A simple **Master admin web app in Release 1**, instead of editing data in the Supabase dashboard.
+- White-label at launch means branding inside the shared app and web; separate store apps only as a later premium add-on.
+- Vendor's own drivers in Release 1.5 (hiring platform drivers stays in Release 4).
+- Every vendor gets the shop front, cart and web shop page; Pro adds shop themes and stats.
+- Single-level affiliates, organizers selling only their own tickets, vendor-only selling until Release 6, and broadcast dispatch for drivers.
+
+## 12. Left to the builder
+Visual design, the starting category list and icons, seed data, pagination, exact rate limits and caps, the layout of the schedule editor, and the text of notifications.
+
+## 13. Risk to watch
+Release 1 is still substantial: the marketplace, Request now with live tracking, chat, the franchise layer and white-label branding. Background location needs careful app-store permission wording to pass review. If time runs short again, the next items to move to Release 1.5 are vendor coupons, favourite notifications and the white-label booking pages (keep in-app branding).
+
+## 14. Open decisions (not decided yet)
+- **Driver app.** Today this document puts driver mode inside the vendor app. An earlier conversation said a separate driver app is also needed. Options: (1) driver mode inside the vendor app; (2) driver mode first, a standalone driver app later; (3) a separate driver app from the start. Recommendation: option 2. Drivers only appear from Release 1.5 (a vendor's own team) and Release 4 (platform drivers), so the beta doesn't need one, and a standalone app can later reuse the shared tracking, proof-of-delivery and login code. Nothing driver-specific is built until this is decided.
+- **Folder and repository layout.** Today everything lives in one monorepo, `~/Desktop/lelelolo`. The folders `lelelolo-customer`, `lelelolo-vendor` and `lelelolo-driver` exist on the Desktop but are unused. Options: keep one monorepo, or split into one repository per app. Recommendation: keep one monorepo, so the order rules, privacy rules, design tokens and security tests exist once and the two apps cannot disagree.
+
+## 15. Build status (2026-12-10)
+Code lives in the monorepo `~/Desktop/lelelolo` (apps: `customer`, `vendor`; packages: `tokens`, `types`, `ui`, `discovery`, `vendor-core`, `supabase`, `db-tests`; SQL in `supabase/migrations`). The website (Next.js) is not started.
+
+| Phase | What | Status |
+|---|---|---|
+| 0 | Monorepo, design tokens, shared types and rules, slide toggle, empty apps | Done, tests pass |
+| 1 | Supabase schema with row-level security, 27 security tests; PostGIS search functions (`0002`) | Schema done and tested; PostGIS file written but not run |
+| 2 | Look Around: search, filters, live counts, sorting, clustering; Map and Grid screens (sample data) | Done; screens never run on a phone |
+| 3 | Vendor app: phone-code sign-in, profile with required photo, catalog, weekly hours, online switch with approval and auto-offline | Done; screens never run on a phone; "send for approval" is local only |
+| 4 | Orders, time-slot booking, price lock, chat | Not started |
+| 5 | Request now, live tracking, proof of delivery | Not started |
+| 6 | Website: Master admin, franchise dashboard, rewards, affiliates | Not started |
+
+Not yet verified: anything on a real phone, the PostGIS functions, the real SMS provider, and any connection to a live Supabase project. Keys for Supabase (test project), Google Maps and the SMS provider are still needed.
