@@ -10,3 +10,4 @@ export * from './seed';
 export * from './tracking';
 export * from './request';
 export * from './money';
+export * from './reviews';

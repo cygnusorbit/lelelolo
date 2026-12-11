@@ -9,6 +9,7 @@ import { bahtToMinor } from '@lelelolo/vendor-core';
 import { choosePhoto, currentPosition } from '../../src/state/device';
 import { useApis, useOrderDetail, useOrderPhotos } from '../../src/state/AuthProvider';
 import { useLiveShare } from '../../src/state/useLiveShare';
+import { RateCustomer } from '../../src/components/RateCustomer';
 
 export default function OrderDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -106,6 +107,7 @@ export default function OrderDetail() {
         </Card>
       ) : null}
       {problem ?? error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{problem ?? error}</Text> : null}
+      {order.status === 'done' ? <RateCustomer orderId={order.id} /> : null}
       {conversationId ? <Button label={t('vd.chatCustomer')} variant="secondary" onPress={() => router.push({ pathname: '/chat/[id]', params: { id: conversationId } })} /> : null}
     </Screen>
   );

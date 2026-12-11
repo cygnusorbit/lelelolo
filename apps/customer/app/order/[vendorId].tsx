@@ -12,6 +12,7 @@ import { Button, Card, Screen, ToggleSwitch } from '@lelelolo/ui';
 import type { BookingInfo, OfferView } from '@lelelolo/supabase';
 import { useApis, useAuth } from '../../src/state/session';
 import { useSearchCenter } from '../../src/state/useSearchCenter';
+import { VendorReviews } from '../../src/components/VendorReviews';
 
 const DAYS_AHEAD = 7;
 const isUuid = (v: string | undefined): v is string => z.string().uuid().safeParse(v).success;
@@ -158,6 +159,7 @@ export default function OrderScreen() {
 
       {error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{error}</Text> : null}
       <Button label={placing ? t('c.place.placing') : t('c.place.placeOrder')} onPress={place} disabled={!canPlace} />
+      <VendorReviews vendorId={vendorId} />
     </Screen>
   );
 }

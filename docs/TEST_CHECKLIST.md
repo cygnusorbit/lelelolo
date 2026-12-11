@@ -63,3 +63,15 @@ The vendor app ran from its own Metro server (apps/vendor, port 8082 this time) 
 - Step 20: PASS. Mark as done is greyed with "Add a proof photo first"; after Add proof of work photo (photo library fallback, no camera) the real photo shows as a thumbnail, Done is allowed, the order is done at the locked 44500 minor units, 1 proof photo, and 2 coin rewards were granted.
 - Not checked: the customer app showing the live distance for this order (customer app was not open in this pass).
 - Tooling note: the Simulator typing tool turns the digit 0 into the letter a and opens the accent popup, so offers were typed without zeros (445). This is a test-tooling issue, not an app bug.
+
+## Phase 8 reviews (to run by hand; not run yet)
+1. [ ] Customer: finish an order (vendor marks it done with a proof photo). On the customer's order screen a "How was the service?" card appears; before the order is done it does not.
+2. [ ] Post 5 stars with text, two topics (slide toggles) and one photo. The card turns into "Your review" with the photo; reopening the order still shows it, and no second form appears.
+3. [ ] Provider app, Reviews: the review shows (first name only, topic labels, photo). Type a reply and Post reply: the reply shows under the review and the box is gone.
+4. [ ] Customer shop page (bottom): the reply shows under the review. With 3 or more reviews the Look Around card shows the star average and Top rated sorts by it.
+5. [ ] Second customer account: Helpful on that review turns the button dark and the count goes up by 1; tapping again undoes it. Your own review cannot be marked helpful (a plain message is shown).
+6. [ ] Same account: Report, choose Spam. "Thanks. Our team will take a look." shows. On the website Reviews page the report is in the queue; Hide review removes the review from the shop page and the stars drop; Restore on Hidden reviews brings it back.
+7. [ ] Filters on the shop page: tap a star bar, a topic, "Only reviews with photos", and each sort. The list changes and tapping the same bar again clears it.
+8. [ ] Provider app, finished order: Rate this customer (stars and a note) saves once; the card then says it was saved. The customer app never shows this rating.
+9. [ ] Switch both apps to Thai: every new screen, topic label and error is Thai; switch back to English.
+10. [ ] Turn the phone offline and post a review: a plain error message is shown and no photo is left in the public bucket review-photos for that attempt.

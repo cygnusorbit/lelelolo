@@ -1,7 +1,7 @@
 # lelelolo — live status
 
 Last updated: 2026-12-11
-Current version: 0.0.7
+Current version: 0.0.8
 
 Read together with docs/MASTER_PLAN.md (the full design). Update this file at the end of every
 phase or work session. Build phases below (0-6) are build steps, not the marketing "Releases" in the plan.
@@ -62,6 +62,19 @@ Keys for the Supabase TEST project, Google Maps and the SMS provider (go in .env
 - Done: My requests list (customer), no duplicate screen titles, admin stats refresh and loading state, migration 0010 (search_path pinned, anon revoked on push-token functions; TEST advisor clean of search_path warnings).
 - By design: vendor 'Minutes to arrive' is prefilled from distance at 25 km/h. Offer distance is a snapshot at offer time; order tracking distance is live.
 - Open: PostGIS in public schema and spatial_ref_sys RLS (deferred, risky to move).
+
+## Phase 8 (2026-12-11)
+- Built so far (8b): migration 0012 `reviews`: tables `reviews`, `vendor_rating_stats`, `review_votes`, `review_reports`, `customer_ratings`, `review_tag_codes`; functions `submit_review`, `reply_to_review`, `set_review_helpful`, `report_review`, `resolve_review_report`, `set_review_status`, `rate_customer`, and the public list `vendor_reviews(vendor, sort, stars, with_photos, tag, limit, offset)`; public bucket `review-photos` (each customer writes only in their own folder). Apps never write review tables directly.
+- Rules: only the customer of a done order, once per order; stars 1-5, text up to 2000, tags from `review_tag_codes` (Master can add), photos in the customer's own folder. Rating numbers are kept by a trigger from published reviews; the app shows an average only from 3 reviews (`MIN_REVIEWS_FOR_AVERAGE`). Reviewers appear by first name only. Reward rules use the actions `review_written`, `review_with_photo` (customer) and `review_5_star` (vendor); the Master sets the coins in the admin Rewards page (no rule, no coins).
+- Done on TEST: migration 0012 applied. 14 new database tests plus the old 124 pass in the scratch database (138).
+- Built (8c): `packages/types/src/reviews.ts` (rows, views, rating numbers, draft checks, topic and reason labels; `friendlyOrderError` knows the review errors), `packages/supabase/src/reviews.ts` (`createReviewsApi`: public list, stats, my review, submit with photo upload and clean-up, reply, helpful, report, rate customer), hooks `useVendorReviews` and `useShopReviews`, and `listingsFromRows` now takes the rating rows so the map cards and the Top rated sort use real numbers (the catalog still loads if ratings fail).
+- Built (8d): shared parts in `packages/ui/src/ReviewViews.tsx` (StarRating, StarInput, ReviewSummary, ReviewCard, ReviewList, WriteReviewCard, RateCustomerCard; topics are slide toggles); `TextField` has an optional `multiline`. Customer app: `VendorReviews` at the bottom of the shop page (`order/[vendorId]`), `OrderReview` on a done order. Provider app: `reviews` screen (reply once, in public) and `RateCustomer` on a done order.
+- Built (8e): website page `/franchise/reviews` (Reviews in the menu): open reports with Hide review or Keep, hidden reviews with Restore, and for the Master the topic list. English only, like the rest of the website.
+- Decisions: review photos are public (they appear on the shop page); the shop can answer once and cannot edit the answer; a customer cannot edit a review after posting (not in the plan); new topics added by the Master show as plain words until a Thai and English label `tag.<code>` is added to the catalog.
+- Not built: photo screening (needs the paid image service), push message for a new review, reviewer levels (Phase 12), AI summary (Release 2), editing a reply.
+- Needs a manual check in the Simulator (see docs/TEST_CHECKLIST.md, Phase 8): the screens were type-checked and the shared logic is tested, but not yet clicked through.
+- Not built: photo screening (needs the paid image service), push message for a new review, reviewer levels (Phase 12), AI summary (Release 2).
+- YOU, when this goes to a real project: apply migration 0012 before using the new apps.
 
 ## Phase 7 (2026-12-11)
 - Built: the customer and vendor apps run in Thai or English. `packages/i18n` holds the catalog (en.ts, th.ts: same keys or a type error), `useT()` for screens and `translate()` for shared code. The phone's language is the default; a slide toggle (vendor Shop profile, customer My orders) switches it and the choice is saved on the phone. The language also goes to the push token, so notifications follow it.

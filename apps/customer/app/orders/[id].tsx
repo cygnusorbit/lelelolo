@@ -5,6 +5,7 @@ import { useT } from '@lelelolo/i18n';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
 import { customerCanCancel, distanceMeters, photoLabel } from '@lelelolo/types';
 import { Button, Card, OrderDetailView, PhotoGrid, Screen, TrackingCard, confirmAction } from '@lelelolo/ui';
+import { OrderReview } from '../../src/components/OrderReview';
 import { currentPosition } from '../../src/state/device';
 import { useApis, useOrderDetail, useOrderPhotos, useVendorLocation } from '../../src/state/session';
 
@@ -59,6 +60,7 @@ export default function OrderDetail() {
       {onTheWay ? <TrackingCard distanceM={vendorLocation && mine ? distanceMeters(vendorLocation, mine) : null} updatedAtMs={vendorLocation?.updatedAtMs ?? null} nowMs={nowMs} /> : null}
       {photos.length > 0 ? <Card><Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700' }}>{t('common.photos')}</Text><PhotoGrid photos={photos.map((p) => ({ id: p.id, url: p.url, label: photoLabel[p.kind] }))} /></Card> : null}
       {problem ?? error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{problem ?? error}</Text> : null}
+      {order.status === 'done' ? <OrderReview orderId={order.id} /> : null}
       {conversationId ? <Button label={t('c.order.chat')} variant="secondary" onPress={() => router.push({ pathname: '/chat/[id]', params: { id: conversationId } })} /> : null}
       {customerCanCancel(order.status) ? <Button label={t('action.cancelOrder')} variant="secondary" onPress={() => { void cancel(); }} /> : null}
     </Screen>

@@ -1,6 +1,6 @@
 LELELOLO - nearby services marketplace
 ======================================
-Version: 0.0.7
+Version: 0.0.8
 Design doc: docs/MASTER_PLAN.md (master copy; the claude.ai Project doc design/nearby-services-marketplace-design.md is a synced copy)
 Live status: docs/STATUS.md. Claude Code loads CLAUDE.md + both docs automatically each session. Check with: npm run docs:check
 Stack: Expo (customer + vendor apps), Supabase (Postgres, RLS), Next.js website (admin and franchise dashboard), TypeScript monorepo (npm workspaces + Turborepo).
@@ -41,6 +41,12 @@ RULES
   - Update this changelog BEFORE every git push.
 
 CHANGELOG
+  == 0.0.8 (released 2026-12-11) ==
+  2026-12-11  Reviews and ratings in the database (migration 0012): a review only after a finished order (stars, text, up to 5 tags, up to 4 photos), a public shop reply, helpful votes, reports with a moderation queue for the Master and franchise staff, private vendor ratings of customers, rating numbers per shop (average, stars, tag counts) and a public review list with sort and filters that shows first names only. Coins follow the Master's reward rules. 14 new database tests (138 in total).
+  2026-12-11  Customer app: the shop page now shows the review profile (average, a bar per star count, the topics people mention) with sorting (relevant, newest, highest, lowest) and filters (stars, only with photos, topic), "Helpful" and "Report" buttons, and the shop's public reply. After a finished order the customer can write a review (stars, text, up to 5 topics as slide toggles, up to 4 photos); the written review and the shop's reply are shown afterwards. "Top rated" now sorts by the real average (shown from 3 reviews).
+  2026-12-11  Provider app: a Reviews screen lists the shop's reviews and lets the shop answer each one once, in public; after a finished order the provider can rate the customer privately (only the provider and the admins can read it).
+  2026-12-11  Website: new Reviews page (franchise staff and Master): queue of reported reviews (hide or keep), hidden reviews with Restore, and for the Master the list of review topics (add, switch on or off). The apps show everything in Thai and English; new shared code has tests (reviews client, rating numbers, error wording, discovery ratings).
+  2026-12-11  Phase 8: reviews and ratings
   == 0.0.7 (released 2026-12-11) ==
   2026-12-11  Sign-out button in both apps (customer My orders, vendor Shop profile; asks first). It removes this phone's push token before signing out, never waits more than 5 seconds for that, and the vendor shop goes offline first. 7 new tests.
   2026-12-11  Sign-out button that removes the push token

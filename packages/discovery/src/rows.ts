@@ -14,14 +14,20 @@ export const VendorRowSchema = z.object({
   schedule: z.array(ScheduleSlotSchema),
 });
 export const OfferPriceRowSchema = z.object({ vendor_id: z.string().uuid(), price_minor: z.number().int() });
+export const RatingRowSchema = z.object({ vendor_id: z.string().uuid(), review_count: z.number().int(), rating_average: z.coerce.number().nullable() });
 export const CategoryRowSchema = z.object({ id: z.string().uuid(), name: z.string() });
 
 /**
  * Turns database rows into the listings Look Around searches.
  * Providers with no category or no location cannot be shown on a map, so they are left out.
- * Ratings and the verified badge arrive with the reviews and verification phases; until then they are empty.
+ * Ratings come from vendor_rating_stats (a shop with no row has none). The verified badge arrives with the verification phase.
  */
-export const listingsFromRows = (vendors: readonly z.infer<typeof VendorRowSchema>[], offers: readonly z.infer<typeof OfferPriceRowSchema>[]): VendorListing[] => {
+export const listingsFromRows = (
+  vendors: readonly z.infer<typeof VendorRowSchema>[],
+  offers: readonly z.infer<typeof OfferPriceRowSchema>[],
+  ratings: readonly z.infer<typeof RatingRowSchema>[] = [],
+): VendorListing[] => {
+  const rating = new Map(ratings.map((r) => [r.vendor_id, r] as const));
   const minPrice = new Map<string, number>();
   for (const o of offers) {
     const cur = minPrice.get(o.vendor_id);
@@ -33,7 +39,7 @@ export const listingsFromRows = (vendors: readonly z.infer<typeof VendorRowSchem
     out.push({
       id: v.id, name: v.shop_name, categoryId: v.category_id, location: { lat: v.lat, lng: v.lng },
       online: v.online, published: v.published, approved: v.approved, verified: false,
-      ratingAverage: null, reviewCount: 0, minPriceMinor: minPrice.get(v.id) ?? null, kinds: ['service'], schedule: v.schedule,
+      ratingAverage: rating.get(v.id)?.rating_average ?? null, reviewCount: rating.get(v.id)?.review_count ?? 0, minPriceMinor: minPrice.get(v.id) ?? null, kinds: ['service'], schedule: v.schedule,
     });
   }
   return out;

@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { translate } from '@lelelolo/i18n';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { seedCategories, type CategoryInfo, type MessageView, type OpenRequestView, type OrderView, type RequestOfferView, type RequestView } from '@lelelolo/types';
+import { emptyRatingStats, seedCategories, type CategoryInfo, type RatingStats, type MessageView, type OpenRequestView, type OrderView, type RequestOfferView, type RequestView } from '@lelelolo/types';
 import { createChatApi, type ChatApi } from './chat';
 import { createShopApi, type ShopApi } from './shop';
 import { createOrdersApi, type OrderDetail, type OrdersApi } from './orders';
 import { createRequestsApi, type RequestsApi } from './requests';
 import { createPhotosApi, type OrderPhoto, type PhotosApi } from './photos';
 import { createTrackingApi, type LiveLocation, type TrackingApi } from './tracking';
+import { createReviewsApi, REVIEW_PAGE_SIZE, type ReviewItem, type ReviewQuery, type ReviewsApi } from './reviews';
 
-export type Apis = { orders: OrdersApi; chat: ChatApi; shop: ShopApi; requests: RequestsApi; photos: PhotosApi; tracking: TrackingApi };
+export type Apis = { orders: OrdersApi; chat: ChatApi; shop: ShopApi; requests: RequestsApi; photos: PhotosApi; tracking: TrackingApi; reviews: ReviewsApi };
 
 const REQUEST_POLL_MS = 4000;
 const OPEN_REQUESTS_POLL_MS = 8000;
@@ -18,7 +19,55 @@ const OPEN_REQUESTS_POLL_MS = 8000;
 export const createDataHooks = (getClient: () => SupabaseClient | null, getUserId: () => string | null) => {
   const useApis = (): Apis | null => {
     const client = getClient();
-    return useMemo(() => (client ? { orders: createOrdersApi(client), chat: createChatApi(client), shop: createShopApi(client), requests: createRequestsApi(client), photos: createPhotosApi(client), tracking: createTrackingApi(client) } : null), [client]);
+    return useMemo(() => (client ? { orders: createOrdersApi(client), chat: createChatApi(client), shop: createShopApi(client), requests: createRequestsApi(client), photos: createPhotosApi(client), tracking: createTrackingApi(client), reviews: createReviewsApi(client) } : null), [client]);
+  };
+
+  /** A shop's public reviews with its numbers. Changing sort or filters starts again from the first page; late answers from an older choice are ignored. */
+  const useVendorReviews = (vendorId: string | null, query: Omit<ReviewQuery, 'offset'>) => {
+    const apis = useApis();
+    const { sort, stars, withPhotos, tag } = query;
+    const [items, setItems] = useState<ReviewItem[]>([]);
+    const [stats, setStats] = useState<RatingStats>(emptyRatingStats);
+    const [loading, setLoading] = useState(true);
+    const [hasMore, setHasMore] = useState(false);
+    const [error, setError] = useState<string | null>(null);
+    const latest = useRef(0);
+    const fetchPage = useCallback(async (offset: number) => {
+      if (!apis || !vendorId) { setLoading(false); return; }
+      const mine = ++latest.current;
+      const r = await apis.reviews.listReviews(vendorId, { sort, stars, withPhotos, tag, offset });
+      if (mine !== latest.current) return;
+      setLoading(false);
+      if (!r.ok) { setError(r.message); return; }
+      setError(null);
+      setItems((cur) => (offset === 0 ? r.data : [...cur, ...r.data]));
+      setHasMore(r.data.length >= REVIEW_PAGE_SIZE);
+    }, [apis, vendorId, sort, stars, withPhotos, tag]);
+    useEffect(() => { setLoading(true); void fetchPage(0); }, [fetchPage]);
+    useEffect(() => {
+      if (!apis || !vendorId) return undefined;
+      let alive = true;
+      void apis.reviews.stats(vendorId).then((r) => { if (alive && r.ok) setStats(r.data); });
+      return () => { alive = false; };
+    }, [apis, vendorId]);
+    const loadMore = useCallback(() => fetchPage(items.length), [fetchPage, items.length]);
+    const reload = useCallback(() => fetchPage(0), [fetchPage]);
+    const setVote = useCallback((id: string, voted: boolean, count: number) => setItems((cur) => cur.map((i) => (i.id === id ? { ...i, votedByMe: voted, helpfulCount: count } : i))), []);
+    return { items, stats, loading, error, hasMore, loadMore, reload, setVote };
+  };
+
+  /** The provider's own published reviews (newest first), for the provider app. */
+  const useShopReviews = () => {
+    const apis = useApis();
+    const [items, setItems] = useState<ReviewItem[] | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const reload = useCallback(async () => {
+      if (!apis) return;
+      const r = await apis.reviews.listForShop();
+      if (r.ok) { setItems(r.data); setError(null); } else setError(r.message);
+    }, [apis]);
+    useEffect(() => { void reload(); }, [reload]);
+    return { items, error, reload };
   };
 
   /** All orders I can see, refreshed live. */
@@ -204,5 +253,5 @@ export const createDataHooks = (getClient: () => SupabaseClient | null, getUserI
     return { photos, reload, apis };
   };
 
-  return { useApis, useOrders, useOrderDetail, useChat, useCategories, useRequest, useMyRequests, useOpenRequests, useVendorLocation, useOrderPhotos };
+  return { useApis, useVendorReviews, useShopReviews, useOrders, useOrderDetail, useChat, useCategories, useRequest, useMyRequests, useOpenRequests, useVendorLocation, useOrderPhotos };
 };

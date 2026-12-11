@@ -20,6 +20,7 @@ const Screens = () => {
           <Stack.Screen name="orders/[id]" options={{ title: t('c.title.order') }} />
           <Stack.Screen name="chat/[id]" options={{ title: t('c.title.chat') }} />
           <Stack.Screen name="requests" options={{ title: t('vh.requests') }} />
+          <Stack.Screen name="reviews" options={{ title: t('review.title') }} />
         </Stack>
   );
 };

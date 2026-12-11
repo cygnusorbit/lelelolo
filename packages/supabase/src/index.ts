@@ -10,6 +10,7 @@ export * from './shop';
 export * from './requests';
 export * from './photos';
 export * from './tracking';
+export * from './reviews';
 export * from './push';
 export * from './pushHook';
 export * from './pushTap';

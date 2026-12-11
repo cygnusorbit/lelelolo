@@ -15,6 +15,7 @@ const NAV: readonly { href: string; label: string; area: Area }[] = [
   { href: '/admin/fees', label: 'Fee plans', area: 'master' },
   { href: '/admin/affiliates', label: 'Affiliates', area: 'master' },
   { href: '/franchise', label: 'My franchise', area: 'franchise' },
+  { href: '/franchise/reviews', label: 'Reviews', area: 'franchise' },
 ];
 
 /** Page frame with navigation. Sends signed-out people to sign-in and shows a plain message to anyone without access. */
