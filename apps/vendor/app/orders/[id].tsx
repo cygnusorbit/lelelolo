@@ -111,7 +111,7 @@ export default function OrderDetail() {
       {problem ?? error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{problem ?? error}</Text> : null}
       <OrderTrust order={order} onChanged={() => { void reload(); }} />
       {order.status === 'done' ? <RateCustomer orderId={order.id} /> : null}
-      <Safety otherUserId={order.customerId} />
+      <Safety otherUserId={order.customerId} orderId={order.id} />
       {conversationId ? <Button label={t('vd.chatCustomer')} variant="secondary" onPress={() => router.push({ pathname: '/chat/[id]', params: { id: conversationId } })} /> : null}
     </Screen>
   );

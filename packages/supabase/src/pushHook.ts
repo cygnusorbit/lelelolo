@@ -41,16 +41,33 @@ export const UNREGISTER_WAIT_MS = 5000;
  * A slow network or a failure there is logged and never keeps someone signed in: sign-out waits at most UNREGISTER_WAIT_MS for it.
  */
 export const signOutWithPush = async (client: SupabaseClient, loadNative: LoadNativePush, warn: (...args: unknown[]) => void = console.warn, waitMs: number = UNREGISTER_WAIT_MS): Promise<AuthResult> => {
+  await beforeSignOut(() => unregisterForPush(client, loadNative, warn), 'could not remove this phone before sign-out', warn, waitMs);
+  return createPhoneAuth(client.auth).signOut('this_phone');
+};
+
+/**
+ * Log out of all devices: every push token of the person is removed first (while still signed in), then every session ends,
+ * on all phones and the website. Waits at most UNREGISTER_WAIT_MS for the tokens, like signOutWithPush.
+ */
+export const signOutEverywhere = async (client: SupabaseClient, warn: (...args: unknown[]) => void = console.warn, waitMs: number = UNREGISTER_WAIT_MS): Promise<AuthResult> => {
+  await beforeSignOut(async () => {
+    const { error } = await client.rpc('remove_all_my_push_tokens');
+    if (error) warn('[push]', error.message);
+  }, 'could not remove the push tokens before signing out everywhere', warn, waitMs);
+  return createPhoneAuth(client.auth).signOut('everywhere');
+};
+
+/** Runs the clean-up that must happen while still signed in. A failure or a slow network is logged and never blocks the sign-out. */
+const beforeSignOut = async (job: () => Promise<void>, what: string, warn: (...args: unknown[]) => void, waitMs: number): Promise<void> => {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const limit = new Promise<void>((resolve) => { timer = setTimeout(resolve, waitMs); });
   try {
-    await Promise.race([unregisterForPush(client, loadNative, warn), limit]);
+    await Promise.race([job(), limit]);
   } catch (error) {
-    warn('[push] could not remove this phone before sign-out', error);
+    warn(`[push] ${what}`, error);
   } finally {
     if (timer !== undefined) clearTimeout(timer);
   }
-  return createPhoneAuth(client.auth).signOut();
 };
 
 /** Call once inside the sign-in provider. Registers after sign-in; does nothing while signed out. */

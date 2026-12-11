@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { translate } from '@lelelolo/i18n';
 import { z } from 'zod';
-import { PaymentMethodSchema, ServiceLocationSchema, type CategoryInfo } from '@lelelolo/types';
+import { isUuid, PaymentMethodSchema, ServiceLocationSchema, type CategoryInfo } from '@lelelolo/types';
 import type { ApprovalState, OfferDraft, ServerShop, ShopDraft } from '@lelelolo/vendor-core';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
@@ -31,8 +31,6 @@ export const shopPayload = (shop: ShopDraft) => ({
     serviceLocation: o.serviceLocation, paymentMethods: o.paymentMethods, active: o.active,
   })),
 });
-
-const isUuid = (v: string | null): v is string => v !== null && z.string().uuid().safeParse(v).success;
 
 import { MAX_PHOTO_BYTES, readWithFetch, type ReadFile } from './photos';
 

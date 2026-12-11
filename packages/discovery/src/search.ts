@@ -14,6 +14,8 @@ export type VendorListing = {
   minPriceMinor: number | null;
   kinds: ReadonlyArray<'service' | 'product'>;
   schedule: readonly ScheduleSlot[];
+  /** The shop's profile photo (path in the public vendor-photos bucket), when it has one. */
+  photoPath?: string | null;
 };
 
 export type Bounds = { north: number; south: number; east: number; west: number };

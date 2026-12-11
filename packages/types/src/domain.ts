@@ -36,4 +36,7 @@ export const OfferSchema = z.object({
 export type Offer = z.infer<typeof OfferSchema>;
 
 export type PaymentMethodValue = (typeof paymentMethods)[number];
+
+/** True for a database id (UUID). Route parameters and notification data are checked with this before use. */
+export const isUuid = (v: unknown): v is string => typeof v === 'string' && z.string().uuid().safeParse(v).success;
 export type ServiceLocationValue = (typeof serviceLocations)[number];

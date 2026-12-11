@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { getActiveLocale, labelMap } from '@lelelolo/i18n';
 import { DEFAULT_TIME_ZONE, formatLocalDateTime, utcOffsetMinutes } from './booking';
+import { isUuid } from './domain';
 
 export type PlatformResult<T> = { ok: true; data: T } | { ok: false; message: string };
 
@@ -22,7 +23,7 @@ export const NotificationRowSchema = z.object({
 
 export type NotificationView = { id: string; kind: NotificationKind; title: string; body: string; orderId: string | null; conversationId: string | null; read: boolean; createdAtMs: number };
 
-const idOrNull = (v: unknown): string | null => (typeof v === 'string' && z.string().uuid().safeParse(v).success ? v : null);
+const idOrNull = (v: unknown): string | null => (isUuid(v) ? v : null);
 
 /** Text in the phone's language when a Thai version exists. Notifications never carry chat text, prices or places, so everything here is safe to show. */
 export const toNotificationView = (row: z.infer<typeof NotificationRowSchema>): NotificationView => {

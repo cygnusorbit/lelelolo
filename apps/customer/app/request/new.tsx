@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
-import { bahtToMinor, paymentLabel, paymentMethods, REQUEST_EXPIRY_MINUTES, type PaymentMethodValue } from '@lelelolo/types';
-import { Button, Screen, TextField } from '@lelelolo/ui';
+import { bahtToMinor, paymentLabel, paymentMethods, REQUEST_EXPIRY_MINUTES, type SavedPlace } from '@lelelolo/types';
+import { Button, PlacePicker, Screen, TextField } from '@lelelolo/ui';
 import { currentPosition } from '../../src/state/device';
 import { useApis, useAuth, useCategories } from '../../src/state/session';
+import { usePreferredPayment } from '../../src/state/usePreferredPayment';
 
 /** Request now: say what you need, nearby providers answer with a price and a time, you choose one. */
 export default function NewRequest() {
@@ -19,9 +20,19 @@ export default function NewRequest() {
   const [categoryId, setCategoryId] = useState<string | null>(null);
   const [note, setNote] = useState('');
   const [budget, setBudget] = useState('');
-  const [payment, setPayment] = useState<PaymentMethodValue>('cash');
+  const [payment, setPayment] = usePreferredPayment();
+  const [places, setPlaces] = useState<SavedPlace[]>([]);
+  const [placeId, setPlaceId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // Saved places (Account -> Saved places) can be chosen instead of where the phone is now.
+  useEffect(() => {
+    if (!apis || status !== 'signed_in') return undefined;
+    let alive = true;
+    void apis.account.places().then((r) => { if (alive && r.ok) setPlaces(r.data); });
+    return () => { alive = false; };
+  }, [apis, status]);
 
   if (status !== 'signed_in') {
     return <Screen><Text style={{ color: colors.text, fontSize: fontSizes.body }}>{t('c.new.signInToSend')}</Text><Button label={t('common.signIn')} onPress={() => router.replace('/sign-in')} /></Screen>;
@@ -34,7 +45,8 @@ export default function NewRequest() {
     const budgetMinor = budget.trim() === '' ? null : bahtToMinor(budget);
     if (budget.trim() !== '' && budgetMinor === null) { setError(t('c.new.budgetFormat')); return; }
     setBusy(true);
-    const here = await currentPosition().catch(() => null);
+    const saved = places.find((p) => p.id === placeId);
+    const here = saved ? saved.location : await currentPosition().catch(() => null);
     if (!here) { setBusy(false); setError(t('c.new.turnOnLocation')); return; }
     const r = await apis.requests.createRequest({ categoryId, note, budgetMinor, paymentMethod: payment, location: here });
     setBusy(false);
@@ -53,6 +65,12 @@ export default function NewRequest() {
         {instant.map((c) => <Button key={c.id} label={c.name} variant={c.id === categoryId ? 'primary' : 'secondary'} onPress={() => setCategoryId(c.id)} />)}
       </View>
       <TextField label={t('c.new.details')} value={note} onChangeText={setNote} maxLength={500} placeholder={t('c.new.detailsHint')} />
+      {places.length > 0 ? (
+        <>
+          <Text style={{ color: colors.text, fontSize: fontSizes.body, fontWeight: '500' }}>{t('place.where')}</Text>
+          <PlacePicker places={places} chosen={placeId} onChoose={setPlaceId} />
+        </>
+      ) : null}
       <TextField label={t('c.new.budget')} value={budget} onChangeText={setBudget} keyboardType="decimal-pad" placeholder="500" />
       <Text style={{ color: colors.text, fontSize: fontSizes.body, fontWeight: '500' }}>{t('c.new.payWith')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>

@@ -16,7 +16,7 @@ export const useCatalog = (): Catalog => {
     let alive = true;
     (async () => {
       const [v, o, c, r] = await Promise.all([
-        client.from('vendors').select('id, shop_name, category_id, lat, lng, online, published, approved, schedule'),
+        client.from('vendors').select('id, shop_name, category_id, lat, lng, online, published, approved, schedule, profile_photo_path'),
         client.from('offers').select('vendor_id, price_minor').eq('active', true),
         client.from('categories').select('id, name').order('name'),
         client.from('vendor_rating_stats').select('vendor_id, review_count, rating_average'),

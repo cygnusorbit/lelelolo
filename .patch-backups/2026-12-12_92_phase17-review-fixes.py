@@ -1,0 +1,28 @@
+"""Phase 17 review fixes (found by re-reading patch 91 before handing over).
+- Safety Centre: phone and SMS links are opened directly (iPhones answer "no" to canOpenURL for tel:/sms: unless the app lists the
+  schemes, which would have hidden a working call); the SOS text uses the iPhone form "&body=" on iOS and "?body=" on Android;
+  when the emergency numbers cannot be loaded (offline) the person is told to call their local emergency number instead of seeing nothing.
+- Home: the wallet strip and the coins card share one coins request (was two).
+- Sign out: checks "already signing out" before asking, as it did before patch 91.
+Run: LELELOLO_ROOT=~/Desktop/lelelolo python3 .patch-backups/2026-12-12_92_phase17-review-fixes.py"""
+import sys, pathlib, os, shutil, time
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from _i18nlib import I18nPatch as P
+from _patchlib import ROOT
+p = P('2026-12-12_92_phase17-review-fixes')
+p.replace_once('packages/ui/src/AccountViews.tsx', 'import { Linking, Pressable, ScrollView, Share, Text, View,', 'import { Linking, Platform, Pressable, ScrollView, Share, Text, View,')
+p.replace_once('packages/ui/src/AccountViews.tsx', '/** Opens the phone app or the messages app. A phone that cannot (a tablet, a Simulator) gets a plain message instead. */\nconst openLink = async (url: string, fallback: string, onProblem: (m: string) => void) => {\n  try {\n    if (await Linking.canOpenURL(url)) { await Linking.openURL(url); return; }\n  } catch { /* falls through to the message */ }\n  onProblem(fallback);\n};', '/**\n * Opens the phone app, the messages app or email. Opened directly: on iPhone canOpenURL answers "no" for tel:/sms: unless the app\n * declares those schemes, which would hide a call that works. A device that cannot (a tablet, a Simulator) gets a plain message.\n */\nconst openLink = async (url: string, fallback: string, onProblem: (m: string) => void) => {\n  try { await Linking.openURL(url); } catch { onProblem(fallback); }\n};\n/** The SMS link for several people with a prepared text. iPhone and Android separate the text differently. */\nconst smsLink = (phones: readonly string[], body: string): string => `sms:${phones.join(\',\')}${Platform.OS === \'ios\' ? \'&\' : \'?\'}body=${encodeURIComponent(body)}`;')
+p.replace_once('packages/ui/src/AccountViews.tsx', 'export const SosPanel = ({ settings, contacts, name, locate, onRaise }: {\n  settings: AccountSettings | null; contacts: readonly EmergencyContact[]; name: string | null;', 'export const SosPanel = ({ settings, numbersFailed = false, contacts, name, locate, onRaise }: {\n  settings: AccountSettings | null; numbersFailed?: boolean; contacts: readonly EmergencyContact[]; name: string | null;')
+p.replace_once('packages/ui/src/AccountViews.tsx', "    const to = contacts.map((c) => dialable(c.phone)).join(',');\n    void openLink(`sms:${to}?body=${encodeURIComponent(message)}`, t('safety.cannotText'), job.setError);", "    void openLink(smsLink(contacts.map((c) => dialable(c.phone)), message), t('safety.cannotText'), job.setError);")
+p.replace_once('packages/ui/src/AccountViews.tsx', '      ) : null}\n      {raised ? (', "      ) : numbersFailed ? <Note text={t('safety.numbersMissing')} danger /> : null}\n      {raised ? (")
+p.replace_once('packages/ui/src/AccountViews.tsx', '<SosPanel settings={settings.data} contacts=', '<SosPanel settings={settings.data} numbersFailed={settings.error !== null && settings.data === null} contacts=')
+p.replace_once('packages/ui/src/SignOutButton.tsx', '  const press = async () => {\n    const asked = everywhere', '  const press = async () => {\n    if (busy) return;\n    const asked = everywhere')
+p.replace_once('packages/ui/src/SignOutButton.tsx', '    if (busy || !asked) return;', '    if (!asked) return;')
+p.replace_once('apps/customer/src/home/CustomerWidgets.tsx', 'openShop: (v: SearchResult) => void; photoUrl: (path: string) => string | null };', 'openShop: (v: SearchResult) => void; photoUrl: (path: string) => string | null; progress: Progress | null };')
+p.replace_once('apps/customer/src/home/CustomerWidgets.tsx', "  const signedIn = status === 'signed_in';\n  const names = useMemo(", "  const signedIn = status === 'signed_in';\n  const progress = useProgress(signedIn);\n  const names = useMemo(")
+p.replace_once('apps/customer/src/home/CustomerWidgets.tsx', '    photoUrl: (path) => (apis ? apis.shop.publicPhotoUrl(path) : null),\n  };', '    photoUrl: (path) => (apis ? apis.shop.publicPhotoUrl(path) : null),\n    progress,\n  };')
+p.replace_once('apps/customer/src/home/CustomerWidgets.tsx', '/** Coins, value and level for the wallet strip and the coins card. Reloaded each time Home comes back into view. */', '/** Coins, value and level for the wallet strip and the coins card (one request for both). Reloaded each time Home comes back into view. */')
+p.replace_once('apps/customer/src/home/CustomerWidgets.tsx', '  const router = useRouter();\n  const progress = useProgress(data.signedIn);\n  if (!progress) return null;\n  return <WalletStrip', '  const router = useRouter();\n  const progress = data.progress;\n  if (!progress) return null;\n  return <WalletStrip')
+p.replace_once('apps/customer/src/home/CustomerWidgets.tsx', '  const router = useRouter();\n  const progress = useProgress(data.signedIn);\n  if (!data.signedIn) return', '  const router = useRouter();\n  const progress = data.progress;\n  if (!data.signedIn) return')
+p.add('safety.numbersMissing', 'Could not load the emergency numbers. Call your local emergency number.', 'โหลดหมายเลขฉุกเฉินไม่ได้ โปรดโทรหาหมายเลขฉุกเฉินในพื้นที่ของคุณ')
+p.finish()

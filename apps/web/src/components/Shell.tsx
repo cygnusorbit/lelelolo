@@ -16,6 +16,8 @@ const NAV: readonly { href: string; label: string; area: Area }[] = [
   { href: '/admin/affiliates', label: 'Affiliates', area: 'master' },
   { href: '/admin/appearance', label: 'Appearance', area: 'master' },
   { href: '/admin/widgets', label: 'Home widgets', area: 'master' },
+  { href: '/admin/promos', label: 'Promos', area: 'master' },
+  { href: '/admin/safety', label: 'Safety and help', area: 'master' },
   { href: '/franchise', label: 'My franchise', area: 'franchise' },
   { href: '/franchise/reviews', label: 'Reviews', area: 'franchise' },
   { href: '/franchise/moderation', label: 'Moderation', area: 'franchise' },
@@ -23,6 +25,8 @@ const NAV: readonly { href: string; label: string; area: Area }[] = [
   { href: '/franchise/rules', label: 'Order rules', area: 'franchise' },
   { href: '/franchise/appearance', label: 'Franchise appearance', area: 'franchise' },
   { href: '/franchise/widgets', label: 'Franchise widgets', area: 'franchise' },
+  { href: '/franchise/promos', label: 'Franchise promos', area: 'franchise' },
+  { href: '/franchise/safety', label: 'Safety (SOS)', area: 'franchise' },
 ];
 
 /** Page frame with navigation. Sends signed-out people to sign-in and shows a plain message to anyone without access. */

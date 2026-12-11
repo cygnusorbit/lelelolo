@@ -65,7 +65,7 @@ export default function OrderDetail() {
       <OrderTrust order={order} onChanged={() => { void reload(); }} />
       {order.status === 'done' ? <OrderReview orderId={order.id} /> : null}
       {conversationId ? <Button label={t('c.order.chat')} variant="secondary" onPress={() => router.push({ pathname: '/chat/[id]', params: { id: conversationId } })} /> : null}
-      <Safety otherUserId={order.vendorId} />
+      <Safety otherUserId={order.vendorId} orderId={order.id} />
       {customerCanCancel(order.status) ? <Button label={t('action.cancelOrder')} variant="secondary" onPress={() => { void cancel(); }} /> : null}
     </Screen>
   );

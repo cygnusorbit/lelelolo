@@ -36,8 +36,10 @@ describe('tenant isolation cannot be changed by the user', () => {
     const r = await as<{ franchise_id: string }>(db, ID.master, `select franchise_id from profiles where id = '${ID.custA}'`);
     expect(r[0]?.franchise_id).toBe(ID.fA);
   });
-  it('a customer can still edit their own name', async () => {
-    expect(await as(db, ID.custA, `update profiles set display_name = 'New name' where id = '${ID.custA}' returning id`)).toHaveLength(1);
+  it('a customer edits their own name through update_my_profile (direct writes are closed since 0022)', async () => {
+    expect(await errorOf(db, ID.custA, `select public.update_my_profile('New name', null, null)`)).toBeNull();
+    const r = await as<{ display_name: string }>(db, ID.master, `select display_name from profiles where id = '${ID.custA}'`);
+    expect(r[0]?.display_name).toBe('New name');
   });
   it('a provider cannot move their shop into another franchise or forge an offer for it', async () => {
     expect(await errorOf(db, ID.vendorA, `update vendors set franchise_id = '${ID.fB}' where id = '${ID.vendorA}'`)).not.toBeNull();

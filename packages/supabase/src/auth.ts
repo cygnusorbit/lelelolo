@@ -8,8 +8,11 @@ export type AuthResult = { ok: true } | { ok: false; message: string };
 export type AuthClient = {
   signInWithOtp: (args: { phone: string; options?: { data: { role: SignUpRole } } }) => Promise<{ error: { message: string; status?: number } | null }>;
   verifyOtp: (args: { phone: string; token: string; type: 'sms' }) => Promise<{ error: { message: string; status?: number } | null }>;
-  signOut: () => Promise<{ error: { message: string } | null }>;
+  signOut: (options?: { scope?: 'global' | 'local' | 'others' }) => Promise<{ error: { message: string } | null }>;
 };
+
+/** 'this_phone' ends only this phone's session; 'everywhere' ends every session (phones and website). */
+export type SignOutScope = 'this_phone' | 'everywhere';
 
 const friendly = (e: { message: string; status?: number }): string => {
   if (e.status === 429 || /rate|too many/i.test(e.message)) return translate('auth.tooManyTries');
@@ -27,8 +30,9 @@ export const createPhoneAuth = (auth: AuthClient) => ({
     const { error } = await auth.verifyOtp({ phone: phoneE164, token: code.trim(), type: 'sms' });
     return error ? { ok: false, message: friendly(error) } : { ok: true };
   },
-  signOut: async (): Promise<AuthResult> => {
-    const { error } = await auth.signOut();
+  // Supabase signs out everywhere unless told otherwise, so "Sign out" names this phone's session explicitly.
+  signOut: async (scope: SignOutScope = 'this_phone'): Promise<AuthResult> => {
+    const { error } = await auth.signOut({ scope: scope === 'everywhere' ? 'global' : 'local' });
     return error ? { ok: false, message: friendly(error) } : { ok: true };
   },
 });

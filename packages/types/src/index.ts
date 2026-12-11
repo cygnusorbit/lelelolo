@@ -17,3 +17,4 @@ export * from './platform';
 export * from './trust';
 export * from './shopfront';
 export * from './rewardView';
+export * from './account';

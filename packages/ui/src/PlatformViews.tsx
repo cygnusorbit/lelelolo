@@ -4,13 +4,12 @@ import { useT } from '@lelelolo/i18n';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
 import {
   defaultNotificationPrefs, notificationTimeText, reportReasonLabel, reportReasons,
-  type BlockedPerson, type FeedbackKind, type NotificationPrefs, type NotificationView, type PlatformActions, type ReportReason,
+  type BlockedPerson, type NotificationPrefs, type NotificationView, type PlatformActions, type ReportReason,
 } from '@lelelolo/types';
 import { Button } from './Button';
 import { Card } from './Card';
 import { EmptyState } from './HomeViews';
 import { confirmAction } from './confirm';
-import { TextField } from './TextField';
 import { ToggleSwitch } from './ToggleSwitch';
 
 const Heading = ({ text }: { text: string }) => <Text accessibilityRole="header" style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '600' }}>{text}</Text>;
@@ -38,18 +37,13 @@ export const NotificationList = ({ items, onOpen, onMarkAll }: { items: readonly
   );
 };
 
-const FAQ_COUNT = 6;
-const faqKeys = Array.from({ length: FAQ_COUNT }, (_, i) => i + 1);
-
-/** Notification switches, privacy, blocked people, feedback and help, data copy, and account deletion. The app supplies the actions. */
-export const SettingsPanel = ({ actions, screen }: { actions: PlatformActions; screen: string }) => {
+/** Notification switches, privacy, blocked people, data copy and account deletion. The app supplies the actions. Questions and the message form are in the Help Centre (HelpCentre). */
+export const SettingsPanel = ({ actions }: { actions: PlatformActions }) => {
   const t = useT();
   const [prefs, setPrefs] = useState<NotificationPrefs>(defaultNotificationPrefs);
   const [analytics, setAnalytics] = useState(false);
   const [blocked, setBlocked] = useState<BlockedPerson[]>([]);
   const [deleting, setDeleting] = useState(false);
-  const [kind, setKind] = useState<FeedbackKind>('feedback');
-  const [message, setMessage] = useState('');
   const [info, setInfo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -94,8 +88,6 @@ export const SettingsPanel = ({ actions, screen }: { actions: PlatformActions; s
     await run(() => actions.requestDeletion(), () => { setDeleting(true); setInfo(t('plat.delete.requested')); });
   };
 
-  const send = () => run(() => actions.sendFeedback(kind, message, screen), () => { setMessage(''); setInfo(t('plat.feedback.thanks')); });
-
   return (
     <View style={{ gap: spacing.lg }}>
       <Note text={t('plat.beta')} />
@@ -126,23 +118,6 @@ export const SettingsPanel = ({ actions, screen }: { actions: PlatformActions; s
             <Button label={t('plat.unblock')} variant="secondary" onPress={() => { void run(() => actions.unblock(b.id), () => setBlocked((cur) => cur.filter((x) => x.id !== b.id))); }} disabled={busy} />
           </View>
         ))}
-      </Card>
-
-      <Heading text={t('plat.help')} />
-      <Card>
-        {faqKeys.map((n) => (
-          <View key={n} style={{ gap: spacing.xs }}>
-            <Text style={{ color: colors.text, fontSize: fontSizes.body, fontWeight: '600' }}>{t(`plat.faq.${n}.q` as 'plat.faq.1.q')}</Text>
-            <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t(`plat.faq.${n}.a` as 'plat.faq.1.a')}</Text>
-          </View>
-        ))}
-      </Card>
-
-      <Heading text={t('plat.feedback.title')} />
-      <Card>
-        <ToggleSwitch label={t('plat.feedback.support')} value={kind === 'support'} onValueChange={(v) => setKind(v ? 'support' : 'feedback')} />
-        <TextField label={t('plat.feedback.message')} value={message} onChangeText={setMessage} multiline maxLength={2000} />
-        <Button label={busy ? t('common.sending') : t('plat.feedback.send')} onPress={() => { void send(); }} disabled={busy || message.trim() === ''} />
       </Card>
 
       <Heading text={t('plat.delete.title')} />

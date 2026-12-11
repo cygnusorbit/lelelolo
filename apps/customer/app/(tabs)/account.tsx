@@ -1,32 +1,60 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useT } from '@lelelolo/i18n';
-import { EmptyState, LanguageToggle, MenuGroup, MenuRow, Screen, SignOutButton } from '@lelelolo/ui';
+import { paymentLabel, type MyProfile } from '@lelelolo/types';
+import { EmptyState, LanguageToggle, MenuGroup, MenuRow, ProfileHeader, Screen, SignOutButton } from '@lelelolo/ui';
 import { useSignOut } from '../../src/state/PushRegistration';
-import { useAuth, useNotifications } from '../../src/state/session';
+import { useApis, useAuth, useNotifications } from '../../src/state/session';
 
-/** Account tab: the menu that used to sit under My orders (requests, notifications, settings), the language switch and sign out. */
+/** Account tab, laid out like Grab's: profile card, then Favourites / Saved places / Payment, rewards and activity, help, safety and settings. */
 export default function Account() {
   const router = useRouter();
   const t = useT();
+  const apis = useApis();
   const { status } = useAuth();
   const signOut = useSignOut();
   const { unread, reload } = useNotifications();
+  const [profile, setProfile] = useState<MyProfile | null>(null);
   const signedIn = status === 'signed_in';
-  useFocusEffect(useCallback(() => { if (signedIn) void reload(); }, [signedIn, reload]));
+  useFocusEffect(useCallback(() => {
+    if (!signedIn || !apis) return undefined;
+    let alive = true;
+    void reload();
+    void apis.account.profile().then((r) => { if (alive && r.ok) setProfile(r.data); });
+    return () => { alive = false; };
+  }, [signedIn, apis, reload]));
+  if (!signedIn) {
+    return (
+      <Screen scroll>
+        <EmptyState title={t('account.guest')} help={t('home.signInPrompt')} actionLabel={t('common.signIn')} onAction={() => router.push('/sign-in')} />
+        <MenuGroup>
+          <MenuRow icon="help-circle-outline" label={t('help.title')} onPress={() => router.push('/help')} />
+        </MenuGroup>
+        <LanguageToggle />
+      </Screen>
+    );
+  }
   return (
     <Screen scroll>
-      {!signedIn ? <EmptyState title={t('account.guest')} help={t('home.signInPrompt')} actionLabel={t('common.signIn')} onAction={() => router.push('/sign-in')} /> : null}
-      {signedIn ? (
-        <MenuGroup>
-          <MenuRow icon="flash-outline" label={t('orders.myRequests')} onPress={() => router.push('/requests')} />
-          <MenuRow icon="notifications-outline" label={t('plat.notifications')} badge={unread} onPress={() => router.push('/notifications')} />
-          <MenuRow icon="people-outline" label={t('aff.title')} onPress={() => router.push('/affiliate')} />
-          <MenuRow icon="settings-outline" label={t('plat.settings')} detail={t('account.settingsDetail')} onPress={() => router.push('/settings')} />
-        </MenuGroup>
-      ) : null}
+      <ProfileHeader profile={profile} onEdit={() => router.push('/edit-profile')} />
+      <MenuGroup>
+        <MenuRow icon="heart-outline" label={t('fav.title')} onPress={() => router.push('/favourites')} />
+        <MenuRow icon="location-outline" label={t('place.title')} detail={t('place.detail')} onPress={() => router.push('/places')} />
+        <MenuRow icon="card-outline" label={t('acct.payment')} detail={profile?.preferredPayment ? paymentLabel[profile.preferredPayment] : t('acct.noPreference')} onPress={() => router.push('/edit-profile')} />
+      </MenuGroup>
+      <MenuGroup>
+        <MenuRow icon="gift-outline" label={t('rewards.title')} onPress={() => router.push('/rewards')} />
+        <MenuRow icon="flash-outline" label={t('orders.myRequests')} onPress={() => router.push('/requests')} />
+        <MenuRow icon="notifications-outline" label={t('plat.notifications')} badge={unread} onPress={() => router.push('/notifications')} />
+        <MenuRow icon="people-outline" label={t('aff.title')} onPress={() => router.push('/affiliate')} />
+      </MenuGroup>
+      <MenuGroup>
+        <MenuRow icon="help-circle-outline" label={t('help.title')} onPress={() => router.push('/help')} />
+        <MenuRow icon="shield-checkmark-outline" label={t('safety.title')} onPress={() => router.push('/safety')} />
+        <MenuRow icon="settings-outline" label={t('plat.settings')} detail={t('account.settingsDetail')} onPress={() => router.push('/settings')} />
+      </MenuGroup>
       <LanguageToggle />
-      {signedIn ? <SignOutButton onSignOut={signOut} /> : null}
+      <SignOutButton onSignOut={signOut} />
     </Screen>
   );
 }

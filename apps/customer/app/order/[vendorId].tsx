@@ -1,21 +1,20 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
-import { z } from 'zod';
 import { useT } from '@lelelolo/i18n';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
 import {
   bookableStarts, bookingDurationMinutes, formatBaht, formatDay, formatLocalTime, paymentLabel, paymentMethods, upcomingDays, utcOffsetMinutes,
-  localMidnightMs, fulfilLabel, fulfilments, sortBySection, type Fulfilment, type OfferFront, type SectionView, type TimeRange, type PaymentMethodValue,
+  localMidnightMs, fulfilLabel, fulfilments, isUuid, sortBySection, type Fulfilment, type OfferFront, type SectionView, type TimeRange,
 } from '@lelelolo/types';
 import { Button, Card, Screen, TextField, ToggleSwitch } from '@lelelolo/ui';
 import type { BookingInfo } from '@lelelolo/supabase';
 import { useApis, useAuth } from '../../src/state/session';
+import { usePreferredPayment } from '../../src/state/usePreferredPayment';
 import { useSearchCenter } from '../../src/state/useSearchCenter';
 import { VendorReviews } from '../../src/components/VendorReviews';
 
 const DAYS_AHEAD = 7;
-const isUuid = (v: string | undefined): v is string => z.string().uuid().safeParse(v).success;
 
 export default function OrderScreen() {
   const { vendorId, name } = useLocalSearchParams<{ vendorId: string; name?: string }>();
@@ -38,7 +37,7 @@ export default function OrderScreen() {
   const [scheduled, setScheduled] = useState(true);
   const [dayIndex, setDayIndex] = useState(0);
   const [startMs, setStartMs] = useState<number | null>(null);
-  const [payment, setPayment] = useState<PaymentMethodValue>('cash');
+  const [payment, setPayment] = usePreferredPayment();
   const [shareLocation, setShareLocation] = useState(false);
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState<string | null>(null);

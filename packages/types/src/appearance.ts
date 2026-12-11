@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Home-screen widgets an admin can switch on, off and reorder (website: Widgets). Same lists and order as app.default_home_widgets in migration 0019. */
-export const CUSTOMER_WIDGETS = ['services', 'request_now', 'promo_invite', 'nearby', 'map_preview', 'coins', 'recent_orders'] as const;
+export const CUSTOMER_WIDGETS = ['wallet', 'services', 'promos', 'request_now', 'promo_invite', 'nearby', 'map_preview', 'coins', 'recent_orders'] as const;
 export const VENDOR_WIDGETS = ['today', 'new_requests', 'upcoming_orders', 'rating', 'coins'] as const;
 export type HomeApp = 'customer' | 'vendor';
 export type CustomerWidget = (typeof CUSTOMER_WIDGETS)[number];

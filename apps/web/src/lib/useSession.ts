@@ -26,6 +26,7 @@ export const useSession = (): SessionState & { signOut: () => Promise<void> } =>
     const { data: sub } = client.auth.onAuthStateChange((_event, session) => { void load(session?.user.id ?? null); });
     return () => { alive = false; sub.subscription.unsubscribe(); };
   }, []);
-  const signOut = useCallback(async () => { await getClient()?.auth.signOut(); }, []);
+  // Only this browser: Supabase's default would also sign the person out of the apps on their phone.
+  const signOut = useCallback(async () => { await getClient()?.auth.signOut({ scope: 'local' }); }, []);
   return { ...state, signOut };
 };

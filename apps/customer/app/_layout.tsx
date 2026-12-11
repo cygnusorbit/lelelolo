@@ -37,6 +37,11 @@ const Screens = () => {
         <Stack.Screen name="settings" options={{ title: t('plat.settings') }} />
         <Stack.Screen name="notifications" options={{ title: t('plat.notifications') }} />
         <Stack.Screen name="affiliate" options={{ title: t('aff.title') }} />
+        <Stack.Screen name="edit-profile" options={{ title: t('acct.editProfile') }} />
+        <Stack.Screen name="places" options={{ title: t('place.title') }} />
+        <Stack.Screen name="favourites" options={{ title: t('fav.title') }} />
+        <Stack.Screen name="safety" options={{ title: t('safety.title') }} />
+        <Stack.Screen name="help" options={{ title: t('help.title') }} />
       </Stack>
   );
 };

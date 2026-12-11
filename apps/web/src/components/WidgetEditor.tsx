@@ -11,7 +11,9 @@ type Item = { key: string; enabled: boolean };
 
 /** What each widget shows, in the admin's words (the website is English only). */
 const NAMES: Readonly<Record<string, { name: string; help: string }>> = {
+  wallet: { name: 'Wallet strip', help: 'Coins, their value and the level, under the search bar (signed-in customers only)' },
   services: { name: 'Service tiles', help: 'Two rows of category icons; tapping one opens the map on that service' },
+  promos: { name: 'Promos', help: 'Swipeable promo cards (website: Promos); hidden when there are none' },
   request_now: { name: 'Request now', help: 'Card that starts an instant request' },
   promo_invite: { name: 'Invite banner', help: 'Invite a handyman and earn coins' },
   nearby: { name: 'Near you', help: 'Sideways list of the closest providers' },

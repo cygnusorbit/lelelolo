@@ -121,3 +121,16 @@ Apply migration 0019 to TEST first. Customer: `bash scripts/dev-customer.sh`; pr
 6. [ ] Affiliate app: earnings move to Paid and the payout shows. Add PromptPay details; the Master sees them on the Affiliates page; the app only says "saved".
 7. [ ] Master: link a franchise to the code under "A new franchisee came through an affiliate", record a franchise payment, check the commission.
 8. [ ] Open /a/CODE in a private window: Thai and English text with the code; /a/WRONG says the code is not valid.
+
+## Phase 17 Account, Safety Centre, Help Centre and Home (to run by hand; not run yet)
+1. [ ] Customer app, Account: the profile card shows the phone; Edit profile: set a name, an email and PromptPay as the preferred payment; a bad email is refused. Back on Account the name shows and Payment methods says PromptPay.
+2. [ ] Open a shop and start an order: payment starts on PromptPay. Request now: payment starts on PromptPay.
+3. [ ] Saved places: Add Home (Use where I am now, then Save); adding a second Home is refused; add "Gym" as Other; edit and delete it. Request now shows "Where?" with Where I am now / Home; send one from Home.
+4. [ ] Favourites: follow a shop on its page; it appears in Favourites and opens the shop.
+5. [ ] Safety Centre: add an emergency contact (spaces in the number are fine). Press SOS, confirm: "SOS sent"; the call buttons show 191 and 1669; "Text my emergency contacts" opens Messages with the text and a map link (real phone). Website as Master, Safety and help: the alert is listed with a Map link; close it with a note. Franchise staff see it under Safety (SOS) and get a notification.
+6. [ ] From an order: "Safety Centre and SOS" opens the Safety Centre; an SOS from there shows the order on the website.
+7. [ ] Help Centre: questions open and close; with a support phone and email set on the website, Call us and Email us appear; send a message.
+8. [ ] Settings: Sign out on one phone keeps the website signed in. Log out of all devices: asks first, then the other phone and the website are signed out too.
+9. [ ] Website as Master, Promos: add a promo for everyone (Open Rewards) and one for a franchise (one service). The customer Home shows a swipeable carousel with dots; each opens the right screen. Home widgets: switch Promos and Wallet strip off and on.
+10. [ ] Home: the wallet strip shows coins, value and level; shops with a profile photo show it on the Near you cards.
+11. [ ] Provider app, Account: profile card, Help Centre, Safety Centre, Settings with Log out of all devices and the version.

@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react';
 import { Platform } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useLocale, type Locale } from '@lelelolo/i18n';
-import { signOutWithPush, usePushRegistration, usePushTap, type AuthResult, type NativePush, type PushTapModule } from '@lelelolo/supabase';
+import { signOutEverywhere, signOutWithPush, usePushRegistration, usePushTap, type AuthResult, type NativePush, type PushTapModule } from '@lelelolo/supabase';
 import { useAuth } from './AuthProvider';
 
 /** Loads the notification modules only when this build includes them. A build without them returns null and push stays off. */
@@ -29,6 +29,12 @@ export const useSignOut = (): (() => Promise<AuthResult>) => {
   const { locale } = useLocale();
   const load = useMemo(() => () => loadNativePush(locale), [locale]);
   return useCallback(async () => (client ? signOutWithPush(client, load) : { ok: true }), [client, load]);
+};
+
+/** Log out of all devices: every push token of this account is removed, then every session ends (phones and website). */
+export const useSignOutEverywhere = (): (() => Promise<AuthResult>) => {
+  const { client } = useAuth();
+  return useCallback(async () => (client ? signOutEverywhere(client) : { ok: true }), [client]);
 };
 
 /** Put once inside the sign-in provider. Saves this phone's push token and language after sign-in, and opens the right screen when a notification is tapped. Shows nothing. */

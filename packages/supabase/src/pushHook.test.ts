@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { registerForPush, signOutWithPush, unregisterForPush, type NativePush } from './pushHook';
+import { registerForPush, signOutEverywhere, signOutWithPush, unregisterForPush, type NativePush } from './pushHook';
 
 const TOKEN = 'ExponentPushToken[abc]';
 const native = (over: Partial<NativePush> = {}): NativePush => ({
@@ -87,6 +87,16 @@ describe('signOutWithPush', () => {
     const stuck = async (): Promise<NativePush | null> => new Promise(() => undefined);
     expect(await signOutWithPush(authClient(calls), stuck, vi.fn(), 20)).toEqual({ ok: true });
     expect(calls).toEqual(['signOut']);
+  });
+  it('ends only this phone\'s session; "everywhere" removes every token and ends every session', async () => {
+    const c = authClient([]);
+    await signOutWithPush(c, async () => null);
+    expect(c.auth.signOut).toHaveBeenLastCalledWith({ scope: 'local' });
+    const calls: string[] = [];
+    const all = authClient(calls);
+    expect(await signOutEverywhere(all)).toEqual({ ok: true });
+    expect(calls).toEqual(['remove_all_my_push_tokens', 'signOut']);
+    expect(all.auth.signOut).toHaveBeenLastCalledWith({ scope: 'global' });
   });
   it('reports a sign-out failure in plain words', async () => {
     const r = await signOutWithPush(authClient([], { message: 'network' }), async () => null);
