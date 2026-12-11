@@ -43,10 +43,11 @@ export const ToggleSwitch = ({ value, onValueChange, label, disabled = false }: 
   );
 };
 
-export const Screen = ({ title, children, scroll = false }: { title: string; children?: React.ReactNode; scroll?: boolean }) => {
+/** Pass `title` only when it adds something the native header does not already show (a screen without a header, a shop name). */
+export const Screen = ({ title, children, scroll = false }: { title?: string; children?: React.ReactNode; scroll?: boolean }) => {
   const body = (
     <>
-      <Text style={{ color: colors.text, fontSize: fontSizes.headline, fontWeight: '700' }}>{title}</Text>
+      {title ? <Text style={{ color: colors.text, fontSize: fontSizes.headline, fontWeight: '700' }}>{title}</Text> : null}
       {children}
     </>
   );

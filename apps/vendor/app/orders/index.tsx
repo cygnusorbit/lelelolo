@@ -11,7 +11,7 @@ export default function Orders() {
   const waiting = orders?.filter((o) => o.status === 'requested').length ?? 0;
 
   return (
-    <Screen title="Orders" scroll>
+    <Screen scroll>
       {!configured ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>Not connected to Supabase yet, so there are no orders to show. See readme.txt to connect.</Text> : null}
       {waiting > 0 ? <Text style={{ color: colors.warning, fontSize: fontSizes.body, fontWeight: '700' }}>{waiting} waiting for your answer</Text> : null}
       {error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{error}</Text> : null}

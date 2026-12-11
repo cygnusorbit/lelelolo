@@ -59,6 +59,13 @@ CHANGELOG
   2026-12-11  Push notifications, server side: migration 0009 adds push_outbox (not readable by the apps) and triggers that queue a short notification for new orders, order status changes, chat messages and new offers (no chat text, prices or locations inside); 5 new database tests (118 pass); applied to the TEST project; send-push now accepts the database webhook body and is deployed to TEST.
   2026-12-11  Push notifications, app side: expo-notifications and expo-device added to both apps, PushRegistration saves the token after sign-in (usePushRegistration and registerForPush in packages/supabase, 3 tests), app.config.js adds the notification plugin only when ENABLE_PUSH=1 so free-Apple-account builds still sign; supabase/setup/all_migrations.sql rebuilt (now includes 0008 and 0009); docs/RELEASE_RUNBOOK.md section 4 updated.
   2026-12-11  Push queue, hook and app wiring; EAS secret steps documented
+  2026-12-11  Push webhook without a typed secret: supabase/setup/push_webhook.sql (pg_net, a Vault-generated secret, get_push_secret for the function only, trigger on push_outbox) applied to TEST; send-push checks the secret from Vault and deletes each sent queue row. End-to-end test on TEST passed (queued row, function HTTP 200, dead fake token removed, queue empty). Runbook and STATUS updated.
+  2026-12-11  scripts/dev-vendor-build.sh: builds and runs the vendor native dev build (the vendor app had only a Metro script); needed once so the new push modules are in the vendor build.
+  2026-12-11  Push webhook set up on TEST through Vault; queue cleans itself; vendor build script
+  2026-12-11  Customer: My requests list; Screen no longer repeats the header title
+  2026-12-11  Web admin: stats refresh after Approve/Reject; tables show Loading instead of empty flash
+  2026-12-11  Database 0010: pinned function search_path; anon can no longer execute push-token functions
+  2026-12-11  Phase 5 fixes: My requests, no duplicate titles, admin refresh, function search_path
   == 0.0.4 (released 2026-12-10) ==
   2026-12-10  Test setup: scripts/build-supabase-setup.sh builds supabase/setup/*.sql from the migrations; supabase/seed/test_seed.sql seeds the Bangkok franchise and first categories; docs/TEST_CHECKLIST.md is the 23-step walk-through for real devices (TEST Supabase project only).
   2026-12-10  Website dev and start now use port 3001 (3000 is taken by another project).

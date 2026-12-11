@@ -6,7 +6,7 @@ export default function SignIn() {
   const { status, phoneAuth } = useAuth();
   if (status === 'signed_in' || status === 'unconfigured') return <Redirect href="/" />;
   return (
-    <Screen title="Sign in">
+    <Screen>
       <PhoneSignIn phoneAuth={phoneAuth} role="vendor" />
     </Screen>
   );

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
-import { formatBaht, formatOrderTime, paymentLabel, statusLabel, type ExtraView, type OrderItemView, type OrderView } from '@lelelolo/types';
+import { formatBaht, formatOrderTime, paymentLabel, statusLabel, type ExtraView, type OrderItemView, type OrderView, type RequestView } from '@lelelolo/types';
 import { Card } from './Card';
 
 const Muted = ({ children }: { children: ReactNode }) => <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{children}</Text>;
@@ -14,6 +14,17 @@ export const OrderListItem = ({ order, title, onPress }: { order: OrderView; tit
       <Heading>{title}</Heading>
       <Text style={{ color: colors.text, fontSize: fontSizes.body }}>{statusLabel[order.status]} · {formatBaht(order.totalMinor)}</Text>
       <Muted>{formatOrderTime(order) ?? 'No time booked'} · {paymentLabel[order.paymentMethod]}</Muted>
+    </Card>
+  </Pressable>
+);
+
+/** One row in the customer's requests list. */
+export const RequestListItem = ({ request, title, statusText, onPress }: { request: RequestView; title: string; statusText: string; onPress: () => void }) => (
+  <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${statusText}`} onPress={onPress}>
+    <Card>
+      <Heading>{title}</Heading>
+      <Text style={{ color: colors.text, fontSize: fontSizes.body }}>{statusText}{request.budgetMinor !== null ? ` · budget ${formatBaht(request.budgetMinor)}` : ''}</Text>
+      <Muted>{request.note.trim() === '' ? 'No details' : request.note} · {paymentLabel[request.paymentMethod]}</Muted>
     </Card>
   </Pressable>
 );

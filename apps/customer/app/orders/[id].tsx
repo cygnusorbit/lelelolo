@@ -27,7 +27,7 @@ export default function OrderDetail() {
     return () => { alive = false; clearInterval(t); };
   }, [onTheWay]);
 
-  if (!detail) return <Screen title="Order"><Text style={{ color: error ? colors.danger : colors.textMuted, fontSize: fontSizes.body }}>{error ?? 'Loading…'}</Text></Screen>;
+  if (!detail) return <Screen><Text style={{ color: error ? colors.danger : colors.textMuted, fontSize: fontSizes.body }}>{error ?? 'Loading…'}</Text></Screen>;
   const { order } = detail;
 
   const decide = async (extraId: string, decision: 'approved' | 'declined') => {
@@ -44,7 +44,7 @@ export default function OrderDetail() {
   };
 
   return (
-    <Screen title="Order" scroll>
+    <Screen scroll>
       <OrderDetailView
         order={order} items={detail.items} extras={detail.extras}
         extraActions={(x) => (

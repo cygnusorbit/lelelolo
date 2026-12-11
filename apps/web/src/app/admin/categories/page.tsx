@@ -9,7 +9,7 @@ type Category = { id: string; group_name: string; name: string; instant_request:
 
 export default function Categories() {
   const client = getClient();
-  const { data, error, reload } = useLoad<Category[]>(async () => (client ? client.from('categories').select('id, group_name, name, instant_request, active').order('group_name').order('name') : { data: null, error: { message: 'not connected' } }));
+  const { data, error, loading, reload } = useLoad<Category[]>(async () => (client ? client.from('categories').select('id, group_name, name, instant_request, active').order('group_name').order('name') : { data: null, error: { message: 'not connected' } }));
   const [group, setGroup] = useState('');
   const [name, setName] = useState('');
   const { busy, message, run } = useAction();
@@ -32,6 +32,7 @@ export default function Categories() {
         <Table
           head={['Group', 'Category', 'Request now', 'Visible']}
           empty="No categories yet."
+          loading={loading}
           rows={(data ?? []).map((c) => [
             c.group_name, c.name,
             <Switch key={`i${c.id}`} label={c.instant_request ? 'On' : 'Off'} value={c.instant_request} disabled={busy} onChange={(v) => { void patch(c.id, { instant_request: v }); }} />,

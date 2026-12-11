@@ -11,7 +11,7 @@ export default function MyOrders() {
   const { orders, error, reload, configured } = useOrders();
 
   return (
-    <Screen title="My orders" scroll>
+    <Screen scroll>
       {!configured ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>Not connected to Supabase yet, so there are no orders to show. See readme.txt to connect.</Text> : null}
       {configured && status === 'signed_out' ? <Button label="Sign in to see your orders" onPress={() => router.push('/sign-in')} /> : null}
       {error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{error}</Text> : null}
@@ -21,6 +21,7 @@ export default function MyOrders() {
           <OrderListItem key={o.id} order={o} title="Order" onPress={() => router.push({ pathname: '/orders/[id]', params: { id: o.id } })} />
         )) : null}
       </View>
+      {configured && status === 'signed_in' ? <Button label="My requests" variant="secondary" onPress={() => router.push('/requests')} /> : null}
       {configured ? <Button label="Refresh" variant="secondary" onPress={() => { void reload(); }} /> : null}
     </Screen>
   );

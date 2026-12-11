@@ -62,12 +62,12 @@ export const Switch = ({ label, value, onChange, disabled = false }: { label: st
   </button>
 );
 
-export const Table = ({ head, rows, empty }: { head: readonly string[]; rows: readonly (readonly ReactNode[])[]; empty: string }) => (
+export const Table = ({ head, rows, empty, loading = false }: { head: readonly string[]; rows: readonly (readonly ReactNode[])[]; empty: string; loading?: boolean }) => (
   <div style={{ overflowX: 'auto' }}>
     <table style={{ borderCollapse: 'collapse', width: '100%', ...base }}>
       <thead><tr>{head.map((h) => <th key={h} style={{ textAlign: 'left', padding: spacing.sm, borderBottom: `${sizes.borderThin}px solid ${colors.border}`, color: colors.textMuted, fontWeight: 500, fontSize: fontSizes.caption }}>{h}</th>)}</tr></thead>
       <tbody>
-        {rows.length === 0 ? <tr><td colSpan={head.length} style={{ padding: spacing.md, color: colors.textMuted }}>{empty}</td></tr> : null}
+        {rows.length === 0 ? <tr><td colSpan={head.length} style={{ padding: spacing.md, color: colors.textMuted }}>{loading ? 'Loading…' : empty}</td></tr> : null}
         {rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j} style={{ padding: spacing.sm, borderBottom: `${sizes.borderThin}px solid ${colors.border}`, verticalAlign: 'middle' }}>{c}</td>)}</tr>)}
       </tbody>
     </table>

@@ -12,7 +12,7 @@ phase or work session. Build phases below (0-6) are build steps, not the marketi
 - Run `npm install` after pulling: apps/web and expo-image-picker (customer app) add dependencies.
 - Phase 4 decisions: payment is only recorded (cash, bank transfer or PromptPay, no gateway); a customer may chat before ordering; slots are 30 minutes, default service length 60 minutes. Orders can only be created through the database function place_order, which computes the price on the server.
 - Latest work (2026-12-10): Phase 3b (shop sync), Phase 5 (Request now, tracking, photos), Phase 6 (website, rewards, affiliates). Patches 07-10 in .patch-backups.
-- Push notifications (2026-12-11): migrations 0008 and 0009 are on the TEST project; send-push is deployed there; both apps register a token after sign-in (needs `npm install` and a native rebuild). Still to do by the user: add the PUSH_SEND_SECRET secret and the push_outbox webhook in the TEST dashboard (docs/RELEASE_RUNBOOK.md section 4). Real delivery needs a physical phone and, on iPhone, the paid Apple Developer Program (set ENABLE_PUSH=1).
+- Push notifications (2026-12-11): migrations 0008 and 0009 are on the TEST project; send-push is deployed there; both apps register a token after sign-in (needs `npm install` and a native rebuild). The webhook and its Vault secret are set up on TEST (supabase/setup/push_webhook.sql) and an end-to-end check with a fake token passed. Real delivery needs a physical phone and, on iPhone, the paid Apple Developer Program (set ENABLE_PUSH=1).
 
 ## Build phases
 | Phase | What | Status |
@@ -57,3 +57,8 @@ Keys for the Supabase TEST project, Google Maps and the SMS provider (go in .env
 ## Docs workflow
 - Master copy: docs/MASTER_PLAN.md. claude.ai Project doc design/nearby-services-marketplace-design.md is a copy.
 - Changelog lives in readme.txt and must be updated before every git push. Version 0.0.1 was released on 2026-12-10 (all earlier work is 0.0.0). Versions change ONLY on major pushes: `python3 scripts/update_version.py "message" X.Y.Z`. Small changes: `python3 scripts/update_version.py "message" --minor` (no bump, no tag; logged under "== Unreleased ==" until the next major push).
+
+## Phase 5 (2026-12-11)
+- Done: My requests list (customer), no duplicate screen titles, admin stats refresh and loading state, migration 0010 (search_path pinned, anon revoked on push-token functions; TEST advisor clean of search_path warnings).
+- By design: vendor 'Minutes to arrive' is prefilled from distance at 25 km/h. Offer distance is a snapshot at offer time; order tracking distance is live.
+- Open: PostGIS in public schema and spatial_ref_sys RLS (deferred, risky to move), Thai notification text, tap-to-open.

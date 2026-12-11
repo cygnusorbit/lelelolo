@@ -14,10 +14,10 @@ const FILTERS = [
 ] as const;
 
 /** Providers of one franchise (or all, for the master). Approve or reject; the database checks that you may. */
-export const VendorQueue = ({ franchiseId }: { franchiseId: string | null }) => {
+export const VendorQueue = ({ franchiseId, onChanged }: { franchiseId: string | null; onChanged?: () => void }) => {
   const client = getClient();
   const [filter, setFilter] = useState<VendorRow['approval_status']>('pending');
-  const { data, error, reload } = useLoad<VendorRow[]>(async () => {
+  const { data, error, loading, reload } = useLoad<VendorRow[]>(async () => {
     if (!client) return { data: null, error: { message: 'not connected' } };
     let q = client.from('vendors').select('id, franchise_id, shop_name, approval_status, online, category_id, created_at').order('created_at', { ascending: false }).limit(200);
     if (franchiseId) q = q.eq('franchise_id', franchiseId);
@@ -29,7 +29,7 @@ export const VendorQueue = ({ franchiseId }: { franchiseId: string | null }) => 
   const rows = (data ?? []).filter((v) => v.approval_status === filter);
 
   const decide = (id: string, to: 'approved' | 'rejected') =>
-    run(async () => (client ? client.from('vendors').update({ approval_status: to }).eq('id', id) : { error: { message: 'not connected' } }), to === 'approved' ? 'Approved' : 'Rejected', reload);
+    run(async () => (client ? client.from('vendors').update({ approval_status: to }).eq('id', id) : { error: { message: 'not connected' } }), to === 'approved' ? 'Approved' : 'Rejected', async () => { await reload(); onChanged?.(); });
 
   return (
     <Card>
@@ -40,6 +40,7 @@ export const VendorQueue = ({ franchiseId }: { franchiseId: string | null }) => 
       <Table
         head={['Shop', 'Category', 'Online', 'Sent', '']}
         empty="No providers here."
+        loading={loading}
         rows={rows.map((v) => [
           v.shop_name || '(no name)', nameOf(v.category_id), v.online ? 'Yes' : 'No', new Date(v.created_at).toLocaleDateString('en-GB'),
           <div key={v.id} style={{ display: 'flex', gap: spacing.sm }}>

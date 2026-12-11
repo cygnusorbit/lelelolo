@@ -60,6 +60,7 @@ export default function Affiliates() {
         <Table
           head={['Affiliate', 'Code', 'Referred', 'Rate', 'Pending', 'Approved', 'Paid', 'Actions']}
           empty="No affiliates yet."
+          loading={aff.loading || com.loading}
           rows={list.map((a) => {
             const mine = commissions.filter((c) => c.affiliate_id === a.id);
             return [
@@ -89,7 +90,7 @@ export default function Affiliates() {
       <Card>
         <H2>Recent commissions</H2>
         {com.error ? <Notice kind="error">{com.error}</Notice> : null}
-        <Table head={['Date', 'Affiliate', 'Reference', 'Amount', 'Status']} empty="No commissions yet." rows={commissions.slice(0, 50).map((c) => [new Date(c.created_at).toLocaleDateString('en-GB'), nameOf(c.affiliate_id), c.source, formatBaht(c.amount_minor), c.status])} />
+        <Table head={['Date', 'Affiliate', 'Reference', 'Amount', 'Status']} empty="No commissions yet." loading={com.loading} rows={commissions.slice(0, 50).map((c) => [new Date(c.created_at).toLocaleDateString('en-GB'), nameOf(c.affiliate_id), c.source, formatBaht(c.amount_minor), c.status])} />
       </Card>
     </Shell>
   );

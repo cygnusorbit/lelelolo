@@ -15,12 +15,12 @@ const Tile = ({ label, value }: { label: string; value: string }) => (
 );
 
 /** Numbers for one franchise, or for every franchise when `franchiseId` is null (master only). The database refuses anyone else. */
-export const Stats = ({ franchiseId }: { franchiseId: string | null }) => {
+export const Stats = ({ franchiseId, refreshKey }: { franchiseId: string | null; refreshKey?: number }) => {
   const client = getClient();
   const { data, error } = useLoad<StatsRow[]>(async () => {
     if (!client) return { data: null, error: { message: 'not connected' } };
     return client.rpc('franchise_stats', { p_franchise: franchiseId });
-  });
+  }, true, refreshKey);
   const s = data?.[0];
   return (
     <Card>

@@ -37,7 +37,7 @@ export default function Profile() {
   };
 
   return (
-    <Screen title="Shop profile" scroll>
+    <Screen scroll>
       <TextField label="Shop name" value={state.shopName} onChangeText={(name) => dispatch({ type: 'set_name', name })} maxLength={60} />
       <Text style={{ color: colors.text, fontSize: fontSizes.body, fontWeight: '500' }}>Category</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
@@ -51,7 +51,7 @@ export default function Profile() {
       <Button label={state.location ? 'Update to where I am now' : 'Use where I am now'} variant="secondary" onPress={fillLocation} />
       {locationMessage ? <Text accessibilityLiveRegion="polite" style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{locationMessage}</Text> : null}
       <Text style={{ color: colors.text, fontSize: fontSizes.body, fontWeight: '500' }}>Profile photo (required)</Text>
-      {photoShown ? <Image accessibilityLabel="Your profile photo" source={{ uri: photoShown }} style={{ width: sizes.avatar, height: sizes.avatar, borderRadius: radius.pill }} /> : null}
+      {photoShown ? <Image accessibilityLabel="Your profile photo" source={{ uri: photoShown }} style={{ width: sizes.avatar, height: sizes.avatar, borderRadius: radius.md }} /> : null}
       <Button label={photoShown ? 'Change photo' : 'Add photo'} variant="secondary" onPress={pickPhoto} />
       {photoError ? <Text style={{ color: colors.danger, fontSize: fontSizes.caption }}>{photoError}</Text> : null}
     </Screen>

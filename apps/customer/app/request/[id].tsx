@@ -25,7 +25,7 @@ export default function RequestScreen() {
     if (request?.status === 'matched' && request.orderId) router.replace({ pathname: '/orders/[id]', params: { id: request.orderId } });
   }, [request, router]);
 
-  if (!request) return <Screen title="Request"><Text style={{ color: error ? colors.danger : colors.textMuted, fontSize: fontSizes.body }}>{error ?? 'Loading…'}</Text></Screen>;
+  if (!request) return <Screen><Text style={{ color: error ? colors.danger : colors.textMuted, fontSize: fontSizes.body }}>{error ?? 'Loading…'}</Text></Screen>;
 
   const open = isRequestOpen(request, nowMs);
   const choose = async (offerId: string) => {
@@ -44,7 +44,7 @@ export default function RequestScreen() {
   };
 
   return (
-    <Screen title="Request" scroll>
+    <Screen scroll>
       <Card>
         <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700' }}>
           {open ? `Looking nearby · ${formatCountdown(requestSecondsLeft(request.expiresAtMs, nowMs))} left` : request.status === 'cancelled' ? 'Cancelled' : 'This request has ended'}

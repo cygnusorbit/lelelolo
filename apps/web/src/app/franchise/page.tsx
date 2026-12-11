@@ -18,6 +18,7 @@ export default function FranchisePage() {
   const own = session.status === 'signed_in' ? session.profile?.franchise_id ?? null : null;
   const list = useLoad<Franchise[]>(async () => (client ? client.from('franchises').select('id, name, is_master').order('name') : { data: null, error: { message: 'not connected' } }), role === 'master');
   const [picked, setPicked] = useState<string>('');
+  const [changes, setChanges] = useState(0);
   const franchiseId = role === 'master' ? (picked || list.data?.find((f) => !f.is_master)?.id || null) : own;
 
   return (
@@ -25,8 +26,8 @@ export default function FranchisePage() {
       {role === 'master' ? <Select label="Franchise" value={franchiseId ?? ''} onChange={setPicked} options={(list.data ?? []).filter((f) => !f.is_master).map((f) => ({ value: f.id, label: f.name }))} /> : null}
       {franchiseId ? (
         <>
-          <Stats key={franchiseId} franchiseId={franchiseId} />
-          <VendorQueue key={`q-${franchiseId}`} franchiseId={franchiseId} />
+          <Stats key={franchiseId} franchiseId={franchiseId} refreshKey={changes} />
+          <VendorQueue key={`q-${franchiseId}`} franchiseId={franchiseId} onChanged={() => setChanges((n) => n + 1)} />
         </>
       ) : <Card><Muted>No franchise is linked to this account yet.</Muted></Card>}
     </Shell>

@@ -36,7 +36,7 @@ export default function Fees() {
         <Muted>Everything is free during beta. Plans you add here are stored for later and are not charged yet.</Muted>
         {plans.error ? <Notice kind="error">{plans.error}</Notice> : null}
         {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
-        <Table head={['Plan', 'Model', 'Amount', 'Where']} empty="No plans yet." rows={(plans.data ?? []).map((p) => [p.name, modelLabel(p.model), p.model === 'free' ? '—' : formatBaht(p.amount_minor), scopeName(p.franchise_id)])} />
+        <Table head={['Plan', 'Model', 'Amount', 'Where']} empty="No plans yet." loading={plans.loading} rows={(plans.data ?? []).map((p) => [p.name, modelLabel(p.model), p.model === 'free' ? '—' : formatBaht(p.amount_minor), scopeName(p.franchise_id)])} />
         <Row>
           <Field label="Plan name" value={name} onChange={setName} maxLength={60} />
           <Select label="Model" value={model} onChange={setModel} options={MODELS} />

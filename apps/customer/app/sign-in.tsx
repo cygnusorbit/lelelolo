@@ -10,7 +10,7 @@ export default function SignIn() {
     if (status === 'signed_in') router.canGoBack() ? router.back() : router.replace('/');
   }, [status, router]);
   return (
-    <Screen title="Sign in">
+    <Screen>
       <PhoneSignIn phoneAuth={phoneAuth} role="customer" />
     </Screen>
   );

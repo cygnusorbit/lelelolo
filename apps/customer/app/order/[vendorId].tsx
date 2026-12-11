@@ -89,13 +89,13 @@ export default function OrderScreen() {
   };
 
   if (!isUuid(vendorId)) {
-    return <Screen title="Order"><Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>This is a sample provider, so it cannot take orders. Real providers appear once the app is connected to Supabase (see readme.txt).</Text></Screen>;
+    return <Screen><Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>This is a sample provider, so it cannot take orders. Real providers appear once the app is connected to Supabase (see readme.txt).</Text></Screen>;
   }
   if (status === 'unconfigured') {
-    return <Screen title="Order"><Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>Not connected to Supabase yet, so orders cannot be placed. See readme.txt to connect.</Text></Screen>;
+    return <Screen><Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>Not connected to Supabase yet, so orders cannot be placed. See readme.txt to connect.</Text></Screen>;
   }
   if (status === 'signed_out') {
-    return <Screen title="Order"><Text style={{ color: colors.text, fontSize: fontSizes.body }}>Sign in to place an order.</Text><Button label="Sign in" onPress={() => router.push('/sign-in')} /></Screen>;
+    return <Screen><Text style={{ color: colors.text, fontSize: fontSizes.body }}>Sign in to place an order.</Text><Button label="Sign in" onPress={() => router.push('/sign-in')} /></Screen>;
   }
 
   const heading = (t: string) => <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700', marginTop: spacing.md }}>{t}</Text>;

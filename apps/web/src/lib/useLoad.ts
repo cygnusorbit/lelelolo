@@ -2,8 +2,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { friendlyOrderError } from '@lelelolo/types';
 
-/** Runs a query when the page opens and again on demand. Errors are shown in plain words. */
-export const useLoad = <T,>(run: () => PromiseLike<{ data: T | null; error: { message: string } | null }>, enabled = true) => {
+/** Runs a query when the page opens, again on demand, and again whenever refreshKey changes. Errors are shown in plain words. */
+export const useLoad = <T,>(run: () => PromiseLike<{ data: T | null; error: { message: string } | null }>, enabled = true, refreshKey?: unknown) => {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -13,7 +13,7 @@ export const useLoad = <T,>(run: () => PromiseLike<{ data: T | null; error: { me
     setLoading(false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  useEffect(() => { if (enabled) void reload(); }, [enabled, reload]);
+  useEffect(() => { if (enabled) void reload(); }, [enabled, reload, refreshKey]);
   return { data, error, loading, reload };
 };
 

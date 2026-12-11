@@ -31,6 +31,9 @@ export const toRequestView = (r: z.infer<typeof RequestRowSchema>): RequestView 
 });
 /** Open and not yet expired (the database only flips the status when someone chooses or cancels). */
 export const isRequestOpen = (r: Pick<RequestView, 'status' | 'expiresAtMs'>, nowMs: number): boolean => r.status === 'open' && nowMs < r.expiresAtMs;
+/** Short status for a requests list. An open request past its time shows as Expired. */
+export const requestStatusText = (r: Pick<RequestView, 'status' | 'expiresAtMs'>, nowMs: number): string =>
+  r.status === 'matched' ? 'Provider chosen' : r.status === 'cancelled' ? 'Cancelled' : isRequestOpen(r, nowMs) ? 'Looking nearby' : 'Expired';
 
 /** An offer from a provider, as the customer sees it. */
 export const OfferRowSchema = z.object({

@@ -33,7 +33,7 @@ export default function Catalog() {
   };
 
   return (
-    <Screen title="Services and products" scroll>
+    <Screen scroll>
       {state.offers.map((o, i) => (
         <View key={`${o.title}-${i}`} style={{ backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.md, gap: spacing.xs, borderWidth: sizes.borderThin, borderColor: colors.border }}>
           <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700' }}>{o.title}</Text>

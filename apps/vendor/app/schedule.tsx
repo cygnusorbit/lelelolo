@@ -21,7 +21,7 @@ export default function Schedule() {
   };
 
   return (
-    <Screen title="Weekly hours" scroll>
+    <Screen scroll>
       <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>Customers see you as "available now" only when you are online and inside these hours.</Text>
       {WEEKDAYS.map((name, weekday) => {
         const day = slotsForDay(state.schedule, weekday);

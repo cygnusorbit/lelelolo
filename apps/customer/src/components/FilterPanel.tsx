@@ -1,6 +1,6 @@
 import { ScrollView, Text, View } from 'react-native';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
-import { Button, ToggleSwitch } from '@lelelolo/ui';
+import { Button, StepSlider, ToggleSwitch } from '@lelelolo/ui';
 import type { SortKey } from '@lelelolo/discovery';
 import type { CategoryInfo } from '../data/seed';
 import { RADIUS_STEPS_M } from '../state/useLookAround';
@@ -46,11 +46,7 @@ export const FilterPanel = (p: Props) => (
     ))}
 
     <Heading>Radius</Heading>
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-      {RADIUS_STEPS_M.map((m) => (
-        <Button key={m} label={`${m / 1000} km`} variant={m === p.radiusM ? 'primary' : 'secondary'} onPress={() => p.onRadius(m)} />
-      ))}
-    </View>
+    <StepSlider label="Search radius" steps={RADIUS_STEPS_M} value={p.radiusM} onValueChange={p.onRadius} formatValue={(m) => `${m / 1000} km`} />
 
     <Heading>Show</Heading>
     <ToggleSwitch label="Available now" value={p.availableNow} onValueChange={p.onAvailableNow} />

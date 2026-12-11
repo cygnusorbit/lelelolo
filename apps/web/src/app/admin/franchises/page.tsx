@@ -12,7 +12,7 @@ const ROLES = [{ value: 'franchise', label: 'Franchise staff' }, { value: 'affil
 
 export default function Franchises() {
   const client = getClient();
-  const { data, error, reload } = useLoad<Franchise[]>(async () => (client ? client.from('franchises').select('id, name, plan, is_master').order('name') : { data: null, error: { message: 'not connected' } }));
+  const { data, error, loading, reload } = useLoad<Franchise[]>(async () => (client ? client.from('franchises').select('id, name, plan, is_master').order('name') : { data: null, error: { message: 'not connected' } }));
   const [name, setName] = useState('');
   const [plan, setPlan] = useState('standard');
   const create = useAction();
@@ -40,7 +40,7 @@ export default function Franchises() {
       <Card>
         <H2>Franchises</H2>
         {error ? <Notice kind="error">{error}</Notice> : null}
-        <Table head={['Name', 'Plan']} empty="No franchises yet." rows={real.map((f) => [f.name, f.plan === 'white_label' ? 'White-label' : 'Standard'])} />
+        <Table head={['Name', 'Plan']} empty="No franchises yet." loading={loading} rows={real.map((f) => [f.name, f.plan === 'white_label' ? 'White-label' : 'Standard'])} />
         <Row>
           <Field label="New franchise name" value={name} onChange={setName} maxLength={80} />
           <Select label="Plan" value={plan} onChange={setPlan} options={PLANS} />

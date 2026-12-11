@@ -51,6 +51,18 @@ describe('requests api', () => {
     const { client } = fake({ data: [] });
     expect(await createRequestsApi(client).offersFor(ID)).toEqual({ ok: true, data: [] });
   });
+  it('lists only my requests, newest first, and turns rows into views', async () => {
+    const row = { id: ID, category_id: ID, note: 'Leaking tap', budget_minor: 50000, payment_method: 'cash', status: 'open', order_id: null, created_at: '2026-12-11T01:00:00Z', expires_at: '2026-12-11T01:10:00Z' };
+    const { client, spy } = fake({ data: [row] });
+    const r = await createRequestsApi(client).listMyRequests(ID);
+    expect(r.ok && r.data[0]).toMatchObject({ id: ID, note: 'Leaking tap', budgetMinor: 50000, status: 'open' });
+    expect(spy).toHaveBeenCalledWith('eq', 'customer_id', ID);
+    expect(spy).toHaveBeenCalledWith('order', 'created_at', { ascending: false });
+  });
+  it('treats an unexpected requests payload as an error, not as an empty list', async () => {
+    const { client } = fake({ data: [{ nonsense: true }] });
+    expect((await createRequestsApi(client).listMyRequests(ID)).ok).toBe(false);
+  });
 });
 
 describe('photos api', () => {

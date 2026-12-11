@@ -22,7 +22,7 @@ export default function NewRequest() {
   const [error, setError] = useState<string | null>(null);
 
   if (status !== 'signed_in') {
-    return <Screen title="Request now"><Text style={{ color: colors.text, fontSize: fontSizes.body }}>Sign in to send a request.</Text><Button label="Sign in" onPress={() => router.replace('/sign-in')} /></Screen>;
+    return <Screen><Text style={{ color: colors.text, fontSize: fontSizes.body }}>Sign in to send a request.</Text><Button label="Sign in" onPress={() => router.replace('/sign-in')} /></Screen>;
   }
 
   const submit = async () => {
@@ -41,7 +41,7 @@ export default function NewRequest() {
   };
 
   return (
-    <Screen title="Request now" scroll>
+    <Screen scroll>
       <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>
         Nearby providers can answer for {REQUEST_EXPIRY_MINUTES} minutes. They only see the area you are in, not your exact spot, until you choose one.
       </Text>

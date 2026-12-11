@@ -72,7 +72,7 @@ export default function Requests() {
   }, []);
 
   return (
-    <Screen title="Requests" scroll>
+    <Screen scroll>
       {!canAnswer ? (
         <View style={{ gap: spacing.sm }}>
           <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>Go online with an approved shop to see requests near you.</Text>

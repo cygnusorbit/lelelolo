@@ -25,6 +25,14 @@ export const createRequestsApi = (client: SupabaseClient) => ({
     return row.success ? ok(toRequestView(row.data)) : unexpected();
   },
 
+  /** The signed-in customer's own requests, newest first. */
+  async listMyRequests(customerId: string): Promise<ApiResult<RequestView[]>> {
+    const { data, error } = await client.from('service_requests').select('id, category_id, note, budget_minor, payment_method, status, order_id, created_at, expires_at').eq('customer_id', customerId).order('created_at', { ascending: false }).limit(50);
+    if (error) return failed(error);
+    const rows = z.array(RequestRowSchema).safeParse(data);
+    return rows.success ? ok(rows.data.map(toRequestView)) : unexpected();
+  },
+
   async offersFor(requestId: string): Promise<ApiResult<RequestOfferView[]>> {
     const { data, error } = await client.rpc('request_offers_for', { p_request: requestId });
     if (error) return failed(error);

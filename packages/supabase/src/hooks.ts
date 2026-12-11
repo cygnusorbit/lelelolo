@@ -139,6 +139,21 @@ export const createDataHooks = (getClient: () => SupabaseClient | null, getUserI
     return { request, offers, error, reload, apis };
   };
 
+  /** The signed-in customer's own requests. Refresh with reload. */
+  const useMyRequests = () => {
+    const apis = useApis();
+    const userId = getUserId();
+    const [requests, setRequests] = useState<RequestView[] | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const reload = useCallback(async () => {
+      if (!apis || !userId) return;
+      const r = await apis.requests.listMyRequests(userId);
+      if (r.ok) { setRequests(r.data); setError(null); } else setError(r.message);
+    }, [apis, userId]);
+    useEffect(() => { void reload(); }, [reload]);
+    return { requests, error, reload, configured: apis !== null };
+  };
+
   /** For providers: requests near them that they can answer, refreshed by polling. */
   const useOpenRequests = (enabled: boolean) => {
     const apis = useApis();
@@ -188,5 +203,5 @@ export const createDataHooks = (getClient: () => SupabaseClient | null, getUserI
     return { photos, reload, apis };
   };
 
-  return { useApis, useOrders, useOrderDetail, useChat, useCategories, useRequest, useOpenRequests, useVendorLocation, useOrderPhotos };
+  return { useApis, useOrders, useOrderDetail, useChat, useCategories, useRequest, useMyRequests, useOpenRequests, useVendorLocation, useOrderPhotos };
 };

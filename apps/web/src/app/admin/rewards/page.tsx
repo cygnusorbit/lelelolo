@@ -54,6 +54,7 @@ export default function Rewards() {
         <Table
           head={['When', 'Who', 'Coins', 'Max per day', 'Once only', 'Active', '']}
           empty="No rules yet."
+          loading={rules.loading}
           rows={(rules.data ?? []).map((r) => [
             actionLabel(r.action), r.audience === 'vendor' ? 'Provider' : r.audience === 'customer' ? 'Customer' : r.audience, String(r.coins), r.daily_cap === null ? 'No limit' : String(r.daily_cap),
             <Switch key={`o${r.id}`} label={r.once_per_user ? 'Yes' : 'No'} value={r.once_per_user} disabled={busy} onChange={(v) => { void patchRule(r.id, { once_per_user: v }); }} />,

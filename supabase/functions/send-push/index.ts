@@ -1,27 +1,31 @@
 // Sends Expo push notifications to one person. Not called by the apps: a database webhook on push_outbox (insert) calls it
 // with the header x-push-secret. It also accepts the plain body below, for tests. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase to the function runtime
-// (never put in the apps); PUSH_SEND_SECRET is set with `supabase secrets set`.
+// (never put in the apps). The shared secret lives in Vault (see supabase/setup/push_webhook.sql) and is read with get_push_secret(); no env secret is needed.
+// A sent row is deleted from push_outbox, so the queue cleans itself.
 // Body: { "user_id": "<uuid>", "title": "...", "body": "...", "data": { "orderId": "..." } }
 // or the database webhook shape: { "type": "INSERT", "table": "push_outbox", "record": { "user_id": ..., "title": ..., ... } }
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const EXPO_URL = 'https://exp.host/--/api/v2/push/send';
-type Body = { user_id?: string; title?: string; body?: string; data?: Record<string, unknown> };
+type Body = { id?: string; user_id?: string; title?: string; body?: string; data?: Record<string, unknown> };
 const json = (status: number, payload: unknown) => new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json' } });
 
+// Removes a queued notification once it has been handed to the push service.
+const dropQueued = async (db: ReturnType<typeof createClient>, id?: string) => { if (id) await db.from('push_outbox').delete().eq('id', id); };
+
 Deno.serve(async (req) => {
-  const secret = Deno.env.get('PUSH_SEND_SECRET');
+  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  const { data: secret } = await db.rpc('get_push_secret');
   if (!secret || req.headers.get('x-push-secret') !== secret) return json(401, { error: 'not allowed' });
   if (req.method !== 'POST') return json(405, { error: 'POST only' });
   const raw = (await req.json().catch(() => ({}))) as Body & { record?: Body };
   const input: Body = raw.record ?? raw;
   if (!input.user_id || !input.title) return json(400, { error: 'user_id and title are required' });
 
-  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const { data: rows, error } = await db.from('device_push_tokens').select('token').eq('user_id', input.user_id);
   if (error) return json(500, { error: 'could not read tokens' });
   const tokens = (rows ?? []).map((r: { token: string }) => r.token);
-  if (tokens.length === 0) return json(200, { sent: 0 });
+  if (tokens.length === 0) { await dropQueued(db, input.id); return json(200, { sent: 0 }); }
 
   const res = await fetch(EXPO_URL, {
     method: 'POST',
@@ -31,6 +35,7 @@ Deno.serve(async (req) => {
   if (!res.ok) return json(502, { error: 'push service refused the request' });
   const { data: tickets } = (await res.json()) as { data?: { status: string; details?: { error?: string } }[] };
   // Phones that uninstalled the app: remove their tokens so we stop sending to them.
+  await dropQueued(db, input.id);
   const dead = tokens.filter((_t: string, i: number) => tickets?.[i]?.details?.error === 'DeviceNotRegistered');
   if (dead.length > 0) await db.from('device_push_tokens').delete().in('token', dead);
   return json(200, { sent: tokens.length - dead.length, removed: dead.length });

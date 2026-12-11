@@ -22,7 +22,7 @@ export default function OrderDetail() {
   // Location is shared only between "On my way" and "Arrived".
   const share = useLiveShare(id, detail?.order.status === 'on_the_way');
 
-  if (!detail) return <Screen title="Order"><Text style={{ color: error ? colors.danger : colors.textMuted, fontSize: fontSizes.body }}>{error ?? 'Loading…'}</Text></Screen>;
+  if (!detail) return <Screen><Text style={{ color: error ? colors.danger : colors.textMuted, fontSize: fontSizes.body }}>{error ?? 'Loading…'}</Text></Screen>;
   const { order } = detail;
 
   const run = async (to: OrderAction['to']) => {
@@ -65,7 +65,7 @@ export default function OrderDetail() {
   const canAddPhotos = order.status === 'arrived' || order.status === 'started';
   const actions = vendorActions(order.status, order.proofPhotoCount);
   return (
-    <Screen title="Order" scroll>
+    <Screen scroll>
       <OrderDetailView order={order} items={detail.items} extras={detail.extras} />
       {actions.length > 0 ? (
         <Card>
