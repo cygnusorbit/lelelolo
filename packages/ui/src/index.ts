@@ -15,5 +15,6 @@ export * from './ReviewViews';
 export * from './PlatformViews';
 export * from './TrustViews';
 export * from './RewardViews';
+export * from './AffiliateViews';
 export * from './TrackingViews';
 export * from './confirm';

@@ -111,3 +111,13 @@ Apply migration 0019 to TEST first. Customer: `bash scripts/dev-customer.sh`; pr
 4. [ ] Add a badge (code regular, English Regular, Thai ขาประจำ, icon star) and a rule "An order is done → Customer, 0 coins, badge Regular". Finish an order: the badge shows on the customer's Rewards screen, in Thai when the app is in Thai.
 5. [ ] Rule conditions: a rule with "Minimum order ฿500" gives nothing for a ฿300 order; a rule for one area wins over "Every area"; "Max per week 2" stops the third reward; "Total coin budget" stops when spent; "From/Until" dates are respected.
 6. [ ] Review reward with "4 stars or more": a 3-star review gives nothing, a 5-star review gives the coins.
+
+## Phase 16 affiliate program (to run by hand; not run yet)
+1. [ ] Customer app, Account -> Affiliate program: Apply; the code shows "Waiting for approval".
+2. [ ] Website as Master, Affiliates: approve the affiliate with an own rate; set Settings (refund window 0 for testing, tax 3%, website address https://...); add a fee plan and a commission rate for it.
+3. [ ] Customer app again: the code, link and Share appear; earnings show 0. Website /affiliate (sign in as that customer): link, Copy link, QR code, Download QR code.
+4. [ ] Provider app with a new provider whose shop is not approved: home shows "Have an affiliate code?"; enter the code; it then shows "You signed up with code ...". Entering again is refused.
+5. [ ] Master: Record a payment for that provider with the fee plan; it shows "Waiting until ..." (or approved at once with a 0-day window). Make payouts for this month: one payout with 3% tax; Download CSV (opens in Excel or Sheets with Thai names readable); Mark paid with a reference.
+6. [ ] Affiliate app: earnings move to Paid and the payout shows. Add PromptPay details; the Master sees them on the Affiliates page; the app only says "saved".
+7. [ ] Master: link a franchise to the code under "A new franchisee came through an affiliate", record a franchise payment, check the commission.
+8. [ ] Open /a/CODE in a private window: Thai and English text with the code; /a/WRONG says the code is not valid.

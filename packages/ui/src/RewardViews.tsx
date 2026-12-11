@@ -124,7 +124,8 @@ export const RewardPopupHost = ({ actions }: { actions: RewardsActions | null })
   );
 };
 
-const shareText = async (message: string): Promise<void> => { try { await Share.share({ message }); } catch { /* sharing is not available here; the code stays on screen */ } };
+/** Opens the phone's share sheet; when sharing is not available the text simply stays on screen. */
+export const shareText = async (message: string): Promise<void> => { try { await Share.share({ message }); } catch { /* sharing is not available here; the code stays on screen */ } };
 
 /** Provider: your invite code, to share; and a box to enter a code you were given. */
 export const VendorInviteCard = ({ loadCode, redeem }: { loadCode: () => Promise<Outcome<string>>; redeem: (code: string) => Promise<Outcome<{ kind: 'vendor' | 'handyman'; draft: { name: string; service: string } | null }>> }) => {

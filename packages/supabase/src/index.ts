@@ -12,6 +12,7 @@ export * from './photos';
 export * from './tracking';
 export * from './reviews';
 export * from './appearance';
+export * from './affiliate';
 export * from './platform';
 export * from './trust';
 export * from './shopfront';

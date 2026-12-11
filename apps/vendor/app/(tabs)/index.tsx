@@ -55,6 +55,7 @@ export default function VendorHome() {
             </MenuGroup>
           </View>
         ) : null}
+        {state.approval !== 'approved' && status === 'signed_in' ? <MenuGroup><MenuRow icon="pricetag-outline" label={t('aff.code.title')} onPress={() => router.push('/affiliate')} /></MenuGroup> : null}
         {canSubmit ? <Button label={busy ? t('common.sending') : t('vh.sendApproval')} disabled={busy} onPress={() => { setProblem(null); setBusy(true); void sync.submit().then((m) => { setProblem(m); setBusy(false); }); }} /> : null}
         {widgets.map((w) => <VendorWidgetView key={w} kind={w} online={state.online} />)}
         <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{t('vh.beta')}</Text>

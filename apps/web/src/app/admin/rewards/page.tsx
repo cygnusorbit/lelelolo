@@ -1,5 +1,6 @@
 'use client';
 import { useMemo, useState } from 'react';
+import { bahtToMinor } from '@lelelolo/types';
 import { Shell } from '../../../components/Shell';
 import { Button, Card, Field, H2, Muted, Notice, Row, Select, Switch, Table } from '../../../components/ui';
 import { getClient } from '../../../lib/supabase';
@@ -26,8 +27,6 @@ const actionLabel = (a: string) => ACTIONS.find((x) => x.value === a)?.label ?? 
 const baht = (minor: number) => `฿${(minor / 100).toLocaleString('en-US', { minimumFractionDigits: minor % 100 === 0 ? 0 : 2, maximumFractionDigits: 2 })}`;
 const whole = (s: string, min: number, max: number) => s.trim() === '' || (Number.isInteger(Number(s)) && Number(s) >= min && Number(s) <= max);
 const optInt = (s: string): number | null => (s.trim() === '' ? null : Number(s));
-/** Baht typed as "12" or "12.50" to satang; null when it is not a valid amount. */
-const toSatang = (s: string): number | null => (/^\d{1,9}(\.\d{1,2})?$/.test(s.trim()) ? Math.round(Number(s.trim()) * 100) : null);
 const day = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString() : '');
 
 export default function Rewards() {
@@ -51,7 +50,7 @@ export default function Rewards() {
   const [rateCoins, setRateCoins] = useState('100');
   const [rateBaht, setRateBaht] = useState('1');
   const [rateFrom, setRateFrom] = useState('');
-  const rateSatang = toSatang(rateBaht);
+  const rateSatang = bahtToMinor(rateBaht);
   const rateValid = whole(rateCoins, 1, 1000000) && rateCoins.trim() !== '' && rateSatang !== null;
   const saveRate = () => run(async () => (client && rateSatang !== null ? client.rpc('set_coin_rate', { p_tokens: Number(rateCoins), p_fiat_minor: rateSatang, p_starts_at: rateFrom ? new Date(rateFrom).toISOString() : null }) : none), 'Coin value saved', rates.reload);
   const cancelRate = (id: string) => run(async () => (client ? client.rpc('cancel_coin_rate', { p_rate: id }) : none), 'Planned value removed', rates.reload);
@@ -85,7 +84,7 @@ export default function Rewards() {
   const [minRating, setMinRating] = useState('');
   const [budget, setBudget] = useState('');
   const [badge, setBadge] = useState('');
-  const minOrderSatang = minOrder.trim() === '' ? null : toSatang(minOrder);
+  const minOrderSatang = minOrder.trim() === '' ? null : bahtToMinor(minOrder);
   const datesValid = !from || !until || new Date(until) > new Date(from);
   const ruleValid = whole(coins, 0, 100000) && whole(cap, 1, 1000) && whole(weekCap, 1, 1000) && whole(xp, 0, 100000) && whole(hold, 0, 60) && whole(budget, 1, 100000000)
     && (minOrder.trim() === '' || minOrderSatang !== null) && datesValid && ((optInt(coins) ?? 0) > 0 || (optInt(xp) ?? 0) > 0 || badge !== '');

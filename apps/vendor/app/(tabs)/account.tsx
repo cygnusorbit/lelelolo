@@ -28,6 +28,7 @@ export default function Account() {
       <MenuGroup>
         <MenuRow icon="gift-outline" label={t('rewards.title')} onPress={() => router.push('/rewards')} />
         <MenuRow icon="notifications-outline" label={t('plat.notifications')} badge={signedIn ? unread : 0} onPress={() => router.push('/notifications')} />
+        <MenuRow icon="people-outline" label={t('aff.title')} onPress={() => router.push('/affiliate')} />
         <MenuRow icon="settings-outline" label={t('plat.settings')} detail={t('account.settingsDetail')} onPress={() => router.push('/settings')} />
       </MenuGroup>
       <LanguageToggle />

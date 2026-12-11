@@ -1,14 +1,14 @@
 # lelelolo — live status
 
-Last updated: 2026-12-11
+Last updated: 2026-12-12
 Current version: 0.0.9
 
 Read together with docs/MASTER_PLAN.md (the full design). Update this file at the end of every
 phase or work session. Build phases below (0-6) are build steps, not the marketing "Releases" in the plan.
 
 ## Current position
-- Latest (2026-12-11, night): Phase 15, coin value, reward rule conditions and badges (migration 0020, on TEST). Unreleased, together with Phase 14.
-- Gaps: see "Release 1 gaps" below (audit 2026-12-11). Next build order: affiliate program in the apps (Phase 16), Grab-style Account/Settings and Home (Phase 15), Request now ringing push, franchise brand and territory, vendor invite campaigns.
+- Latest (2026-12-12): Phase 16, the affiliate program (migration 0021, on TEST). Before it: Phase 15 (coin value, rule conditions, badges, 0020) and Phase 14 (Grab-style design, 0019). All three unreleased.
+- Gaps: see "Release 1 gaps" below (audit 2026-12-11). Next build order (after Phases 15 and 16): Grab-style Account/Settings and Home (Phase 15), Request now ringing push, franchise brand and territory, vendor invite campaigns.
 - Latest (2026-12-11, evening): Phase 14, Grab-style design with admin colours and home widgets (migration 0019, see its section). Unreleased; apply 0019 on TEST before trying the new apps.
 - Build phases 0-6 are built (see table), plus 3b. Version 0.0.2 is released; everything since (Phases 3b, 5, 6) is unreleased and goes out as **0.0.3** on the next major push.
 - Next: connect a real Supabase TEST project and run the whole flow on real phones (nothing has run outside the in-process test database), then payments and reviews.
@@ -72,7 +72,7 @@ Not built or only partly built. Keep this list current: tick an item off here wh
 **Build order agreed so far (recommended):** 1 coin value, 2 affiliate program in the apps, 3 Grab-style Account/Settings and Home (Phase 15), 4 Request now ringing push, 5 franchise brand and territory, 6 vendor invite campaigns.
 
 - **Coins and tokens:** DONE in Phase 15 (2026-12-11): coin value (`token_rates`, Master sets it, recorded on every reward), reward rule conditions (area, dates, minimum order, minimum rating, weekly cap, budget), badges. Left for Release 1.5 as the plan says: more token types (scope, expiry, caps), vouchers and free Pro days as rewards.
-- **Affiliate program (Release 1.1):** database and Master Affiliates page exist (`affiliates`, `referrals`, `affiliate_commissions`, `apply_affiliate`, `use_referral_code`). Missing: "Become an affiliate" and "Enter a referral code" screens (no app calls either function); affiliate dashboard (referrals, earnings); link and QR for the code; per-plan rates and commission months (one rate per affiliate today); refund window before approval; monthly payout batches and report; tax withholding. Note: the invite cards on the Rewards screens are the coin-based vendor invitations (Phase 12), not the affiliate program.
+- **Affiliate program (Release 1.1):** DONE in Phase 16 (2026-12-12): apply and code screens in both apps, the affiliate's own web page with link and QR, commission per fee plan with months, refund window, monthly payouts with tax withheld and CSV, payout details, franchisee referrals, flags. Left for later: automatic payouts and the payment webhook that records commissions (with Stripe Billing, Release 1.1).
 - **Franchise:** no territory polygon (no map routing of customers and providers); no brand fields (display name, logo, subdomain, LINE Official Account, message templates; only colours exist since Phase 14); no franchise earnings.
 - **Vendor invitations:** no campaigns (CSV upload, SMS/LINE/email, schedule), no automatic follow-ups, no funnel tracking, no printable QR posters, no deep links.
 - **Categories:** no required verification documents, disclaimer text or privacy level per category.
@@ -88,6 +88,16 @@ Not built or only partly built. Keep this list current: tick an item off here wh
 - **Release 1.1 (expected later):** Stripe Billing not started.
 
 **Built and working (for comparison):** Look Around (map, grid, filters, live counts), shop front with sections, cart, coupons, favourites and public web page; ordering and time-slot booking with price lock; Request now with offers and widening radius; tracking; proof photos with GPS; completion code; reviews and ratings; reschedule, no-show strikes, disputes; rewards with XP, levels and holds; provider and handyman invites; most wanted; moderation; account deletion and data export; Thai and English; push; admin colours and home widgets.
+
+## Phase 16 (2026-12-12): the affiliate program
+- Built: migration 0021 (`affiliate_settings`, `affiliate_plan_rates`, `affiliate_payouts`, `affiliate_payout_details`, `affiliate_flags`; referrals can name a franchise; commissions record plan, rate, approval time and payout; functions `set_affiliate_settings`, `set_my_payout_details`, `link_franchise_referral`, `record_commission` (now with an optional fee plan), `record_franchise_commission`, `create_affiliate_payouts`, `mark_affiliate_payout_paid`, `resolve_affiliate_flag`, `my_affiliate`, `my_referral_code`, `affiliate_code_ok`; `use_referral_code` raises a flag after too many sign-ups in a day).
+- Apps: Account -> Affiliate program in both apps (apply, code, share, sign-ups, earnings with the refund window, monthly payouts, PromptPay or bank details with optional tax ID). A provider whose shop is not approved can enter the code they were given; the provider home links to it while setting up.
+- Website: `/a/CODE` (public, Thai and English, says whether the code works), `/affiliate` (the affiliate's own page: link, copy, QR code to download, earnings, payouts), Master Affiliates page rebuilt (settings, commission per fee plan, approvals, franchise referrals, record payments by plan, monthly payouts with tax withheld and a CSV for the accountant, flags). Signed-in affiliates who are not staff land on `/affiliate`.
+- Decisions: every number the plan leaves to the Master is a setting (refund window, tax %, minimum payout, website address, sign-ups per day before a flag; rate and months per fee plan); defaults are 14 days, 0% tax, no minimum, 10 sign-ups, no address (so no link or QR until it is set). A plan rate wins over the affiliate's own rate; its months count from the sign-up. Commission is approved automatically once the refund window has passed (when the Master or the affiliate looks, or when payouts are made); the Master can still approve early. The old "mark all approved as paid" button is gone: payouts go through monthly batches so tax withheld is recorded. Franchisees are linked to a code by the Master (franchises are created by the Master). Payout details are entered in the app only and never shown back to the affiliate.
+- Tests: 8 new database tests (all 234 pass) including the updated 0007 commission test, 3 type tests, 3 API tests; typecheck, website build and both app bundles pass in a scratch copy.
+- Done on TEST: migration 0021 applied (settings row seeded, guests can only check a code, the old function is gone, every function pins its search_path).
+- YOU: `npm install` (the website now uses the qrcode package). Then set the website address on the Affiliates page when the site exists, and the tax withholding % your accountant gives you.
+- Not verified: nothing clicked through in the Simulator or a browser; QR code scanning not tried on a phone; CSV not opened in Excel or Google Sheets (it is UTF-8 with a BOM so Thai names should show).
 
 ## Phase 15 (2026-12-11): coin value, reward rule conditions, badges
 - Built: migration 0020 (`token_rates`, `badges`, `user_badges`; `set_coin_rate`, `cancel_coin_rate`; new reward rule columns `franchise_id`, `starts_at`, `ends_at`, `min_order_minor`, `min_rating`, `weekly_cap`, `budget_coins`, `badge_code`; `token_ledger.rule_id`; trigger `token_ledger_fiat_value`; `app.award`, `submit_review` and `my_progress` replaced).

@@ -8,6 +8,7 @@ export * from './availability';
 export * from './rewards';
 export * from './seed';
 export * from './appearance';
+export * from './affiliate';
 export * from './tracking';
 export * from './request';
 export * from './money';

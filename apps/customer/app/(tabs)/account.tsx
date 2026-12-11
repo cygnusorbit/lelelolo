@@ -21,6 +21,7 @@ export default function Account() {
         <MenuGroup>
           <MenuRow icon="flash-outline" label={t('orders.myRequests')} onPress={() => router.push('/requests')} />
           <MenuRow icon="notifications-outline" label={t('plat.notifications')} badge={unread} onPress={() => router.push('/notifications')} />
+          <MenuRow icon="people-outline" label={t('aff.title')} onPress={() => router.push('/affiliate')} />
           <MenuRow icon="settings-outline" label={t('plat.settings')} detail={t('account.settingsDetail')} onPress={() => router.push('/settings')} />
         </MenuGroup>
       ) : null}

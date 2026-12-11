@@ -37,6 +37,7 @@ const Screens = () => {
           <Stack.Screen name="settings" options={{ title: t('plat.settings') }} />
           <Stack.Screen name="shopfront" options={{ title: t('shop.front.title') }} />
           <Stack.Screen name="notifications" options={{ title: t('plat.notifications') }} />
+          <Stack.Screen name="affiliate" options={{ title: t('aff.title') }} />
           <Stack.Screen name="rewards" options={{ title: t('rewards.title') }} />
         </Stack>
   );

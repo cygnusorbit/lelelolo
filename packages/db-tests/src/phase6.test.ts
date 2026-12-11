@@ -134,11 +134,14 @@ describe('affiliates, referrals and commissions', () => {
     expect(await as(db, ID.staffA, 'select 1 from affiliate_commissions')).toHaveLength(1);
     expect(await as(db, ID.custB, 'select 1 from affiliate_commissions')).toHaveLength(0);
     expect(await errorOf(db, ID.custA, 'update affiliate_commissions set amount_minor = 99999')).not.toBeNull();
-    expect(await as(db, ID.master, `select public.mark_commissions_paid('${ID.custA}') as p`)).toEqual([{ p: 0 }]); // pending cannot be paid
+    // Paying goes through a monthly payout batch (0021): a pending commission is not in a payout yet.
+    expect(await as(db, ID.master, `select public.create_affiliate_payouts('2026-12') as n`)).toEqual([{ n: 0 }]);
     expect(await errorOf(db, ID.custA, `select public.approve_commissions('${ID.custA}')`)).toContain('only the master');
     expect(await as(db, ID.master, `select public.approve_commissions('${ID.custA}') as p`)).toEqual([{ p: 2990 }]);
-    expect(await as(db, ID.master, `select public.mark_commissions_paid('${ID.custA}') as p`)).toEqual([{ p: 2990 }]);
-    expect(await as(db, ID.master, `select public.mark_commissions_paid('${ID.custA}') as p`)).toEqual([{ p: 0 }]);
+    expect(await as(db, ID.master, `select public.create_affiliate_payouts('2026-12') as n`)).toEqual([{ n: 1 }]);
+    const [{ id: payout } = { id: '' }] = await as<{ id: string }>(db, ID.master, 'select id from affiliate_payouts');
+    await as(db, ID.master, `select public.mark_affiliate_payout_paid('${payout}', 'transfer-1')`);
+    expect(await as(db, ID.master, 'select status from affiliate_commissions')).toEqual([{ status: 'paid' }]);
     const [{ id } = { id: '' }] = await as<{ id: string }>(db, ID.master, 'select id from affiliate_commissions');
     expect(await errorOf(db, ID.master, `select public.void_commission('${id}')`)).toContain('already paid');
   });
