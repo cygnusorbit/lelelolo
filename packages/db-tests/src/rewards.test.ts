@@ -6,7 +6,7 @@ let db: PGlite;
 const su = async (sql: string) => { await db.exec(`select set_config('request.jwt.claim.sub', '', false)`); await db.exec(sql); };
 const one = async <T,>(sql: string): Promise<T> => (await db.query<T>(sql)).rows[0] as T;
 const rule = (action: string, audience: string, coins: number, extra = '') => su(`insert into reward_rules (action, audience, coins, xp, hold_days, once_per_user, daily_cap) values ('${action}', '${audience}', ${coins}, ${extra || '0, 0, false, null'})`);
-const finish = async (order = ID.orderA) => {
+const finish = async (order: string = ID.orderA) => {
   await su(`update orders set status = 'accepted' where id = '${order}'`);
   await su(`update orders set status = 'started' where id = '${order}'`);
   await su(`update orders set proof_photo_count = 1 where id = '${order}'`);

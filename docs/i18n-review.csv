@@ -688,3 +688,5 @@
 "trust.dispute.reason","What went wrong?","เกิดอะไรขึ้น","yes",""
 "trust.dispute.send","Send report","ส่งรายงาน","yes",""
 "trust.dispute.sent","Thank you. We will look into it.","ขอบคุณ เราจะตรวจสอบ","yes",""
+"trust.done.confirmTitle","Confirm the job is done","ยืนยันว่างานเสร็จแล้ว","yes",""
+"plat.notif.emptyHelp","Updates about your orders and messages will show up here.","ข้อมูลอัปเดตเกี่ยวกับออเดอร์และข้อความของคุณจะแสดงที่นี่","yes",""

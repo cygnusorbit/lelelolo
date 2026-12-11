@@ -15,6 +15,7 @@ export const createTranslator = (locale: Locale): Translate => {
   void instance.init({
     lng: locale,
     fallbackLng: 'en',
+    compatibilityJSON: 'v3',
     resources,
     keySeparator: false,
     nsSeparator: false,

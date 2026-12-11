@@ -693,6 +693,8 @@ export const en = {
   'trust.dispute.reason': 'What went wrong?',
   'trust.dispute.send': 'Send report',
   'trust.dispute.sent': 'Thank you. We will look into it.',
+  'trust.done.confirmTitle': 'Confirm the job is done',
+  'plat.notif.emptyHelp': 'Updates about your orders and messages will show up here.',
 } as const;
 
 export type TranslationKey = keyof typeof en;

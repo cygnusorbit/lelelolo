@@ -691,4 +691,6 @@ export const th: Record<TranslationKey, string> = {
   'trust.dispute.reason': 'เกิดอะไรขึ้น',
   'trust.dispute.send': 'ส่งรายงาน',
   'trust.dispute.sent': 'ขอบคุณ เราจะตรวจสอบ',
+  'trust.done.confirmTitle': 'ยืนยันว่างานเสร็จแล้ว',
+  'plat.notif.emptyHelp': 'ข้อมูลอัปเดตเกี่ยวกับออเดอร์และข้อความของคุณจะแสดงที่นี่',
 };

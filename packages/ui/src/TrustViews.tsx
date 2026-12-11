@@ -41,9 +41,11 @@ export const CompletionCard = ({ role, order, code, onConfirm }: { role: 'custom
   const { run, busy, error } = useRun();
   const [typed, setTyped] = useState('');
   if (!jobStarted(order) || order.status === 'cancelled') return null;
+  // A finished order that was never confirmed has nothing left to confirm.
+  if (order.status === 'done' && !order.completionConfirmed) return null;
   return (
     <Card>
-      <Text accessibilityRole="header" style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '600' }}>{t('trust.done.confirmed')}</Text>
+      <Text accessibilityRole="header" style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '600' }}>{order.completionConfirmed ? t('trust.done.confirmed') : t('trust.done.confirmTitle')}</Text>
       {order.completionConfirmed ? (
         <Note text={order.completionMethod === 'code' ? t('trust.done.byCode') : t('trust.done.byCustomer')} />
       ) : role === 'customer' ? (

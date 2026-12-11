@@ -14,7 +14,7 @@ const advance = async (...to: string[]) => { for (const st of to) await su(`upda
 const su = async (sql: string) => { await db.exec(`select set_config('request.jwt.claim.sub', '', false)`); await db.exec(sql); };
 
 // Seeded provider A is online at 13.75, 100.5 in category Plumbing.
-const request = (who = ID.custA, cat = CAT_PLUMB, lat = 13.7563, lng = 100.5018) =>
+const request = (who: string = ID.custA, cat: string = CAT_PLUMB, lat = 13.7563, lng = 100.5018) =>
   as<{ id: string }>(db, who, `select public.create_request('${cat}', 'Leaking tap', 50000, 'cash', ${lat}, ${lng}) as id`).then((r) => r[0]?.id ?? '');
 const open = async (who: string) => as<{ id: string; distance_m: number; rounded_lat: number; rounded_lng: number }>(db, who, 'select * from public.open_requests_for_vendor()');
 

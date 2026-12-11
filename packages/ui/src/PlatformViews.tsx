@@ -21,7 +21,7 @@ const Note = ({ text, danger = false }: { text: string; danger?: boolean }) => (
 export const NotificationList = ({ items, onOpen, onMarkAll }: { items: readonly NotificationView[] | null; onOpen: (n: NotificationView) => void; onMarkAll: () => void }) => {
   const t = useT();
   if (items === null) return <Note text={t('common.loading')} />;
-  if (items.length === 0) return <Note text={t('plat.notif.empty')} />;
+  if (items.length === 0) return <Card><Heading text={t('plat.notif.empty')} /><Note text={t('plat.notif.emptyHelp')} /></Card>;
   return (
     <View style={{ gap: spacing.md }}>
       {items.some((n) => !n.read) ? <Button label={t('plat.notif.markAll')} variant="secondary" onPress={onMarkAll} /> : null}
