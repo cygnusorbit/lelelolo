@@ -7,7 +7,8 @@ Read together with docs/MASTER_PLAN.md (the full design). Update this file at th
 phase or work session. Build phases below (0-6) are build steps, not the marketing "Releases" in the plan.
 
 ## Current position
-- Gaps: see "Release 1 gaps" below (audit 2026-12-11). Next build order: coin value, affiliate program in the apps, Grab-style Account/Settings and Home (Phase 15), Request now ringing push, franchise brand and territory, vendor invite campaigns.
+- Latest (2026-12-11, night): Phase 15, coin value, reward rule conditions and badges (migration 0020, on TEST). Unreleased, together with Phase 14.
+- Gaps: see "Release 1 gaps" below (audit 2026-12-11). Next build order: affiliate program in the apps (Phase 16), Grab-style Account/Settings and Home (Phase 15), Request now ringing push, franchise brand and territory, vendor invite campaigns.
 - Latest (2026-12-11, evening): Phase 14, Grab-style design with admin colours and home widgets (migration 0019, see its section). Unreleased; apply 0019 on TEST before trying the new apps.
 - Build phases 0-6 are built (see table), plus 3b. Version 0.0.2 is released; everything since (Phases 3b, 5, 6) is unreleased and goes out as **0.0.3** on the next major push.
 - Next: connect a real Supabase TEST project and run the whole flow on real phones (nothing has run outside the in-process test database), then payments and reviews.
@@ -33,7 +34,7 @@ phase or work session. Build phases below (0-6) are build steps, not the marketi
 - Location sharing and Request now run only while the app is open (no background tracking, no push "ringing" for new requests: providers see requests by polling every 8 seconds). Background tracking needs expo-task-manager and a development build.
 - ETA is a straight line at 25 km/h, not a route. Customers see distance and a rough time, not a map line.
 - Idle providers are set offline by app.expire_idle_vendors, which is scheduled by pg_cron only if that extension exists in your project; otherwise schedule it (see migration 0006).
-- Coins have no money value yet; order-done coins can be farmed by two accounts trading fake orders (daily caps and once-only rules limit it, no fraud checks yet).
+- Coins have a baht value once the Master sets one (Phase 15); order-done coins can be farmed by two accounts trading fake orders (daily caps and once-only rules limit it, no fraud checks yet).
 - Affiliate commission is recorded by hand from the website (no payment system yet). Commission length in months and per-plan rates from the plan are not built: one rate per affiliate.
 - No affiliate or customer-facing web pages yet; the apps do not yet show an "Enter a code" or "Become an affiliate" screen (the database functions exist: apply_affiliate, use_referral_code).
 - The web admin has no vendor detail view (documents, photos, offers) when approving; it lists shop name, category and status only.
@@ -70,7 +71,7 @@ Not built or only partly built. Keep this list current: tick an item off here wh
 
 **Build order agreed so far (recommended):** 1 coin value, 2 affiliate program in the apps, 3 Grab-style Account/Settings and Home (Phase 15), 4 Request now ringing push, 5 franchise brand and territory, 6 vendor invite campaigns.
 
-- **Coins and tokens:** no `token_rates` (coins have no baht value; rewards write `fiat_value_minor = 0`); token types lack scope, expiry and caps; no badges; reward rules lack conditions (order value, rating), active dates, territory and budget; no Master page for token types and rates.
+- **Coins and tokens:** DONE in Phase 15 (2026-12-11): coin value (`token_rates`, Master sets it, recorded on every reward), reward rule conditions (area, dates, minimum order, minimum rating, weekly cap, budget), badges. Left for Release 1.5 as the plan says: more token types (scope, expiry, caps), vouchers and free Pro days as rewards.
 - **Affiliate program (Release 1.1):** database and Master Affiliates page exist (`affiliates`, `referrals`, `affiliate_commissions`, `apply_affiliate`, `use_referral_code`). Missing: "Become an affiliate" and "Enter a referral code" screens (no app calls either function); affiliate dashboard (referrals, earnings); link and QR for the code; per-plan rates and commission months (one rate per affiliate today); refund window before approval; monthly payout batches and report; tax withholding. Note: the invite cards on the Rewards screens are the coin-based vendor invitations (Phase 12), not the affiliate program.
 - **Franchise:** no territory polygon (no map routing of customers and providers); no brand fields (display name, logo, subdomain, LINE Official Account, message templates; only colours exist since Phase 14); no franchise earnings.
 - **Vendor invitations:** no campaigns (CSV upload, SMS/LINE/email, schedule), no automatic follow-ups, no funnel tracking, no printable QR posters, no deep links.
@@ -87,6 +88,14 @@ Not built or only partly built. Keep this list current: tick an item off here wh
 - **Release 1.1 (expected later):** Stripe Billing not started.
 
 **Built and working (for comparison):** Look Around (map, grid, filters, live counts), shop front with sections, cart, coupons, favourites and public web page; ordering and time-slot booking with price lock; Request now with offers and widening radius; tracking; proof photos with GPS; completion code; reviews and ratings; reschedule, no-show strikes, disputes; rewards with XP, levels and holds; provider and handyman invites; most wanted; moderation; account deletion and data export; Thai and English; push; admin colours and home widgets.
+
+## Phase 15 (2026-12-11): coin value, reward rule conditions, badges
+- Built: migration 0020 (`token_rates`, `badges`, `user_badges`; `set_coin_rate`, `cancel_coin_rate`; new reward rule columns `franchise_id`, `starts_at`, `ends_at`, `min_order_minor`, `min_rating`, `weekly_cap`, `budget_coins`, `badge_code`; `token_ledger.rule_id`; trigger `token_ledger_fiat_value`; `app.award`, `submit_review` and `my_progress` replaced).
+- How it works: the Master sets "N coins = X baht" on the website (Rewards: Coins and their value), now or from a later moment; old values are kept and a value cannot start in the past. Every new reward records its baht value at that moment; rewards from before keep ฿0. The apps show "Worth about ฿..." under the coin balance once a value exists. A rule for one area wins over the rule for every area. Review rewards now name their order (needed for minimum rating; held review rewards now follow the order's disputes too). Badges: set up by the Master (English and Thai name, Ionicons icon), given once per person by a rule, shown on the Rewards screen.
+- Decisions: coins are valued in baht only while Bangkok is the only market; order value for "minimum order" is locked price plus approved extras (what the customer pays); a rule must give coins, XP or a badge; more token types, coin expiry, vouchers and free Pro days as rewards stay in Release 1.5 as the plan says.
+- Tests: 10 new database tests (all 226 pass); API and type tests updated for the new progress fields; whole suite, typecheck, website build and both app bundles pass in a scratch copy.
+- Done on TEST: migration 0020 applied (existing 7 rules kept, value trigger in place, guests cannot set the value, every new function pins its search_path). No coin value set yet: set it on the website when you decide (the plan's example is 100 coins = ฿1).
+- Not verified: the Rewards card with a value and badges was not seen in the Simulator; the Master Rewards page was not opened against TEST.
 
 ## Phase 14 (2026-12-11): Grab-style design, admin colours and home widgets
 - Built: migration 0019 (`app_appearance`, `home_widgets`; functions `get_appearance`, `set_appearance`, `reset_appearance`, `get_home_widgets`, `set_home_widgets`, `reset_home_widgets`, `my_inbox`). Colours: one platform row plus one per white-label franchise; the table itself refuses colours that break the contrast rules (same rules as `CONTRAST_RULES` in packages/tokens, WCAG 2.1 AA).

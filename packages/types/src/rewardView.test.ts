@@ -3,12 +3,14 @@ import { emptyHandymanDraft, handymanProblem, inviteKind, levelFraction, normali
 
 describe('rewards helpers', () => {
   it('shows how far through a level someone is', () => {
-    expect(levelFraction({ coins: 0, pendingCoins: 0, xp: 0, level: 1, xpForNextLevel: 100 })).toBe(0);
-    expect(levelFraction({ coins: 0, pendingCoins: 0, xp: 50, level: 1, xpForNextLevel: 100 })).toBe(0.5);
-    expect(levelFraction({ coins: 0, pendingCoins: 0, xp: 250, level: 2, xpForNextLevel: 400 })).toBe(0.5);
+    expect(levelFraction({ xp: 0, level: 1, xpForNextLevel: 100 })).toBe(0);
+    expect(levelFraction({ xp: 50, level: 1, xpForNextLevel: 100 })).toBe(0.5);
+    expect(levelFraction({ xp: 250, level: 2, xpForNextLevel: 400 })).toBe(0.5);
   });
   it('reads the progress row', () => {
-    expect(toProgress({ coins: 5, pending_coins: 2, xp: 10, level: 1, xp_for_next_level: 100 })).toEqual({ coins: 5, pendingCoins: 2, xp: 10, level: 1, xpForNextLevel: 100 });
+    expect(toProgress({ coins: 5, pending_coins: 2, xp: 10, level: 1, xp_for_next_level: 100 })).toEqual({ coins: 5, pendingCoins: 2, xp: 10, level: 1, xpForNextLevel: 100, coinsValueMinor: null, badges: [] });
+    expect(toProgress({ coins: 250, pending_coins: 0, xp: 0, level: 1, xp_for_next_level: 100, coins_value_minor: 250, currency: 'THB', badges: [{ code: 'regular', name_en: 'Regular', name_th: 'ขาประจำ', icon: 'star', awarded_at: '2026-12-11T00:00:00Z' }] }))
+      .toMatchObject({ coinsValueMinor: 250, badges: [{ code: 'regular', nameTh: 'ขาประจำ', icon: 'star' }] });
   });
   it('names the reason, with a neutral line for the unknown', () => {
     expect(rewardReasonKey('order_done')).toBe('rewards.reason.order_done');

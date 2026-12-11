@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Share, Text, View } from 'react-native';
-import { useT } from '@lelelolo/i18n';
-import { colors, fontSizes, radius, spacing } from '@lelelolo/tokens';
-import { emptyProgress, levelFraction, rewardReasonKey, type HandymanDraft, type HandymanInviteView, type Progress, type RewardView, type RewardsActions } from '@lelelolo/types';
+import { useLocale, useT } from '@lelelolo/i18n';
+import { colors, fontSizes, fontWeights, radius, sizes, spacing } from '@lelelolo/tokens';
+import { badgeName, emptyProgress, formatBaht, levelFraction, rewardReasonKey, type BadgeView, type HandymanDraft, type HandymanInviteView, type Progress, type RewardView, type RewardsActions } from '@lelelolo/types';
+import { AppIcon, isIconName } from './AppIcon';
 import { Button } from './Button';
 import { Card } from './Card';
 import { TextField } from './TextField';
@@ -18,6 +19,7 @@ export const ProgressCard = ({ progress }: { progress: Progress }) => {
   return (
     <Card>
       <Text accessibilityRole="header" style={{ color: colors.text, fontSize: fontSizes.headline, fontWeight: '700' }}>{t('rewards.coins', { n: progress.coins })}</Text>
+      {progress.coinsValueMinor !== null ? <Text style={{ color: colors.text, fontSize: fontSizes.body, fontWeight: fontWeights.semibold }}>{t('rewards.value', { amount: formatBaht(progress.coinsValueMinor) })}</Text> : null}
       {progress.pendingCoins > 0 ? <Note text={t('rewards.pending', { n: progress.pendingCoins })} /> : null}
       <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '600' }}>{t('rewards.level', { n: progress.level })}</Text>
       <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(levelFraction(progress) * 100) }} style={{ height: spacing.sm, borderRadius: radius.md, backgroundColor: colors.border, overflow: 'hidden' }}>
@@ -25,6 +27,21 @@ export const ProgressCard = ({ progress }: { progress: Progress }) => {
       </View>
       <Note text={t('rewards.xp', { xp: progress.xp, next: progress.xpForNextLevel })} />
     </Card>
+  );
+};
+
+/** Badges the person has earned, newest first, as small chips with the badge's icon. */
+export const BadgeList = ({ badges }: { badges: readonly BadgeView[] }) => {
+  const { locale } = useLocale();
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+      {badges.map((b) => (
+        <View key={b.code} accessible accessibilityLabel={badgeName(b, locale)} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, minHeight: sizes.rowIcon, borderRadius: radius.pill, backgroundColor: colors.primarySoft }}>
+          <AppIcon name={isIconName(b.icon) ? b.icon : 'ribbon'} color={colors.primaryInk} />
+          <Text style={{ color: colors.text, fontSize: fontSizes.body, fontWeight: fontWeights.medium }}>{badgeName(b, locale)}</Text>
+        </View>
+      ))}
+    </View>
   );
 };
 
@@ -68,6 +85,8 @@ export const RewardsPanel = ({ actions }: { actions: RewardsActions }) => {
     <>
       {error ? <Note text={error} danger /> : null}
       <ProgressCard progress={progress} />
+      {progress.badges.length > 0 ? <Text accessibilityRole="header" style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: fontWeights.bold }}>{t('rewards.badges')}</Text> : null}
+      {progress.badges.length > 0 ? <BadgeList badges={progress.badges} /> : null}
       <Text accessibilityRole="header" style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700' }}>{t('rewards.history')}</Text>
       <RewardRows rewards={rewards} />
     </>

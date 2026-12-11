@@ -14,7 +14,9 @@ const fake = (data: unknown, error: { message: string } | null = null) => {
 
 describe('rewards api', () => {
   it('reads progress and history', async () => {
-    expect(await createRewardsApi(fake({ coins: 5, pending_coins: 1, xp: 2, level: 1, xp_for_next_level: 100 }).client).progress()).toEqual({ ok: true, data: { coins: 5, pendingCoins: 1, xp: 2, level: 1, xpForNextLevel: 100 } });
+    expect(await createRewardsApi(fake({ coins: 5, pending_coins: 1, xp: 2, level: 1, xp_for_next_level: 100 }).client).progress()).toEqual({ ok: true, data: { coins: 5, pendingCoins: 1, xp: 2, level: 1, xpForNextLevel: 100, coinsValueMinor: null, badges: [] } });
+    const withValue = await createRewardsApi(fake({ coins: 500, pending_coins: 0, xp: 0, level: 1, xp_for_next_level: 100, coins_value_minor: 500, currency: 'THB', badges: [{ code: 'regular', name_en: 'Regular', name_th: 'ขาประจำ', icon: 'star', awarded_at: '2026-12-11T00:00:00Z' }] }).client).progress();
+    expect(withValue.ok && withValue.data).toMatchObject({ coinsValueMinor: 500, badges: [{ code: 'regular', nameEn: 'Regular' }] });
     const h = await createRewardsApi(fake([{ id: ID, amount: 5, xp: 0, reason: 'reward:order_done', status: 'granted', release_at: null, created_at: '2026-12-11T00:00:00Z', seen: false }]).client).history();
     expect(h.ok && h.data[0]).toMatchObject({ action: 'order_done', seen: false });
     expect((await createRewardsApi(fake([{ id: 'bad' }]).client).history()).ok).toBe(false);

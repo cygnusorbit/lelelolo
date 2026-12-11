@@ -751,4 +751,6 @@ export const th: Record<TranslationKey, string> = {
   'vhome.ordersHelp': 'ออเดอร์จากลูกค้าจะแสดงที่นี่ เปิดออนไลน์เพื่อให้ลูกค้าหาคุณเจอ',
   'err.coloursUnreadable': 'สีเหล่านี้ทำให้อ่านข้อความได้ยาก โปรดเลือกสีที่ตัดกันมากขึ้น',
   'err.whiteLabelOnly': 'เฉพาะแฟรนไชส์แบบ white-label เท่านั้นที่ตั้งสีและวิดเจ็ตของตัวเองได้',
+  'rewards.value': 'มูลค่าประมาณ {{amount}}',
+  'rewards.badges': 'เหรียญตรา',
 };

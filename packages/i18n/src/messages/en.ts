@@ -753,6 +753,8 @@ export const en = {
   'vhome.ordersHelp': 'Orders from customers show here. Go online so customers can find you.',
   'err.coloursUnreadable': 'These colours would make text hard to read. Choose colours with more contrast.',
   'err.whiteLabelOnly': 'Only white-label franchises can have their own colours and widgets.',
+  'rewards.value': 'Worth about {{amount}}',
+  'rewards.badges': 'Badges',
 } as const;
 
 export type TranslationKey = keyof typeof en;

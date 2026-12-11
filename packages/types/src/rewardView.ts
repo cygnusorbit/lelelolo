@@ -1,11 +1,23 @@
 import { z } from 'zod';
 
-export const ProgressRowSchema = z.object({ coins: z.number(), pending_coins: z.number(), xp: z.number().int(), level: z.number().int(), xp_for_next_level: z.number().int() });
-export type Progress = { coins: number; pendingCoins: number; xp: number; level: number; xpForNextLevel: number };
-export const toProgress = (r: z.infer<typeof ProgressRowSchema>): Progress => ({ coins: r.coins, pendingCoins: r.pending_coins, xp: r.xp, level: r.level, xpForNextLevel: r.xp_for_next_level });
-export const emptyProgress: Progress = { coins: 0, pendingCoins: 0, xp: 0, level: 1, xpForNextLevel: 100 };
+const BadgeRowSchema = z.object({ code: z.string(), name_en: z.string(), name_th: z.string(), icon: z.string(), awarded_at: z.string() });
+/** my_progress(). The value and badges arrive from migration 0020 on; an older database simply leaves them out. */
+export const ProgressRowSchema = z.object({
+  coins: z.number(), pending_coins: z.number(), xp: z.number().int(), level: z.number().int(), xp_for_next_level: z.number().int(),
+  coins_value_minor: z.number().int().nullable().optional(), currency: z.string().optional(), badges: z.array(BadgeRowSchema).optional(),
+});
+export type BadgeView = { code: string; nameEn: string; nameTh: string; icon: string; awardedAtMs: number };
+/** coinsValueMinor: what the coins are worth in satang at today's rate; null until the Master sets a coin value. */
+export type Progress = { coins: number; pendingCoins: number; xp: number; level: number; xpForNextLevel: number; coinsValueMinor: number | null; badges: BadgeView[] };
+export const toProgress = (r: z.infer<typeof ProgressRowSchema>): Progress => ({
+  coins: r.coins, pendingCoins: r.pending_coins, xp: r.xp, level: r.level, xpForNextLevel: r.xp_for_next_level, coinsValueMinor: r.coins_value_minor ?? null,
+  badges: (r.badges ?? []).map((b) => ({ code: b.code, nameEn: b.name_en, nameTh: b.name_th, icon: b.icon, awardedAtMs: Date.parse(b.awarded_at) })),
+});
+export const emptyProgress: Progress = { coins: 0, pendingCoins: 0, xp: 0, level: 1, xpForNextLevel: 100, coinsValueMinor: null, badges: [] };
+/** A badge's name in the app's language (the Master writes both). */
+export const badgeName = (b: BadgeView, locale: 'en' | 'th'): string => (locale === 'th' ? b.nameTh : b.nameEn);
 /** 0 to 1: how far through the current level. */
-export const levelFraction = (p: Progress): number => {
+export const levelFraction = (p: Pick<Progress, 'xp' | 'level' | 'xpForNextLevel'>): number => {
   const start = (p.level - 1) * (p.level - 1) * 100;
   const span = p.xpForNextLevel - start;
   return span <= 0 ? 0 : Math.min(1, Math.max(0, (p.xp - start) / span));

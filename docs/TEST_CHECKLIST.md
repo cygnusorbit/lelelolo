@@ -103,3 +103,11 @@ Apply migration 0019 to TEST first. Customer: `bash scripts/dev-customer.sh`; pr
 10. [ ] Order rules and Most wanted as Master: switching the franchise picker reloads the right franchise (useLoad fix).
 11. [ ] Thai: switch both apps to Thai; tab labels, home widgets and empty states are Thai and nothing is cut off.
 12. [ ] Push tap: a chat notification still opens the chat, an order notification the order (routes unchanged).
+
+## Phase 15 coin value, rule conditions, badges (to run by hand; not run yet)
+1. [ ] Website as Master, Rewards: "No value set yet" shows. Save 100 coins = 1 baht: the table shows it "In use". Save another value starting tomorrow: it shows "Planned" with Remove; remove it.
+2. [ ] Customer app, Rewards: under the coin balance "Worth about ฿..." appears (after reopening the screen). Before a value is set there is no baht line.
+3. [ ] Finish an order: in Supabase, the new token_ledger row has fiat_value_minor at the current value; older rows stay 0.
+4. [ ] Add a badge (code regular, English Regular, Thai ขาประจำ, icon star) and a rule "An order is done → Customer, 0 coins, badge Regular". Finish an order: the badge shows on the customer's Rewards screen, in Thai when the app is in Thai.
+5. [ ] Rule conditions: a rule with "Minimum order ฿500" gives nothing for a ฿300 order; a rule for one area wins over "Every area"; "Max per week 2" stops the third reward; "Total coin budget" stops when spent; "From/Until" dates are respected.
+6. [ ] Review reward with "4 stars or more": a 3-star review gives nothing, a 5-star review gives the coins.
