@@ -1,4 +1,5 @@
 import { ScrollView, Text, View } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useT, type TranslationKey } from '@lelelolo/i18n';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
 import { Button, StepSlider, ToggleSwitch } from '@lelelolo/ui';
@@ -38,6 +39,8 @@ const Heading = ({ children }: { children: string }) => (
 export const FilterPanel = (p: Props) => {
   const t = useT();
   return (
+  // A Modal is its own root: it needs its own provider, and its content must clear the status bar and notch itself.
+  <SafeAreaProvider><SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: colors.background }}>
   <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.xs }} style={{ backgroundColor: colors.background }}>
     <Heading>{t('f.categories')}</Heading>
     <View style={{ flexDirection: 'row', gap: spacing.sm }}>
@@ -64,5 +67,6 @@ export const FilterPanel = (p: Props) => {
 
     <View style={{ marginTop: spacing.xl }}><Button label={t('f.showResults')} onPress={p.onClose} /></View>
   </ScrollView>
+  </SafeAreaView></SafeAreaProvider>
   );
 };

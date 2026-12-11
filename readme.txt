@@ -41,6 +41,9 @@ RULES
   - Update this changelog BEFORE every git push.
 
 CHANGELOG
+  == Unreleased (goes into the next major push) ==
+  2026-12-11  Fix: the shared Screen added a status-bar gap even under a navigation header, so pages such as Sign in had a double top margin. Screen now clears the status bar only when told (safeTop, used by Look Around, which has no header). The Look Around filters panel is a Modal and had no safe area at all (its first label sat under the clock); it now has its own safe-area provider.
+  2026-12-11  Fix top margin: no double gap under headers, safe area in the filters panel
   == 0.0.9 (released 2026-12-11) ==
   2026-12-11  Phase 9, platform basics (migration 0013): notification settings (orders, chat, alerts, promotions), an in-app notification list with read marks, "send feedback" and "report a problem", block a person (chat only), report content with a moderation queue, a data export, an account deletion request (the shop is hidden at once; a person finishes it), and consent records. Settings, Notifications and Safety screens in both apps. 18 new database tests.
   2026-12-11  Phase 10, order trust (migration 0014): the customer can reschedule within the franchise rule, the provider can report a late customer, the customer can report a no-show after a grace time, late cancels and no-shows give the provider a strike that lowers a reliability score (the franchise can remove a strike), and a "check my order" card in both apps. 18 new database tests.

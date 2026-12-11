@@ -51,7 +51,7 @@ export default function LookAround() {
   };
 
   return (
-    <Screen title={t('c.home.title')}>
+    <Screen title={t('c.home.title')} safeTop>
       <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>
         {t('c.home.beta', { source: catalogSource === 'live' ? t('c.home.live') : t('c.home.sample'), denied: source === 'denied' ? t('c.home.locOff') : '', n: la.results.length })}
       </Text>

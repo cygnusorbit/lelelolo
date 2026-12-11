@@ -43,15 +43,17 @@ export const ToggleSwitch = ({ value, onValueChange, label, disabled = false }: 
   );
 };
 
-/** Pass `title` only when it adds something the native header does not already show (a screen without a header, a shop name). */
-export const Screen = ({ title, children, scroll = false }: { title?: string; children?: React.ReactNode; scroll?: boolean }) => {
+/** Pass `title` only when it adds something the native header does not already show (a screen without a header, a shop name).
+ *  Pass `safeTop` only on a screen that has NO native header (it then clears the status bar and notch itself). */
+export const Screen = ({ title, children, scroll = false, safeTop = false }: { title?: string; children?: React.ReactNode; scroll?: boolean; safeTop?: boolean }) => {
   const body = (
     <>
       {title ? <Text style={{ color: colors.text, fontSize: fontSizes.headline, fontWeight: '700' }}>{title}</Text> : null}
       {children}
     </>
   );
-  // Top edge only: under a native header the inset is 0, without a header it clears the status bar and notch.
-  if (scroll) return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}><ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>{body}</ScrollView></SafeAreaView>;
-  return <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: colors.background }}><View style={{ flex: 1, padding: spacing.lg, gap: spacing.md }}>{body}</View></SafeAreaView>;
+  // Under a native header the header already clears the status bar, so a top inset here would double the gap.
+  const edges = safeTop ? (['top'] as const) : ([] as const);
+  if (scroll) return <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: colors.background }}><ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>{body}</ScrollView></SafeAreaView>;
+  return <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: colors.background }}><View style={{ flex: 1, padding: spacing.lg, gap: spacing.md }}>{body}</View></SafeAreaView>;
 };
