@@ -1,7 +1,8 @@
-// Sends Expo push notifications to one person. Not called by the apps: a database webhook or another Edge Function calls it
-// with the header x-push-secret. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase to the function runtime
+// Sends Expo push notifications to one person. Not called by the apps: a database webhook on push_outbox (insert) calls it
+// with the header x-push-secret. It also accepts the plain body below, for tests. SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase to the function runtime
 // (never put in the apps); PUSH_SEND_SECRET is set with `supabase secrets set`.
 // Body: { "user_id": "<uuid>", "title": "...", "body": "...", "data": { "orderId": "..." } }
+// or the database webhook shape: { "type": "INSERT", "table": "push_outbox", "record": { "user_id": ..., "title": ..., ... } }
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const EXPO_URL = 'https://exp.host/--/api/v2/push/send';
@@ -12,7 +13,8 @@ Deno.serve(async (req) => {
   const secret = Deno.env.get('PUSH_SEND_SECRET');
   if (!secret || req.headers.get('x-push-secret') !== secret) return json(401, { error: 'not allowed' });
   if (req.method !== 'POST') return json(405, { error: 'POST only' });
-  const input = (await req.json().catch(() => ({}))) as Body;
+  const raw = (await req.json().catch(() => ({}))) as Body & { record?: Body };
+  const input: Body = raw.record ?? raw;
   if (!input.user_id || !input.title) return json(400, { error: 'user_id and title are required' });
 
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);

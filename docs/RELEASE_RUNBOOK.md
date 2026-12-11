@@ -20,10 +20,14 @@ Status: prepared 2026-12-10. Everything below that needs your Apple, Expo or Str
 - eas.json files are in apps/customer and apps/vendor.
 
 ## 4. Push notifications
-- Done: migration 0008 (device_push_tokens, register_push_token, unregister_push_token) with 3 tests.
-- Done: `createPushApi` in packages/supabase/src/push.ts (permission, Expo token, save/remove through the two functions; 4 tests) and the sender `supabase/functions/send-push/index.ts` (called with header x-push-secret; removes dead tokens).
-- Still to do: apply migration 0008 to the TEST project (the Supabase connector's question must be answered first); `npx expo install expo-notifications expo-device` in both apps; after sign-in call `createPushApi(client, Notifications).register({...})` and `unregister` on sign-out; `supabase secrets set PUSH_SEND_SECRET=...`; deploy the function; add a database webhook on orders, request_offers and messages that calls it. None of this can be tested without a real iPhone.
-- Needs: Apple push key uploaded to EAS (`eas credentials`), Firebase `google-services.json` for Android.
+- Done: migration 0008 (device_push_tokens, register_push_token, unregister_push_token), applied to the TEST project.
+- Done: migration 0009 (push_outbox plus triggers for new orders, status changes, chat messages and new offers; the notification text never contains chat text, prices or locations), applied to the TEST project. Triggers checked on TEST in a rolled-back transaction. 118 database tests pass.
+- Done: the sender Edge Function `send-push` is deployed on the TEST project (no JWT needed; it checks the x-push-secret header). It accepts the database-webhook body and removes dead tokens.
+- Done in code: `expo-notifications` and `expo-device` are in both apps; `PushRegistration` (apps/*/src/state) saves the token after sign-in. A build without the native modules logs a warning and keeps push off. The notification plugin is only added when `ENABLE_PUSH=1` (apps/*/app.config.js), because Apple's push entitlement cannot be signed with a free Apple account.
+- YOU, now (needs no Apple payment): in the Supabase TEST dashboard (1) Edge Functions > Secrets: add `PUSH_SEND_SECRET` with a long random value (`openssl rand -hex 24`); (2) Database > Webhooks > Create: table `push_outbox`, event Insert, type Supabase Edge Functions, function `send-push`, method POST, HTTP header `x-push-secret` = the same value. The Supabase connector cannot store the secret for you (it has paused storing keys).
+- YOU, after `git pull`: run `npm install` in the repo root, then rebuild the native dev builds (`scripts/dev-customer.sh`, and the vendor build) so the new native modules exist.
+- Needs the paid Apple Developer Program: set `ENABLE_PUSH=1`, upload the Apple push key to EAS (`eas credentials`), and test on a real iPhone. Android needs a Firebase `google-services.json` (free).
+- Not built yet: tapping a notification does not open the order or chat (the data is in the notification: orderId, conversationId, requestId); notification text is English only; push_outbox rows are never cleaned up; no unregister on sign-out (the app has no sign-out button yet).
 
 ## 5. Release 1.1 billing  (YOU, after the beta)
 - Per section 7 of docs/MASTER_PLAN.md: Stripe Billing for Pro and franchise plans, prices from beta data, then affiliate commissions start. Needs a Stripe account (Thailand), products and prices, a webhook Edge Function, and the `fee_plans` table switched from free. Not started: the beta is still free and no payment data exists.

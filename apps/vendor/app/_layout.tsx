@@ -2,11 +2,13 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider } from '../src/state/AuthProvider';
 import { VendorProvider } from '../src/state/VendorProvider';
+import { PushRegistration } from '../src/state/PushRegistration';
 
 export default function RootLayout() {
   return (
     <AuthProvider>
       <VendorProvider>
+        <PushRegistration />
         <StatusBar style="auto" />
         <Stack screenOptions={{ headerShown: true }}>
           <Stack.Screen name="index" options={{ title: 'My shop' }} />

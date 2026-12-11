@@ -1,10 +1,12 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { AuthProvider } from '../src/state/session';
+import { PushRegistration } from '../src/state/PushRegistration';
 
 export default function RootLayout() {
   return (
     <AuthProvider>
+      <PushRegistration />
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: true }}>
         <Stack.Screen name="index" options={{ headerShown: false, title: 'Look Around' }} />

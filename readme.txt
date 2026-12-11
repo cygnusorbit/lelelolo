@@ -56,6 +56,9 @@ CHANGELOG
   2026-12-10  Push client helper createPushApi (packages/supabase/src/push.ts, 4 tests) and the sender Edge Function supabase/functions/send-push; the apps do not call them yet because expo-notifications is not installed.
   2026-12-10  docs/TEST_CHECKLIST.md: steps 14, 16 and 18-20 re-checked in the real vendor app in the Simulator (offer, On my way, Arrived, proof photo, Done, chat photo) and all pass; the customer-side actions were run in the database.
   2026-12-10  Safe area, back title, push tokens and helper, vendor app re-check; EAS and dev scripts; docs updated
+  2026-12-11  Push notifications, server side: migration 0009 adds push_outbox (not readable by the apps) and triggers that queue a short notification for new orders, order status changes, chat messages and new offers (no chat text, prices or locations inside); 5 new database tests (118 pass); applied to the TEST project; send-push now accepts the database webhook body and is deployed to TEST.
+  2026-12-11  Push notifications, app side: expo-notifications and expo-device added to both apps, PushRegistration saves the token after sign-in (usePushRegistration and registerForPush in packages/supabase, 3 tests), app.config.js adds the notification plugin only when ENABLE_PUSH=1 so free-Apple-account builds still sign; supabase/setup/all_migrations.sql rebuilt (now includes 0008 and 0009); docs/RELEASE_RUNBOOK.md section 4 updated.
+  2026-12-11  Push queue, hook and app wiring; EAS secret steps documented
   == 0.0.4 (released 2026-12-10) ==
   2026-12-10  Test setup: scripts/build-supabase-setup.sh builds supabase/setup/*.sql from the migrations; supabase/seed/test_seed.sql seeds the Bangkok franchise and first categories; docs/TEST_CHECKLIST.md is the 23-step walk-through for real devices (TEST Supabase project only).
   2026-12-10  Website dev and start now use port 3001 (3000 is taken by another project).

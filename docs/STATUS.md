@@ -1,6 +1,6 @@
 # lelelolo — live status
 
-Last updated: 2026-12-10
+Last updated: 2026-12-11
 Current version: 0.0.4
 
 Read together with docs/MASTER_PLAN.md (the full design). Update this file at the end of every
@@ -12,6 +12,7 @@ phase or work session. Build phases below (0-6) are build steps, not the marketi
 - Run `npm install` after pulling: apps/web and expo-image-picker (customer app) add dependencies.
 - Phase 4 decisions: payment is only recorded (cash, bank transfer or PromptPay, no gateway); a customer may chat before ordering; slots are 30 minutes, default service length 60 minutes. Orders can only be created through the database function place_order, which computes the price on the server.
 - Latest work (2026-12-10): Phase 3b (shop sync), Phase 5 (Request now, tracking, photos), Phase 6 (website, rewards, affiliates). Patches 07-10 in .patch-backups.
+- Push notifications (2026-12-11): migrations 0008 and 0009 are on the TEST project; send-push is deployed there; both apps register a token after sign-in (needs `npm install` and a native rebuild). Still to do by the user: add the PUSH_SEND_SECRET secret and the push_outbox webhook in the TEST dashboard (docs/RELEASE_RUNBOOK.md section 4). Real delivery needs a physical phone and, on iPhone, the paid Apple Developer Program (set ENABLE_PUSH=1).
 
 ## Build phases
 | Phase | What | Status |
