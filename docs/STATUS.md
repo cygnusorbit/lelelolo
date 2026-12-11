@@ -1,7 +1,7 @@
 # lelelolo — live status
 
 Last updated: 2026-12-11
-Current version: 0.0.4
+Current version: 0.0.5
 
 Read together with docs/MASTER_PLAN.md (the full design). Update this file at the end of every
 phase or work session. Build phases below (0-6) are build steps, not the marketing "Releases" in the plan.
@@ -61,4 +61,9 @@ Keys for the Supabase TEST project, Google Maps and the SMS provider (go in .env
 ## Phase 5 (2026-12-11)
 - Done: My requests list (customer), no duplicate screen titles, admin stats refresh and loading state, migration 0010 (search_path pinned, anon revoked on push-token functions; TEST advisor clean of search_path warnings).
 - By design: vendor 'Minutes to arrive' is prefilled from distance at 25 km/h. Offer distance is a snapshot at offer time; order tracking distance is live.
-- Open: PostGIS in public schema and spatial_ref_sys RLS (deferred, risky to move), Thai notification text, tap-to-open.
+- Open: PostGIS in public schema and spatial_ref_sys RLS (deferred, risky to move).
+
+## Phase 6 (2026-12-11)
+- Built: Thai and English notification text chosen per phone (migration 0011, `send-push`), tap-to-open for both apps. Tests and typecheck pass.
+- Waiting: migration 0011 and the `send-push` redeploy on TEST (Supabase asked for confirmation), then a phone check of a real notification.
+- Open: Thai wording review; in-app Thai (i18next); no unregister on sign-out.

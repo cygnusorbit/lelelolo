@@ -1,6 +1,6 @@
 LELELOLO - nearby services marketplace
 ======================================
-Version: 0.0.4
+Version: 0.0.5
 Design doc: docs/MASTER_PLAN.md (master copy; the claude.ai Project doc design/nearby-services-marketplace-design.md is a synced copy)
 Live status: docs/STATUS.md. Claude Code loads CLAUDE.md + both docs automatically each session. Check with: npm run docs:check
 Stack: Expo (customer + vendor apps), Supabase (Postgres, RLS), Next.js website (admin and franchise dashboard), TypeScript monorepo (npm workspaces + Turborepo).
@@ -41,7 +41,7 @@ RULES
   - Update this changelog BEFORE every git push.
 
 CHANGELOG
-  == Unreleased (goes into the next major push) ==
+  == 0.0.5 (released 2026-12-11) ==
   2026-12-10  docs/TEST_CHECKLIST.md: steps 1, 2 and 4-13 marked PASS from a Simulator run on the TEST project (vendor setup and approval, Look Around, order at the locked price, vendor accepts); results and known issues recorded at the end of the file.
   2026-12-10  Record test results: checklist steps 1-13 pass in the Simulator
   2026-12-10  Fix: the chat Photo button stuck on "Sending..." when the device has no camera (for example the Simulator). choosePhoto now falls back to the photo library if the camera fails to open, ChatThread and the vendor order photo flow always reset their busy flags (try/finally), and the person sees a short error instead.
@@ -66,6 +66,9 @@ CHANGELOG
   2026-12-11  Web admin: stats refresh after Approve/Reject; tables show Loading instead of empty flash
   2026-12-11  Database 0010: pinned function search_path; anon can no longer execute push-token functions
   2026-12-11  Phase 5 fixes: My requests, no duplicate titles, admin refresh, function search_path
+  2026-12-11  Notifications: Thai or English text chosen per phone (migration 0011, send-push)
+  2026-12-11  Notifications: tapping one opens its chat, order or request in both apps
+  2026-12-11  Phase 6: Thai notification text and tap-to-open
   == 0.0.4 (released 2026-12-10) ==
   2026-12-10  Test setup: scripts/build-supabase-setup.sh builds supabase/setup/*.sql from the migrations; supabase/seed/test_seed.sql seeds the Bangkok franchise and first categories; docs/TEST_CHECKLIST.md is the 23-step walk-through for real devices (TEST Supabase project only).
   2026-12-10  Website dev and start now use port 3001 (3000 is taken by another project).

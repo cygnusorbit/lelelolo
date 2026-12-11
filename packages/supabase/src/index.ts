@@ -12,3 +12,4 @@ export * from './photos';
 export * from './tracking';
 export * from './push';
 export * from './pushHook';
+export * from './pushTap';

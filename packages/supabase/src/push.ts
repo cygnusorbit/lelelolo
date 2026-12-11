@@ -8,7 +8,11 @@ export type PushModule = {
   getExpoPushTokenAsync: (options: { projectId: string }) => Promise<{ data: string }>;
 };
 export type PushApp = 'customer' | 'vendor';
-export type PushContext = { app: PushApp; platform: 'ios' | 'android'; projectId: string | null; isPhysicalDevice: boolean };
+export type PushLocale = 'en' | 'th';
+export type PushContext = { app: PushApp; platform: 'ios' | 'android'; projectId: string | null; isPhysicalDevice: boolean; locale?: PushLocale };
+
+/** Notification language from a phone's language tag such as "th-TH" or "en-US". Anything that is not Thai gets English. */
+export const pickPushLocale = (tag: string | null | undefined): PushLocale => (tag?.toLowerCase().startsWith('th') ? 'th' : 'en');
 
 /** Asks for permission (only if not yet decided), gets this phone's Expo token and saves it for the signed-in person. */
 export const createPushApi = (client: SupabaseClient, push: PushModule) => ({
@@ -23,7 +27,7 @@ export const createPushApi = (client: SupabaseClient, push: PushModule) => ({
     if (status !== 'granted') return ok(null); // the person said no: not an error
     let token: string;
     try { token = (await push.getExpoPushTokenAsync({ projectId: ctx.projectId })).data; } catch { return { ok: false, message: 'Could not get a notification token. Check your connection' }; }
-    const { error } = await client.rpc('register_push_token', { p_token: token, p_platform: ctx.platform, p_app: ctx.app });
+    const { error } = await client.rpc('register_push_token', { p_token: token, p_platform: ctx.platform, p_app: ctx.app, p_locale: ctx.locale ?? 'en' });
     if (error) return failed(error);
     return ok(token);
   },

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { createPushApi, type PushModule } from './push';
+import { createPushApi, pickPushLocale, type PushModule } from './push';
 
 const TOKEN = 'ExponentPushToken[abc]';
 const ctx = { app: 'customer', platform: 'ios', projectId: 'p1', isPhysicalDevice: true } as const;
@@ -20,7 +20,7 @@ describe('push api', () => {
     const { client: c, rpc } = client();
     const r = await createPushApi(c, mod()).register(ctx);
     expect(r).toEqual({ ok: true, data: TOKEN });
-    expect(rpc).toHaveBeenCalledWith('register_push_token', { p_token: TOKEN, p_platform: 'ios', p_app: 'customer' });
+    expect(rpc).toHaveBeenCalledWith('register_push_token', { p_token: TOKEN, p_platform: 'ios', p_app: 'customer', p_locale: 'en' });
   });
   it('does nothing on a simulator or when the person says no, and never calls the server', async () => {
     const { client: c, rpc } = client();
@@ -39,5 +39,14 @@ describe('push api', () => {
     const { client: c, rpc } = client();
     expect((await createPushApi(c, mod()).unregister(TOKEN)).ok).toBe(true);
     expect(rpc).toHaveBeenCalledWith('unregister_push_token', { p_token: TOKEN });
+  });
+});
+
+describe('notification language', () => {
+  it('uses Thai only for Thai phones and sends it with the token', async () => {
+    expect(['th-TH', 'TH', 'th', 'en-US', 'fr', '', null, undefined].map(pickPushLocale)).toEqual(['th', 'th', 'th', 'en', 'en', 'en', 'en', 'en']);
+    const { client: c, rpc } = client();
+    await createPushApi(c, mod()).register({ ...ctx, locale: 'th' });
+    expect(rpc).toHaveBeenCalledWith('register_push_token', { p_token: TOKEN, p_platform: 'ios', p_app: 'customer', p_locale: 'th' });
   });
 });

@@ -20,7 +20,7 @@ describe('function search paths', () => {
 
 describe('push token functions', () => {
   it('the anonymous role has no execute right on them', async () => {
-    const { rows } = await db.query<{ ok: boolean }>(`select has_function_privilege('anon', 'public.register_push_token(text,text,text)', 'execute') as ok union all select has_function_privilege('anon', 'public.unregister_push_token(text)', 'execute')`);
+    const { rows } = await db.query<{ ok: boolean }>(`select has_function_privilege('anon', 'public.register_push_token(text,text,text,text)', 'execute') as ok union all select has_function_privilege('anon', 'public.unregister_push_token(text)', 'execute')`);
     expect(rows.map((r) => r.ok)).toEqual([false, false]);
   });
 });

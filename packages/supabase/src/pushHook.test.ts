@@ -5,7 +5,7 @@ import { registerForPush, type NativePush } from './pushHook';
 const TOKEN = 'ExponentPushToken[abc]';
 const native = (over: Partial<NativePush> = {}): NativePush => ({
   push: { getPermissionsAsync: async () => ({ status: 'granted' }), requestPermissionsAsync: async () => ({ status: 'granted' }), getExpoPushTokenAsync: async () => ({ data: TOKEN }) },
-  platform: 'android', projectId: 'p1', isPhysicalDevice: true, ...over,
+  platform: 'android', projectId: 'p1', isPhysicalDevice: true, locale: 'en', ...over,
 });
 const client = (error: { message: string } | null = null) => {
   const rpc = vi.fn(async () => ({ data: null, error }));
@@ -16,7 +16,12 @@ describe('registerForPush', () => {
   it('saves the token for the right app and platform', async () => {
     const { c, rpc } = client();
     expect(await registerForPush(c, 'vendor', async () => native())).toBe(TOKEN);
-    expect(rpc).toHaveBeenCalledWith('register_push_token', { p_token: TOKEN, p_platform: 'android', p_app: 'vendor' });
+    expect(rpc).toHaveBeenCalledWith('register_push_token', { p_token: TOKEN, p_platform: 'android', p_app: 'vendor', p_locale: 'en' });
+  });
+  it('sends Thai when the phone is Thai', async () => {
+    const { c, rpc } = client();
+    await registerForPush(c, 'customer', async () => native({ locale: 'th' }));
+    expect(rpc).toHaveBeenCalledWith('register_push_token', { p_token: TOKEN, p_platform: 'android', p_app: 'customer', p_locale: 'th' });
   });
   it('does nothing, and does not warn, when this build has no notification modules', async () => {
     const { c, rpc } = client();
