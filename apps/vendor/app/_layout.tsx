@@ -2,9 +2,20 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { I18nProvider, useT } from '@lelelolo/i18n';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { AuthProvider } from '../src/state/AuthProvider';
+import { useMemo } from 'react';
+import { asRewardsActions } from '@lelelolo/supabase';
+import { RewardPopupHost } from '@lelelolo/ui';
+import { AuthProvider, useApis, useAuth } from '../src/state/AuthProvider';
 import { VendorProvider } from '../src/state/VendorProvider';
 import { PushRegistration } from '../src/state/PushRegistration';
+
+/** Shows a banner when new rewards have landed. Nothing when signed out. */
+const RewardWatcher = () => {
+  const apis = useApis();
+  const { userId } = useAuth();
+  const actions = useMemo(() => (apis && userId ? asRewardsActions(apis.rewards) : null), [apis, userId]);
+  return <RewardPopupHost actions={actions} />;
+};
 
 /** The screen titles live inside the provider so they change with the language. */
 const Screens = () => {
@@ -21,6 +32,10 @@ const Screens = () => {
           <Stack.Screen name="chat/[id]" options={{ title: t('c.title.chat') }} />
           <Stack.Screen name="requests" options={{ title: t('vh.requests') }} />
           <Stack.Screen name="reviews" options={{ title: t('review.title') }} />
+          <Stack.Screen name="settings" options={{ title: t('plat.settings') }} />
+          <Stack.Screen name="shopfront" options={{ title: t('shop.front.title') }} />
+          <Stack.Screen name="notifications" options={{ title: t('plat.notifications') }} />
+          <Stack.Screen name="rewards" options={{ title: t('rewards.title') }} />
         </Stack>
   );
 };
@@ -33,6 +48,7 @@ export default function RootLayout() {
           <PushRegistration />
           <StatusBar style="auto" />
           <Screens />
+          <RewardWatcher />
         </VendorProvider>
       </AuthProvider>
     </I18nProvider>

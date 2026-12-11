@@ -17,6 +17,13 @@ export const OrderRowSchema = z.object({
   booked_end: z.string().nullable(),
   proof_photo_count: z.number().int(),
   created_at: z.string(),
+  // Phase 10 (migration 0014). Optional so rows from an older database still read.
+  cancel_reason: z.string().nullable().optional(),
+  reschedule_count: z.number().int().optional(),
+  completion_confirmed_at: z.string().nullable().optional(),
+  completion_method: z.string().nullable().optional(),
+  vendor_paid_at: z.string().nullable().optional(),
+  customer_paid_confirmed_at: z.string().nullable().optional(),
   franchises: z.object({ timezone: z.string() }).nullable().optional(), // from select('*, franchises(timezone)')
 });
 export const OrderItemRowSchema = z.object({
@@ -46,6 +53,8 @@ export type OrderView = {
   lockedPriceMinor: number; approvedExtrasMinor: number; totalMinor: number;
   paymentMethod: z.infer<typeof PaymentMethodSchema>;
   bookedStartMs: number | null; bookedEndMs: number | null; proofPhotoCount: number; createdAtMs: number; timeZone: string;
+  cancelReason: string | null; rescheduleCount: number; completionConfirmed: boolean; completionMethod: 'code' | 'customer' | null;
+  vendorMarkedPaid: boolean; paymentConfirmed: boolean;
 };
 export type OrderItemView = { id: string; orderId: string; title: string; priceMinor: number; quantity: number };
 export type ExtraView = { id: string; orderId: string; description: string; amountMinor: number; status: (typeof extraStatuses)[number]; createdAtMs: number };
@@ -61,6 +70,10 @@ export const toOrderView = (row: z.infer<typeof OrderRowSchema>): OrderView => (
   totalMinor: row.locked_price_minor + row.approved_extras_minor, paymentMethod: row.payment_method,
   bookedStartMs: msOrNull(row.booked_start), bookedEndMs: msOrNull(row.booked_end),
   proofPhotoCount: row.proof_photo_count, createdAtMs: ms(row.created_at), timeZone: row.franchises?.timezone ?? DEFAULT_TIME_ZONE,
+  cancelReason: row.cancel_reason ?? null, rescheduleCount: row.reschedule_count ?? 0,
+  completionConfirmed: (row.completion_confirmed_at ?? null) !== null,
+  completionMethod: row.completion_method === 'code' || row.completion_method === 'customer' ? row.completion_method : null,
+  vendorMarkedPaid: (row.vendor_paid_at ?? null) !== null, paymentConfirmed: (row.customer_paid_confirmed_at ?? null) !== null,
 });
 export const toItemView = (row: z.infer<typeof OrderItemRowSchema>): OrderItemView => ({ id: row.id, orderId: row.order_id, title: row.title, priceMinor: row.price_minor, quantity: row.quantity });
 export const toExtraView = (row: z.infer<typeof ExtraRowSchema>): ExtraView => ({ id: row.id, orderId: row.order_id, description: row.description, amountMinor: row.amount_minor, status: row.status, createdAtMs: ms(row.created_at) });
@@ -172,6 +185,37 @@ export const friendlyOrderError = (message: string): string => {
     [/unknown reason|the note is too long/i, 'err.reportBad'],
     [/you can rate a customer after the order is done/i, 'err.rateCustomerNotDone'],
     [/you already rated this customer/i, 'err.alreadyRated'],
+    [/you cannot message this person/i, 'err.cannotMessage'],
+    [/the message is empty/i, 'err.msgEmpty'],
+    [/the message is too long/i, 'err.msgLong'],
+    [/too many messages/i, 'err.tooManyMessages'],
+    [/you cannot block yourself|you cannot report yourself/i, 'err.selfAction'],
+    [/target not found/i, 'err.targetGone'],
+    [/too late to reschedule/i, 'err.tooLateReschedule'],
+    [/only twice/i, 'err.rescheduleLimit'],
+    [/only bookings with a time/i, 'err.noBooking'],
+    [/no longer be changed/i, 'err.orderClosedChange'],
+    [/cannot be reported as a no-show/i, 'err.noShowNotAllowed'],
+    [/wait a little longer/i, 'err.noShowTooEarly'],
+    [/wrong code/i, 'err.wrongCode'],
+    [/not started yet/i, 'err.notStarted'],
+    [/not marked this paid/i, 'err.notMarkedPaid'],
+    [/not enough stock/i, 'err.noStock'],
+    [/not available today/i, 'err.notToday'],
+    [/coupon cannot be used/i, 'err.badCoupon'],
+    [/pickup is not available/i, 'err.noPickup'],
+    [/already have a coupon/i, 'err.couponExists'],
+    [/too many (sections|coupons)/i, 'err.tooMany'],
+    [/section not found|offer not found|coupon not found/i, 'err.targetGone'],
+    [/already has an open dispute/i, 'err.disputeOpen'],
+    [/only finished orders can be disputed/i, 'err.disputeNotDone'],
+    [/too old to dispute/i, 'err.disputeOld'],
+    [/say what went wrong|the reason is too long/i, 'err.disputeReason'],
+    [/code not found/i, 'err.codeNotFound'],
+    [/you cannot use your own code|you cannot claim your own invite/i, 'err.ownCode'],
+    [/already used a code|already claimed an invite|invite was already used/i, 'err.codeUsed'],
+    [/codes can only be used before/i, 'err.codeTooLate'],
+    [/too many invites/i, 'err.tooManyInvites'],
     [/^not allowed$/i, 'err.noAccess'],
   ];
   const missing = /shop is not ready: add your (.+)/i.exec(message);

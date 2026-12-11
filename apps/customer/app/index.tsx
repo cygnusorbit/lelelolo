@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Modal, Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
@@ -29,6 +29,14 @@ export default function LookAround() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = la.results.find((r) => r.id === selectedId) ?? null;
   const [chatError, setChatError] = useState<string | null>(null);
+  // Someone looked at exactly one kind of service and nobody offers it: remember the kind (no person, no place) so the team can recruit.
+  const loggedGap = useRef<string | null>(null);
+  const gapCategory = la.results.length === 0 && la.filters.categoryIds.length === 1 ? (la.filters.categoryIds[0] ?? null) : null;
+  useEffect(() => {
+    if (!apis || status !== 'signed_in' || catalogSource !== 'live' || gapCategory === null || loggedGap.current === gapCategory) return;
+    loggedGap.current = gapCategory;
+    void apis.rewards.logUnmetDemand(gapCategory, null);
+  }, [apis, status, catalogSource, gapCategory]);
   const goOrder = (id: string) => {
     if (status !== 'signed_in') { router.push('/sign-in'); return; }
     const name = la.results.find((r) => r.id === id)?.name;

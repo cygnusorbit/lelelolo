@@ -1,7 +1,7 @@
 # lelelolo — live status
 
 Last updated: 2026-12-11
-Current version: 0.0.8
+Current version: 0.0.9
 
 Read together with docs/MASTER_PLAN.md (the full design). Update this file at the end of every
 phase or work session. Build phases below (0-6) are build steps, not the marketing "Releases" in the plan.
@@ -62,6 +62,17 @@ Keys for the Supabase TEST project, Google Maps and the SMS provider (go in .env
 - Done: My requests list (customer), no duplicate screen titles, admin stats refresh and loading state, migration 0010 (search_path pinned, anon revoked on push-token functions; TEST advisor clean of search_path warnings).
 - By design: vendor 'Minutes to arrive' is prefilled from distance at 25 km/h. Offer distance is a snapshot at offer time; order tracking distance is live.
 - Open: PostGIS in public schema and spatial_ref_sys RLS (deferred, risky to move).
+
+## Phases 9-13 (2026-12-11, built together, goes out as one push)
+- Migrations 0013 to 0018 are applied on the TEST project (0018 only pins the search path of app.level_for). Apply them in order before using the new apps.
+- 9 platform basics (0013): notification prefs, notification list, feedback, blocking (chat only), content reports, data export, account deletion request, consents. Screens: Settings, Notifications, Safety in both apps.
+- 10 order trust (0014): reschedule window, no-show report after a grace time, late-cancel and no-show strikes, reliability score view, franchise rules `reschedule_window_minutes`, `no_show_grace_minutes`, `late_cancel_minutes`.
+- 11 shop front and cart (0015): shop description and address, sections, stock and availability, coupons, favourites, several items in one order with a fulfilment choice and a coupon, public page `apps/web/src/app/shop/[id]`. The cart is one order with several items; there is no saved cart between visits.
+- 12 rewards and invites (0016, 0017): XP and levels (level = 1 + floor(sqrt(xp / 100))), held rewards (`hold_days` per rule), 20 rewards a day cap with a flag, disputes (open within 30 days of the order being created), invite codes (V... for providers, H... for handymen), unmet demand (service kind and a coarse 0.05 degree cell only, never a person), Master tools. Blocking affects chat only.
+- 13 admin website: franchise pages Moderation, Most wanted, Order rules; Master Rewards page with XP, hold days and a cost report. The Overview dashboard (franchise_stats) was not extended.
+- Decisions to copy into docs/MASTER_PLAN.md and the Project design doc: deletion is a request finished by an admin; the searcher's location is still never stored; reward holds are per rule; the 20-a-day cap is fixed in the database; the dispute window is 30 days from order creation (orders have no done timestamp).
+- Not built (Phase 14 and later): background tracking (needs a development build and a paid Apple account), Android build, deleting the sign-in account itself (needs the service key, never used here), legal text, shop logo and banner upload, QR codes and deep-link invites, onboarding, analytics events, a feedback button on every screen, missions and contests, automatic reminder follow-ups, "many accounts from one device" flag.
+- Needs a manual check in the Simulator (docs/TEST_CHECKLIST.md, Phases 9-13): the screens typecheck and the shared logic and database rules are tested, but none of it was clicked through.
 
 ## Phase 8 (2026-12-11)
 - Built so far (8b): migration 0012 `reviews`: tables `reviews`, `vendor_rating_stats`, `review_votes`, `review_reports`, `customer_ratings`, `review_tag_codes`; functions `submit_review`, `reply_to_review`, `set_review_helpful`, `report_review`, `resolve_review_report`, `set_review_status`, `rate_customer`, and the public list `vendor_reviews(vendor, sort, stars, with_photos, tag, limit, offset)`; public bucket `review-photos` (each customer writes only in their own folder). Apps never write review tables directly.

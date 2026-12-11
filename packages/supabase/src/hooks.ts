@@ -1,16 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { translate } from '@lelelolo/i18n';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { emptyRatingStats, seedCategories, type CategoryInfo, type RatingStats, type MessageView, type OpenRequestView, type OrderView, type RequestOfferView, type RequestView } from '@lelelolo/types';
+import { emptyRatingStats, seedCategories, unreadCount, type NotificationView, type CategoryInfo, type RatingStats, type MessageView, type OpenRequestView, type OrderView, type RequestOfferView, type RequestView } from '@lelelolo/types';
 import { createChatApi, type ChatApi } from './chat';
 import { createShopApi, type ShopApi } from './shop';
 import { createOrdersApi, type OrderDetail, type OrdersApi } from './orders';
 import { createRequestsApi, type RequestsApi } from './requests';
 import { createPhotosApi, type OrderPhoto, type PhotosApi } from './photos';
 import { createTrackingApi, type LiveLocation, type TrackingApi } from './tracking';
+import { createPlatformApi, type PlatformApi } from './platform';
+import { createTrustApi, type TrustApi } from './trust';
+import { createShopFrontApi, type ShopFrontApi } from './shopfront';
+import { createRewardsApi, type RewardsApi } from './rewards';
 import { createReviewsApi, REVIEW_PAGE_SIZE, type ReviewItem, type ReviewQuery, type ReviewsApi } from './reviews';
 
-export type Apis = { orders: OrdersApi; chat: ChatApi; shop: ShopApi; requests: RequestsApi; photos: PhotosApi; tracking: TrackingApi; reviews: ReviewsApi };
+export type Apis = { orders: OrdersApi; chat: ChatApi; shop: ShopApi; requests: RequestsApi; photos: PhotosApi; tracking: TrackingApi; reviews: ReviewsApi; platform: PlatformApi; trust: TrustApi; shopFront: ShopFrontApi; rewards: RewardsApi };
 
 const REQUEST_POLL_MS = 4000;
 const OPEN_REQUESTS_POLL_MS = 8000;
@@ -19,7 +23,7 @@ const OPEN_REQUESTS_POLL_MS = 8000;
 export const createDataHooks = (getClient: () => SupabaseClient | null, getUserId: () => string | null) => {
   const useApis = (): Apis | null => {
     const client = getClient();
-    return useMemo(() => (client ? { orders: createOrdersApi(client), chat: createChatApi(client), shop: createShopApi(client), requests: createRequestsApi(client), photos: createPhotosApi(client), tracking: createTrackingApi(client), reviews: createReviewsApi(client) } : null), [client]);
+    return useMemo(() => (client ? { orders: createOrdersApi(client), chat: createChatApi(client), shop: createShopApi(client), requests: createRequestsApi(client), photos: createPhotosApi(client), tracking: createTrackingApi(client), reviews: createReviewsApi(client), platform: createPlatformApi(client), trust: createTrustApi(client), shopFront: createShopFrontApi(client), rewards: createRewardsApi(client) } : null), [client]);
   };
 
   /** A shop's public reviews with its numbers. Changing sort or filters starts again from the first page; late answers from an older choice are ignored. */
@@ -68,6 +72,25 @@ export const createDataHooks = (getClient: () => SupabaseClient | null, getUserI
     }, [apis]);
     useEffect(() => { void reload(); }, [reload]);
     return { items, error, reload };
+  };
+
+  /** My notification centre, newest first, with the number not read yet. Reloads when the screen opens and on demand. */
+  const useNotifications = () => {
+    const apis = useApis();
+    const [items, setItems] = useState<NotificationView[] | null>(null);
+    const [error, setError] = useState<string | null>(null);
+    const reload = useCallback(async () => {
+      if (!apis) return;
+      const r = await apis.platform.listNotifications();
+      if (r.ok) { setItems(r.data); setError(null); } else setError(r.message);
+    }, [apis]);
+    useEffect(() => { void reload(); }, [reload]);
+    const markAllRead = useCallback(async () => {
+      if (!apis) return;
+      const r = await apis.platform.markRead();
+      if (r.ok) setItems((cur) => (cur ? cur.map((n) => ({ ...n, read: true })) : cur)); else setError(r.message);
+    }, [apis]);
+    return { items, unread: items ? unreadCount(items) : 0, error, reload, markAllRead };
   };
 
   /** All orders I can see, refreshed live. */
@@ -253,5 +276,5 @@ export const createDataHooks = (getClient: () => SupabaseClient | null, getUserI
     return { photos, reload, apis };
   };
 
-  return { useApis, useVendorReviews, useShopReviews, useOrders, useOrderDetail, useChat, useCategories, useRequest, useMyRequests, useOpenRequests, useVendorLocation, useOrderPhotos };
+  return { useApis, useNotifications, useVendorReviews, useShopReviews, useOrders, useOrderDetail, useChat, useCategories, useRequest, useMyRequests, useOpenRequests, useVendorLocation, useOrderPhotos };
 };

@@ -2,8 +2,19 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { I18nProvider, useT } from '@lelelolo/i18n';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { AuthProvider } from '../src/state/session';
+import { useMemo } from 'react';
+import { asRewardsActions } from '@lelelolo/supabase';
+import { RewardPopupHost } from '@lelelolo/ui';
+import { AuthProvider, useApis, useAuth } from '../src/state/session';
 import { PushRegistration } from '../src/state/PushRegistration';
+
+/** Shows a banner when new rewards have landed. Nothing when signed out. */
+const RewardWatcher = () => {
+  const apis = useApis();
+  const { status } = useAuth();
+  const actions = useMemo(() => (apis && status === 'signed_in' ? asRewardsActions(apis.rewards) : null), [apis, status]);
+  return <RewardPopupHost actions={actions} />;
+};
 
 /** The screen titles live inside the provider so they change with the language. */
 const Screens = () => {
@@ -19,6 +30,9 @@ const Screens = () => {
         <Stack.Screen name="request/new" options={{ title: t('c.home.requestNow') }} />
         <Stack.Screen name="request/[id]" options={{ title: t('c.title.request') }} />
         <Stack.Screen name="requests/index" options={{ title: t('c.title.myRequests') }} />
+        <Stack.Screen name="settings" options={{ title: t('plat.settings') }} />
+        <Stack.Screen name="notifications" options={{ title: t('plat.notifications') }} />
+        <Stack.Screen name="rewards" options={{ title: t('rewards.title') }} />
       </Stack>
   );
 };
@@ -30,6 +44,7 @@ export default function RootLayout() {
         <PushRegistration />
         <StatusBar style="auto" />
         <Screens />
+        <RewardWatcher />
       </AuthProvider>
     </I18nProvider>
   );

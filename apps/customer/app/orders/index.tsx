@@ -26,6 +26,9 @@ export default function MyOrders() {
         )) : null}
       </View>
       {configured && status === 'signed_in' ? <Button label={t('orders.myRequests')} variant="secondary" onPress={() => router.push('/requests')} /> : null}
+      {configured && status === 'signed_in' ? <Button label={t('plat.notifications')} variant="secondary" onPress={() => router.push('/notifications')} /> : null}
+      {configured && status === 'signed_in' ? <Button label={t('rewards.title')} variant="secondary" onPress={() => router.push('/rewards')} /> : null}
+      {configured && status === 'signed_in' ? <Button label={t('plat.settings')} variant="secondary" onPress={() => router.push('/settings')} /> : null}
       <LanguageToggle />
       {status === 'signed_in' ? <SignOutButton onSignOut={signOut} /> : null}
       {configured ? <Button label={t('common.refresh')} variant="secondary" onPress={() => { void reload(); }} /> : null}

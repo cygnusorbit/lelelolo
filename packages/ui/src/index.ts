@@ -9,5 +9,8 @@ export * from './PhoneSignIn';
 export * from './ChatThread';
 export * from './OrderViews';
 export * from './ReviewViews';
+export * from './PlatformViews';
+export * from './TrustViews';
+export * from './RewardViews';
 export * from './TrackingViews';
 export * from './confirm';

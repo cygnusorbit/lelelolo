@@ -75,3 +75,16 @@ The vendor app ran from its own Metro server (apps/vendor, port 8082 this time) 
 8. [ ] Provider app, finished order: Rate this customer (stars and a note) saves once; the card then says it was saved. The customer app never shows this rating.
 9. [ ] Switch both apps to Thai: every new screen, topic label and error is Thai; switch back to English.
 10. [ ] Turn the phone offline and post a review: a plain error message is shown and no photo is left in the public bucket review-photos for that attempt.
+
+## Phases 9-13 (to run by hand; not run yet)
+1. [ ] Settings (both apps): switch each notification type off and on; the choice stays after reopening. Notifications screen lists new events and marks them read.
+2. [ ] Safety: block a person, then chat with them: messages are refused. Unblock restores chat. Report a message; the report shows on the website Moderation page and Act or Dismiss clears it.
+3. [ ] Send feedback and a problem report; both show in Moderation, and Close removes them.
+4. [ ] Order trust: reschedule inside and outside the franchise window; report a no-show before and after the grace time; the provider gets a strike only after the grace time. Order rules page: change the minutes and repeat; Remove strike restores the score.
+5. [ ] Provider Shop front: add a section, move a service into it, set stock 1 and order it: the second order says sold out. Create a coupon and use it once.
+6. [ ] Customer order screen: pick several items, a fulfilment choice and a coupon; the price shown equals the price on the order. Follow a shop; open the public page /shop/<id> in a browser without signing in.
+7. [ ] Finish an order: rewards appear with a pop-up; with hold days set the reward shows as on hold and is released later. Open a dispute within 30 days: it blocks release; "take rewards back" reverses them.
+8. [ ] Invite a handyman (customer) and enter a provider code (vendor); rewards follow the invited provider's first finished job. The 6th invite in a day is refused.
+9. [ ] Look Around with a category that has no provider: Most wanted on the website counts it (no person, no place).
+10. [ ] Settings: Request account deletion; the shop disappears from Look Around; the Master marks it done on Moderation.
+11. [ ] Switch both apps to Thai: every new screen and error is Thai.

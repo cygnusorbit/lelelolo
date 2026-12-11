@@ -11,3 +11,7 @@ export * from './tracking';
 export * from './request';
 export * from './money';
 export * from './reviews';
+export * from './platform';
+export * from './trust';
+export * from './shopfront';
+export * from './rewardView';

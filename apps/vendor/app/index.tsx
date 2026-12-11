@@ -54,7 +54,11 @@ export default function MyShop() {
         <Button label={t('vh.orders')} onPress={() => router.push('/orders')} />
         <Button label={t('vh.requestsNear')} onPress={() => router.push('/requests')} />
         <Button label={t('review.title')} onPress={() => router.push('/reviews')} />
+        <Button label={t('plat.notifications')} variant="secondary" onPress={() => router.push('/notifications')} />
+        <Button label={t('plat.settings')} variant="secondary" onPress={() => router.push('/settings')} />
         <Button label={t('vh.shopProfile')} variant="secondary" onPress={() => router.push('/profile')} />
+        <Button label={t('shop.front.title')} variant="secondary" onPress={() => router.push('/shopfront')} />
+        <Button label={t('rewards.title')} variant="secondary" onPress={() => router.push('/rewards')} />
         <Button label={t('vh.services')} variant="secondary" onPress={() => router.push('/catalog')} />
         <Button label={t('vh.hours')} variant="secondary" onPress={() => router.push('/schedule')} />
       </View>

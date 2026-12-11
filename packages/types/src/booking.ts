@@ -107,15 +107,19 @@ export const PlaceOrderInputSchema = z.object({
   startMs: z.number().int().positive().nullable(),
   paymentMethod: z.enum(paymentMethods),
   location: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }).nullable().default(null),
+  fulfilment: z.enum(['at_my_place', 'pickup', 'delivery']).default('at_my_place'),
+  coupon: z.string().trim().max(16).nullable().default(null),
 });
-export type PlaceOrderInput = z.infer<typeof PlaceOrderInputSchema>;
+export type PlaceOrderInput = z.input<typeof PlaceOrderInputSchema>;
 
 /** Arguments for supabase.rpc('place_order', ...). The app never sends a price: the server computes it. */
-export const placeOrderRpcArgs = (input: PlaceOrderInput) => ({
+export const placeOrderRpcArgs = (input: z.infer<typeof PlaceOrderInputSchema>) => ({
   p_vendor: input.vendorId,
   p_items: input.items.map((i) => ({ offer_id: i.offerId, quantity: i.quantity })),
   p_start: input.startMs === null ? null : new Date(input.startMs).toISOString(),
   p_payment: input.paymentMethod,
   p_lat: input.location?.lat ?? null,
   p_lng: input.location?.lng ?? null,
+  p_fulfilment: input.fulfilment,
+  p_coupon: input.coupon === null || input.coupon === '' ? null : input.coupon,
 });

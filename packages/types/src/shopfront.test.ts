@@ -1,0 +1,40 @@
+import { describe, expect, it } from 'vitest';
+import { PublicShopSchema, couponProblem, emptyCouponDraft, isSoldOut, sortBySection, toOfferFront, placeOrderRpcArgs, PlaceOrderInputSchema } from './index';
+
+const ID = '123e4567-e89b-12d3-a456-426614174001';
+const ID2 = '123e4567-e89b-12d3-a456-426614174002';
+
+describe('shop front helpers', () => {
+  it('sold out means switched off or no stock left; uncounted items never run out', () => {
+    expect(isSoldOut(true, null)).toBe(false);
+    expect(isSoldOut(true, 2)).toBe(false);
+    expect(isSoldOut(true, 0)).toBe(true);
+    expect(isSoldOut(false, 5)).toBe(true);
+  });
+  it('reads offers from an older database', () => {
+    expect(toOfferFront({ id: ID, title: 'Tap', price_minor: 100 })).toMatchObject({ sectionId: null, stock: null, available: true, soldOut: false });
+  });
+  it('orders offers by section, then name, with unsectioned items last', () => {
+    const sections = [{ id: ID, title: 'A', sort: 1 }, { id: ID2, title: 'B', sort: 2 }];
+    const offers = [{ sectionId: null, title: 'z' }, { sectionId: ID2, title: 'b' }, { sectionId: ID, title: 'y' }, { sectionId: ID, title: 'x' }];
+    expect(sortBySection(offers, sections).map((o) => o.title)).toEqual(['x', 'y', 'b', 'z']);
+  });
+  it('checks the coupon form', () => {
+    expect(couponProblem(emptyCouponDraft)).toBe('shop.err.couponCode');
+    expect(couponProblem({ ...emptyCouponDraft, code: 'SAVE10', value: '95' })).toBe('shop.err.couponValue');
+    expect(couponProblem({ ...emptyCouponDraft, code: 'SAVE10', value: '10', maxUses: '0' })).toBe('shop.err.couponUses');
+    expect(couponProblem({ ...emptyCouponDraft, code: 'SAVE10', value: '10', minTotalBaht: '-5' })).toBe('shop.err.couponMin');
+    expect(couponProblem({ code: 'SAVE10', kind: 'amount', value: '50', minTotalBaht: '300', maxUses: '20' })).toBeNull();
+  });
+  it('sends fulfilment and coupon with the order', () => {
+    const parsed = PlaceOrderInputSchema.parse({ vendorId: ID, items: [{ offerId: ID2, quantity: 1 }], startMs: null, paymentMethod: 'cash', fulfilment: 'pickup', coupon: ' save10 ' });
+    expect(placeOrderRpcArgs(parsed)).toMatchObject({ p_fulfilment: 'pickup', p_coupon: 'save10' });
+    const plain = PlaceOrderInputSchema.parse({ vendorId: ID, items: [{ offerId: ID2, quantity: 1 }], startMs: null, paymentMethod: 'cash' });
+    expect(placeOrderRpcArgs(plain)).toMatchObject({ p_fulfilment: 'at_my_place', p_coupon: null });
+  });
+  it('validates the public shop shape', () => {
+    const shop = { id: ID, shop_name: 'Shop', description: null, address: null, comes_to_you: true, online: true, schedule: [], profile_photo_path: null, rating: null, sections: [], offers: [] };
+    expect(PublicShopSchema.safeParse(shop).success).toBe(true);
+    expect(PublicShopSchema.safeParse({ ...shop, offers: [{ id: 'x' }] }).success).toBe(false);
+  });
+});

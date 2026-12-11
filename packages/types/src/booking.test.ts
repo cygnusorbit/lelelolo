@@ -50,7 +50,7 @@ describe('placing an order from the app', () => {
   it('sends ids and quantities but never a price', () => {
     const input = PlaceOrderInputSchema.parse({ vendorId, items: [{ offerId, quantity: 2 }], startMs: Date.UTC(2026, 11, 11, 3), paymentMethod: 'promptpay' });
     const args = placeOrderRpcArgs(input);
-    expect(args).toEqual({ p_vendor: vendorId, p_items: [{ offer_id: offerId, quantity: 2 }], p_start: '2026-12-11T03:00:00.000Z', p_payment: 'promptpay', p_lat: null, p_lng: null });
+    expect(args).toEqual({ p_vendor: vendorId, p_items: [{ offer_id: offerId, quantity: 2 }], p_start: '2026-12-11T03:00:00.000Z', p_payment: 'promptpay', p_lat: null, p_lng: null, p_fulfilment: 'at_my_place', p_coupon: null });
     expect(JSON.stringify(args)).not.toMatch(/price/i);
   });
   it('rejects an empty cart, bad quantity and unknown payment', () => {
@@ -117,7 +117,7 @@ describe('day and time labels', () => {
 });
 
 describe('order list helpers', () => {
-  const view = (over: Partial<ReturnType<typeof toOrderView>>) => ({ id: 'x', vendorId: 'v', customerId: 'c', status: 'requested', lockedPriceMinor: 0, approvedExtrasMinor: 0, totalMinor: 0, paymentMethod: 'cash', bookedStartMs: null, bookedEndMs: null, proofPhotoCount: 0, createdAtMs: 0, timeZone: 'Asia/Bangkok', ...over }) as ReturnType<typeof toOrderView>;
+  const view = (over: Partial<ReturnType<typeof toOrderView>>) => ({ id: 'x', vendorId: 'v', customerId: 'c', status: 'requested', lockedPriceMinor: 0, approvedExtrasMinor: 0, totalMinor: 0, paymentMethod: 'cash', bookedStartMs: null, bookedEndMs: null, proofPhotoCount: 0, createdAtMs: 0, timeZone: 'Asia/Bangkok', cancelReason: null, rescheduleCount: 0, completionConfirmed: false, completionMethod: null, vendorMarkedPaid: false, paymentConfirmed: false, ...over }) as ReturnType<typeof toOrderView>;
   it('shows the booked time in the provider time zone', () => {
     expect(formatOrderTime(view({ bookedStartMs: Date.UTC(2026, 11, 11, 3) }))).toBe('Fri 11 Dec, 10:00');
     expect(formatOrderTime(view({ bookedStartMs: Date.UTC(2026, 11, 11, 3), timeZone: 'UTC' }))).toBe('Fri 11 Dec, 03:00');

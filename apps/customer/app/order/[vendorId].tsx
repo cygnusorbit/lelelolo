@@ -6,10 +6,10 @@ import { useT } from '@lelelolo/i18n';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
 import {
   bookableStarts, bookingDurationMinutes, formatBaht, formatDay, formatLocalTime, paymentLabel, paymentMethods, upcomingDays, utcOffsetMinutes,
-  localMidnightMs, type TimeRange, type PaymentMethodValue,
+  localMidnightMs, fulfilLabel, fulfilments, sortBySection, type Fulfilment, type OfferFront, type SectionView, type TimeRange, type PaymentMethodValue,
 } from '@lelelolo/types';
-import { Button, Card, Screen, ToggleSwitch } from '@lelelolo/ui';
-import type { BookingInfo, OfferView } from '@lelelolo/supabase';
+import { Button, Card, Screen, TextField, ToggleSwitch } from '@lelelolo/ui';
+import type { BookingInfo } from '@lelelolo/supabase';
 import { useApis, useAuth } from '../../src/state/session';
 import { useSearchCenter } from '../../src/state/useSearchCenter';
 import { VendorReviews } from '../../src/components/VendorReviews';
@@ -25,7 +25,12 @@ export default function OrderScreen() {
   const apis = useApis();
   const { center, source } = useSearchCenter();
 
-  const [offers, setOffers] = useState<OfferView[] | null>(null);
+  const [offers, setOffers] = useState<OfferFront[] | null>(null);
+  const [sections, setSections] = useState<SectionView[]>([]);
+  const [fulfilment, setFulfilment] = useState<Fulfilment>('at_my_place');
+  const [coupon, setCoupon] = useState('');
+  const [following, setFollowing] = useState(false);
+  const [notifyOpen, setNotifyOpen] = useState(false);
   const [info, setInfo] = useState<BookingInfo | null>(null);
   const [busy, setBusy] = useState<TimeRange[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -45,8 +50,10 @@ export default function OrderScreen() {
     if (!apis || !isUuid(vendorId)) return;
     let alive = true;
     (async () => {
-      const [o, b] = await Promise.all([apis.orders.listOffers(vendorId), apis.orders.getBookingInfo(vendorId)]);
+      const [o, b, s, f] = await Promise.all([apis.shopFront.listOffers(vendorId), apis.orders.getBookingInfo(vendorId), apis.shopFront.listSections(vendorId), apis.shopFront.listFavourites()]);
       if (!alive) return;
+      if (s.ok) setSections(s.data);
+      if (f.ok) { const mine = f.data.find((x) => x.vendorId === vendorId); setFollowing(!!mine); setNotifyOpen(mine?.notify ?? false); }
       if (!o.ok) { setLoadError(o.message); return; }
       if (!b.ok) { setLoadError(b.message); return; }
       setOffers(o.data); setInfo(b.data);
@@ -63,6 +70,7 @@ export default function OrderScreen() {
 
   const offset = info ? utcOffsetMinutes(info.timeZone, nowMs) : 0;
   const days = useMemo(() => upcomingDays(nowMs, offset, DAYS_AHEAD), [nowMs, offset]);
+  const shown = useMemo(() => sortBySection(offers ?? [], sections), [offers, sections]);
   const chosen = (offers ?? []).filter((o) => (qty[o.id] ?? 0) > 0);
   const durationMinutes = bookingDurationMinutes(chosen.map((o) => ({ durationMinutes: o.durationMinutes, quantity: qty[o.id] ?? 0 })));
   const total = chosen.reduce((sum, o) => sum + o.priceMinor * (qty[o.id] ?? 0), 0);
@@ -76,6 +84,12 @@ export default function OrderScreen() {
   const setQuantity = (id: string, next: number) => { setQty((q) => ({ ...q, [id]: Math.max(0, Math.min(99, next)) })); setStartMs(null); };
   const canPlace = live && chosen.length > 0 && (!scheduled || startStillValid) && !placing;
 
+  const follow = async (on: boolean, notify: boolean) => {
+    if (!apis || !isUuid(vendorId)) return;
+    const r = await apis.shopFront.setFavourite(vendorId, on, notify);
+    if (r.ok) { setFollowing(on); setNotifyOpen(on && notify); } else setError(r.message);
+  };
+
   const place = async () => {
     if (!apis || !isUuid(vendorId)) return;
     setPlacing(true); setError(null);
@@ -84,6 +98,8 @@ export default function OrderScreen() {
       items: chosen.map((o) => ({ offerId: o.id, quantity: qty[o.id] ?? 1 })),
       startMs: scheduled ? startMs : null,
       paymentMethod: payment,
+      fulfilment,
+      coupon: coupon.trim() === '' ? null : coupon.trim(),
       location: shareLocation && source === 'gps' ? center : null,
     });
     setPlacing(false);
@@ -109,15 +125,24 @@ export default function OrderScreen() {
       {offers === null && !loadError ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('common.loading')}</Text> : null}
       {offers && offers.length === 0 ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('c.place.noServices')}</Text> : null}
 
+      {offers && status === 'signed_in' ? (
+        <>
+          <ToggleSwitch label={t('shop.favourite')} value={following} onValueChange={(v) => { void follow(v, false); }} />
+          {following ? <ToggleSwitch label={t('shop.favourite.notify')} value={notifyOpen} onValueChange={(v) => { void follow(true, v); }} /> : null}
+        </>
+      ) : null}
+
       {offers && offers.length > 0 ? heading(t('c.place.chooseServices')) : null}
-      {(offers ?? []).map((o) => (
+      {shown.map((o, i) => (
         <Card key={o.id}>
+          {sections.find((s) => s.id === o.sectionId) && (i === 0 || shown[i - 1]?.sectionId !== o.sectionId) ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{sections.find((s) => s.id === o.sectionId)?.title}</Text> : null}
           <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700' }}>{o.title}</Text>
+          {o.soldOut ? <Text style={{ color: colors.danger, fontSize: fontSizes.body }}>{t('shop.soldOut')}</Text> : o.stock !== null && o.stock <= 5 ? <Text style={{ color: colors.warning, fontSize: fontSizes.caption }}>{t('shop.left', { n: o.stock })}</Text> : null}
           <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('c.place.priceDuration', { price: formatBaht(o.priceMinor), minutes: o.durationMinutes ?? 60 })}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
             <View style={{ width: spacing.xxl * 2 }}><Button label="−" variant="secondary" onPress={() => setQuantity(o.id, (qty[o.id] ?? 0) - 1)} /></View>
             <Text accessibilityLabel={t('c.place.quantity', { n: qty[o.id] ?? 0 })} style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700', minWidth: spacing.xl, textAlign: 'center' }}>{qty[o.id] ?? 0}</Text>
-            <View style={{ width: spacing.xxl * 2 }}><Button label="+" variant="secondary" onPress={() => setQuantity(o.id, (qty[o.id] ?? 0) + 1)} /></View>
+            <View style={{ width: spacing.xxl * 2 }}><Button label="+" variant="secondary" disabled={o.soldOut} onPress={() => setQuantity(o.id, (qty[o.id] ?? 0) + 1)} /></View>
           </View>
         </Card>
       ))}
@@ -138,6 +163,12 @@ export default function OrderScreen() {
               </View>
             </>
           ) : <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('c.place.noTimeBooked')}</Text>}
+
+          {heading(t('shop.fulfil.title'))}
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+            {fulfilments.map((f) => <Button key={f} label={fulfilLabel[f]} variant={f === fulfilment ? 'primary' : 'secondary'} onPress={() => setFulfilment(f)} />)}
+          </View>
+          <TextField label={t('shop.coupon')} value={coupon} onChangeText={setCoupon} maxLength={16} />
 
           {heading(t('c.place.payment'))}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
