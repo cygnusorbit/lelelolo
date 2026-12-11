@@ -1,7 +1,7 @@
 # lelelolo — live status
 
 Last updated: 2026-12-11
-Current version: 0.0.6
+Current version: 0.0.7
 
 Read together with docs/MASTER_PLAN.md (the full design). Update this file at the end of every
 phase or work session. Build phases below (0-6) are build steps, not the marketing "Releases" in the plan.
@@ -73,4 +73,5 @@ Keys for the Supabase TEST project, Google Maps and the SMS provider (go in .env
 ## Phase 6 (2026-12-11)
 - Built: Thai and English notification text chosen per phone (migration 0011, `send-push`), tap-to-open for both apps. Tests and typecheck pass.
 - Done on TEST: migration 0011 applied and `send-push` redeployed (version 3). Round trip with a fake Thai token passed (HTTP 200, queue row removed, fake token removed). Waiting: a phone check of a real notification.
-- Open: Thai wording review (see Phase 7); no unregister on sign-out.
+- Open: Thai wording review (see Phase 7).
+- Done after Phase 6: sign-out button (customer My orders, vendor Shop profile) that removes this phone's push token first (`signOutWithPush` in packages/supabase/src/pushHook.ts). The vendor shop is set offline before signing out. Unit-tested; not yet tried on a phone. The vendor's saved shop draft stays on the phone after sign-out (the next sign-in replaces it from the server).

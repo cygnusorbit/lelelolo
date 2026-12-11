@@ -399,4 +399,7 @@ export const th: Record<TranslationKey, string> = {
   'photo.tooLarge': 'รูปนี้ใหญ่เกินไป (ไม่เกิน 5 MB)',
   'chat.tooLong': 'ข้อความยาวได้ไม่เกิน {{n}} ตัวอักษร',
   'shop.stillLoading': 'กำลังโหลดร้านของคุณ กรุณาลองอีกครั้งในอีกสักครู่',
+  'auth.signOut': 'ออกจากระบบ',
+  'auth.signOutAsk': 'ออกจากระบบหรือไม่',
+  'auth.signOutBody': 'โทรศัพท์เครื่องนี้จะหยุดได้รับการแจ้งเตือนของบัญชีนี้',
 };

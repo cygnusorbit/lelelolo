@@ -31,7 +31,7 @@ Status: prepared 2026-12-10. Everything below that needs your Apple, Expo or Str
 - Notification language: each phone saves its language (Thai or English, from the phone's own setting) with its token (migration 0011); every queued notification carries both texts and `send-push` picks per phone. The Thai wording was written by Claude and needs a Thai speaker's review before the public beta. Screens inside the apps are still English only until i18next is added.
 - Tap to open: tapping a notification opens its chat, order or request (`notificationTarget` in packages/supabase/src/pushTap.ts, only accepts plain ids). Needs a real phone with a development build to see, so it is covered by unit tests only so far.
 - Order of work when moving a project forward: apply migration 0011 first, then deploy `send-push`, then use the new apps (an app that sends its language to a database without 0011 gets an error from `register_push_token`).
-- Not built yet: no unregister on sign-out (the app has no sign-out button yet).
+- Sign-out: the Sign out button (customer My orders, vendor Shop profile) removes this phone's token before signing out. To check on a phone: sign out, then queue a notification for that account; nothing should arrive.
 
 ## 5. Release 1.1 billing  (YOU, after the beta)
 - Per section 7 of docs/MASTER_PLAN.md: Stripe Billing for Pro and franchise plans, prices from beta data, then affiliate commissions start. Needs a Stripe account (Thailand), products and prices, a webhook Edge Function, and the `fee_plans` table switched from free. Not started: the beta is still free and no payment data exists.

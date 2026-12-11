@@ -4,13 +4,15 @@ import { useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, fontSizes, radius, sizes, spacing } from '@lelelolo/tokens';
-import { Button, LanguageToggle, Screen, TextField } from '@lelelolo/ui';
+import { Button, LanguageToggle, Screen, SignOutButton, TextField } from '@lelelolo/ui';
 import { useApis, useCategories } from '../src/state/AuthProvider';
+import { useSignOut } from '../src/state/PushRegistration';
 import { useVendor } from '../src/state/VendorProvider';
 
 export default function Profile() {
   const t = useT();
-  const { state, dispatch } = useVendor();
+  const { state, dispatch, sync } = useVendor();
+  const signOut = useSignOut();
   const [photoError, setPhotoError] = useState<string | null>(null);
   const [locationMessage, setLocationMessage] = useState<string | null>(null);
   const { categories, source } = useCategories();
@@ -57,6 +59,7 @@ export default function Profile() {
       <Button label={photoShown ? t('vp.changePhoto') : t('vp.addPhoto')} variant="secondary" onPress={pickPhoto} />
       {photoError ? <Text style={{ color: colors.danger, fontSize: fontSizes.caption }}>{photoError}</Text> : null}
       <LanguageToggle />
+      <SignOutButton onSignOut={async () => { await sync.setOnline(false).catch(() => null); return signOut(); }} />
     </Screen>
   );
 }

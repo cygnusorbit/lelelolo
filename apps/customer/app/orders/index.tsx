@@ -3,13 +3,15 @@ import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
 import { sortOrdersForInbox } from '@lelelolo/types';
-import { Button, LanguageToggle, OrderListItem, Screen } from '@lelelolo/ui';
+import { Button, LanguageToggle, OrderListItem, Screen, SignOutButton } from '@lelelolo/ui';
+import { useSignOut } from '../../src/state/PushRegistration';
 import { useAuth, useOrders } from '../../src/state/session';
 
 export default function MyOrders() {
   const router = useRouter();
   const t = useT();
   const { status } = useAuth();
+  const signOut = useSignOut();
   const { orders, error, reload, configured } = useOrders();
 
   return (
@@ -25,6 +27,7 @@ export default function MyOrders() {
       </View>
       {configured && status === 'signed_in' ? <Button label={t('orders.myRequests')} variant="secondary" onPress={() => router.push('/requests')} /> : null}
       <LanguageToggle />
+      {status === 'signed_in' ? <SignOutButton onSignOut={signOut} /> : null}
       {configured ? <Button label={t('common.refresh')} variant="secondary" onPress={() => { void reload(); }} /> : null}
     </Screen>
   );

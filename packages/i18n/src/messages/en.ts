@@ -401,6 +401,9 @@ export const en = {
   'photo.tooLarge': 'That photo is too large (5 MB at most)',
   'chat.tooLong': 'Messages can be up to {{n}} characters',
   'shop.stillLoading': 'Still loading your shop. Please try again in a moment',
+  'auth.signOut': 'Sign out',
+  'auth.signOutAsk': 'Sign out?',
+  'auth.signOutBody': 'This phone will stop getting notifications for this account.',
 } as const;
 
 export type TranslationKey = keyof typeof en;

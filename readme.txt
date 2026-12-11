@@ -1,6 +1,6 @@
 LELELOLO - nearby services marketplace
 ======================================
-Version: 0.0.6
+Version: 0.0.7
 Design doc: docs/MASTER_PLAN.md (master copy; the claude.ai Project doc design/nearby-services-marketplace-design.md is a synced copy)
 Live status: docs/STATUS.md. Claude Code loads CLAUDE.md + both docs automatically each session. Check with: npm run docs:check
 Stack: Expo (customer + vendor apps), Supabase (Postgres, RLS), Next.js website (admin and franchise dashboard), TypeScript monorepo (npm workspaces + Turborepo).
@@ -41,6 +41,9 @@ RULES
   - Update this changelog BEFORE every git push.
 
 CHANGELOG
+  == 0.0.7 (released 2026-12-11) ==
+  2026-12-11  Sign-out button in both apps (customer My orders, vendor Shop profile; asks first). It removes this phone's push token before signing out, never waits more than 5 seconds for that, and the vendor shop goes offline first. 7 new tests.
+  2026-12-11  Sign-out button that removes the push token
   == 0.0.6 (released 2026-12-11) ==
   2026-12-11  New package packages/i18n (i18next core plus a small React context): the apps now run in Thai or English. The language starts from the phone's setting, can be switched with a slide toggle (vendor Shop profile, customer My orders) and is saved on the phone. Missing Thai text is a type error.
   2026-12-11  Shared wording moved to the catalog (397 messages in packages/i18n/src/messages): order, payment and photo labels, server error messages, request and booking text, validation messages, weekday and month names, distance and time-ago formats. Tests keep English as the default.
