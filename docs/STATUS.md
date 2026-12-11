@@ -65,5 +65,5 @@ Keys for the Supabase TEST project, Google Maps and the SMS provider (go in .env
 
 ## Phase 6 (2026-12-11)
 - Built: Thai and English notification text chosen per phone (migration 0011, `send-push`), tap-to-open for both apps. Tests and typecheck pass.
-- Waiting: migration 0011 and the `send-push` redeploy on TEST (Supabase asked for confirmation), then a phone check of a real notification.
+- Done on TEST: migration 0011 applied and `send-push` redeployed (version 3). Round trip with a fake Thai token passed (HTTP 200, queue row removed, fake token removed). Waiting: a phone check of a real notification.
 - Open: Thai wording review; in-app Thai (i18next); no unregister on sign-out.
