@@ -1,5 +1,5 @@
 import { Pressable, Text } from 'react-native';
-import { colors, fontSizes, minHitArea, radius, sizes, spacing } from '@lelelolo/tokens';
+import { colors, fontSizes, fontWeights, minHitArea, radius, sizes, spacing } from '@lelelolo/tokens';
 
 export type ButtonProps = { label: string; onPress: () => void; variant?: 'primary' | 'secondary'; disabled?: boolean };
 
@@ -23,7 +23,7 @@ export const Button = ({ label, onPress, variant = 'primary', disabled = false }
         opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
       })}
     >
-      <Text style={{ color: primary ? colors.primaryText : colors.text, fontSize: fontSizes.body, fontWeight: '500' }}>{label}</Text>
+      <Text style={{ color: primary ? colors.primaryText : colors.text, fontSize: fontSizes.body, fontWeight: fontWeights.bold }}>{label}</Text>
     </Pressable>
   );
 };

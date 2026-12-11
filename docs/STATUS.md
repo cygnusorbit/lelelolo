@@ -7,6 +7,8 @@ Read together with docs/MASTER_PLAN.md (the full design). Update this file at th
 phase or work session. Build phases below (0-6) are build steps, not the marketing "Releases" in the plan.
 
 ## Current position
+- Gaps: see "Release 1 gaps" below (audit 2026-12-11). Next build order: coin value, affiliate program in the apps, Grab-style Account/Settings and Home (Phase 15), Request now ringing push, franchise brand and territory, vendor invite campaigns.
+- Latest (2026-12-11, evening): Phase 14, Grab-style design with admin colours and home widgets (migration 0019, see its section). Unreleased; apply 0019 on TEST before trying the new apps.
 - Build phases 0-6 are built (see table), plus 3b. Version 0.0.2 is released; everything since (Phases 3b, 5, 6) is unreleased and goes out as **0.0.3** on the next major push.
 - Next: connect a real Supabase TEST project and run the whole flow on real phones (nothing has run outside the in-process test database), then payments and reviews.
 - Run `npm install` after pulling: apps/web and expo-image-picker (customer app) add dependencies.
@@ -63,6 +65,42 @@ Keys for the Supabase TEST project, Google Maps and the SMS provider (go in .env
 - By design: vendor 'Minutes to arrive' is prefilled from distance at 25 km/h. Offer distance is a snapshot at offer time; order tracking distance is live.
 - Open: PostGIS in public schema and spatial_ref_sys RLS (deferred, risky to move).
 
+## Release 1 gaps (audit 2026-12-11, MASTER_PLAN checked item by item against migrations, app routes and website pages)
+Not built or only partly built. Keep this list current: tick an item off here when it is built.
+
+**Build order agreed so far (recommended):** 1 coin value, 2 affiliate program in the apps, 3 Grab-style Account/Settings and Home (Phase 15), 4 Request now ringing push, 5 franchise brand and territory, 6 vendor invite campaigns.
+
+- **Coins and tokens:** no `token_rates` (coins have no baht value; rewards write `fiat_value_minor = 0`); token types lack scope, expiry and caps; no badges; reward rules lack conditions (order value, rating), active dates, territory and budget; no Master page for token types and rates.
+- **Affiliate program (Release 1.1):** database and Master Affiliates page exist (`affiliates`, `referrals`, `affiliate_commissions`, `apply_affiliate`, `use_referral_code`). Missing: "Become an affiliate" and "Enter a referral code" screens (no app calls either function); affiliate dashboard (referrals, earnings); link and QR for the code; per-plan rates and commission months (one rate per affiliate today); refund window before approval; monthly payout batches and report; tax withholding. Note: the invite cards on the Rewards screens are the coin-based vendor invitations (Phase 12), not the affiliate program.
+- **Franchise:** no territory polygon (no map routing of customers and providers); no brand fields (display name, logo, subdomain, LINE Official Account, message templates; only colours exist since Phase 14); no franchise earnings.
+- **Vendor invitations:** no campaigns (CSV upload, SMS/LINE/email, schedule), no automatic follow-ups, no funnel tracking, no printable QR posters, no deep links.
+- **Categories:** no required verification documents, disclaimer text or privacy level per category.
+- **Vendors:** no shop logo or banner; no verification documents, so "verified" is always off; no earnings screen; Pro features not built (customer list, earnings reports, search boost, shop themes, shop stats); no founding-vendor badge.
+- **Offers:** no photos, variants or "from" price shown on the map card (offers have type, title, price, stock, availability, section, duration, service location).
+- **Look Around:** no price-range filter, rating filter, or services/products filter; pins are not profile photos.
+- **Request now:** no ringing push with countdown (providers poll every 8 s); radius steps 3/5/10 km are fixed in SQL (`app.request_radius_m`), not set by admin.
+- **Tracking:** no "leave now" reminder or "running late" warning for booked slots; no "I'm on my way" for a customer travelling to the provider; no directions button.
+- **Chat:** no typing indicator, no read receipts shown (only unread counts), one photo per message.
+- **Customer alerts:** saved-place alerts not built; favourite notifications (online, new offer, coupon) not built.
+- **Beta:** no founding-member badges or rewards; no feedback button on every screen (feedback is in Settings); no analytics events (PostHog); beta data dashboard only partial (franchise stats, most wanted, reward cost report).
+- **Platform basics:** no onboarding flow, no deep links, no legal pages (terms, privacy).
+- **Release 1.1 (expected later):** Stripe Billing not started.
+
+**Built and working (for comparison):** Look Around (map, grid, filters, live counts), shop front with sections, cart, coupons, favourites and public web page; ordering and time-slot booking with price lock; Request now with offers and widening radius; tracking; proof photos with GPS; completion code; reviews and ratings; reschedule, no-show strikes, disputes; rewards with XP, levels and holds; provider and handyman invites; most wanted; moderation; account deletion and data export; Thai and English; push; admin colours and home widgets.
+
+## Phase 14 (2026-12-11): Grab-style design, admin colours and home widgets
+- Built: migration 0019 (`app_appearance`, `home_widgets`; functions `get_appearance`, `set_appearance`, `reset_appearance`, `get_home_widgets`, `set_home_widgets`, `reset_home_widgets`, `my_inbox`). Colours: one platform row plus one per white-label franchise; the table itself refuses colours that break the contrast rules (same rules as `CONTRAST_RULES` in packages/tokens, WCAG 2.1 AA).
+- Apps: bottom tabs in `app/(tabs)` (customer: Home, Activity, Messages, Rewards, Account; provider: Home, Jobs, Orders, Messages, Account). Grab-style home: coloured header with greeting and search, then the widgets the admin switched on, in the admin's order. Look Around moved to `/look-around` (opened from search, service tiles, Near you and the map card). The menu that sat under My orders is now the Account tab; Activity lists orders by shop name with an empty state; Messages tab with unread counts and a tab badge. Old route files were renamed, not deleted; push-notification targets did not change.
+- Theme: `ThemeProvider` (packages/ui) puts the saved colours in place before the first screen, then waits at most 1.5 s for the server's. A change found later is saved and shows at the next app start, so colours never change mid-use and navigation is never reset. Primary #1494B8. `primarySoft` (tiles, banners) and `primaryInk` (small text, chat bubbles, badges; 4.7:1 on white) are worked out from the primary.
+- Website: Appearance and Home widgets (Master, platform); Franchise appearance and Franchise widgets (white-label franchises; the Master picks one). Colour picker plus hex per colour, live phone preview, the same contrast check as the database. Fix: `useLoad` now always runs the latest query (Order rules and Most wanted reloaded with the old franchise when the pick changed).
+- Polish (from the hand-off note): standard empty-state card (`EmptyState`) on Notifications, My requests, provider Jobs and Reviews, Activity, Messages; button labels are bold (needed for white text on the brand colour); the only Modal (filters) already has its own safe area and Look Around now has a native header.
+- Decisions: a shared palette filled in before the first draw instead of changing 46 files to a `useTheme()` hook; only white-label franchises get their own colours and widgets (as in the plan); the provider's online switch and setup steps are fixed, not widgets, so an admin cannot hide them; #1494B8 on white is 3.5:1 (enough for buttons, switches and large bold text, not small text), so small text uses the darker ink; Grab's layout and navigation are mirrored, not its logo, artwork or green; the website keeps the default colours (admin palette is for the apps).
+- Tests: palette (6), widget lists and inbox rows (3), database (14: colours, widgets, inbox). The whole suite passes in a scratch copy; both apps bundle with Metro (`expo export`); the route trees were checked with expo-router's route builder; the website builds (`next build`).
+- Done on TEST (2026-12-11): migration 0019 applied and checked (default colours, both widget lists, contrast maths equal to packages/tokens, guests cannot read the inbox or change colours; security advisor: only the intended public read of colours and widgets is new).
+- Not verified: nothing was opened in the Simulator or a browser against Supabase; Thai layouts not seen (tab labels and stat cards wrap to two lines by design).
+- YOU, after this lands: `npm install` (the apps now declare @expo/vector-icons and @lelelolo/discovery, both already installed; commit package-lock.json), then run docs/TEST_CHECKLIST.md "Phase 14" (0019 is already on TEST).
+- Open: an icon column for categories (tile icons are picked from words in the category name today); dark mode; daily earnings on the provider home (orders have no done time yet).
+
 ## Phases 9-13 (2026-12-11, built together, goes out as one push)
 - Migrations 0013 to 0018 are applied on the TEST project (0018 only pins the search path of app.level_for). Apply them in order before using the new apps.
 - 9 platform basics (0013): notification prefs, notification list, feedback, blocking (chat only), content reports, data export, account deletion request, consents. Screens: Settings, Notifications, Safety in both apps.
@@ -71,7 +109,7 @@ Keys for the Supabase TEST project, Google Maps and the SMS provider (go in .env
 - 12 rewards and invites (0016, 0017): XP and levels (level = 1 + floor(sqrt(xp / 100))), held rewards (`hold_days` per rule), 20 rewards a day cap with a flag, disputes (open within 30 days of the order being created), invite codes (V... for providers, H... for handymen), unmet demand (service kind and a coarse 0.05 degree cell only, never a person), Master tools. Blocking affects chat only.
 - 13 admin website: franchise pages Moderation, Most wanted, Order rules; Master Rewards page with XP, hold days and a cost report. The Overview dashboard (franchise_stats) was not extended.
 - Decisions to copy into docs/MASTER_PLAN.md and the Project design doc: deletion is a request finished by an admin; the searcher's location is still never stored; reward holds are per rule; the 20-a-day cap is fixed in the database; the dispute window is 30 days from order creation (orders have no done timestamp).
-- Not built (Phase 14 and later): background tracking (needs a development build and a paid Apple account), Android build, deleting the sign-in account itself (needs the service key, never used here), legal text, shop logo and banner upload, QR codes and deep-link invites, onboarding, analytics events, a feedback button on every screen, missions and contests, automatic reminder follow-ups, "many accounts from one device" flag.
+- Not built (later): background tracking (needs a development build and a paid Apple account), Android build, deleting the sign-in account itself (needs the service key, never used here), legal text, shop logo and banner upload, QR codes and deep-link invites, onboarding, analytics events, a feedback button on every screen, missions and contests, automatic reminder follow-ups, "many accounts from one device" flag.
 - Needs a manual check in the Simulator (docs/TEST_CHECKLIST.md, Phases 9-13): the screens typecheck and the shared logic and database rules are tested, but none of it was clicked through.
 
 ## Phase 8 (2026-12-11)

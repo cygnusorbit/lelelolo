@@ -78,10 +78,10 @@ export const ChatThread = ({ messages, myUserId, onSend, maxLength = 2000, pickP
         renderItem={({ item }) => {
           const mine = item.senderId === myUserId;
           return (
-            <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '80%', backgroundColor: mine ? colors.primary : colors.surface, borderRadius: radius.md, padding: spacing.md, borderWidth: mine ? 0 : sizes.borderThin, borderColor: colors.border }}>
+            <View style={{ alignSelf: mine ? 'flex-end' : 'flex-start', maxWidth: '80%', backgroundColor: mine ? colors.primaryInk : colors.surface, borderRadius: radius.md, padding: spacing.md, borderWidth: mine ? 0 : sizes.borderThin, borderColor: colors.border }}>
               {item.imagePath ? <ChatPhoto path={item.imagePath} photoUrl={photoUrl} /> : null}
-              {item.body.length > 0 ? <Text style={{ color: mine ? colors.primaryText : colors.text, fontSize: fontSizes.body }}>{item.body}</Text> : null}
-              <Text style={{ color: mine ? colors.primaryText : colors.textMuted, fontSize: fontSizes.caption, marginTop: spacing.xs }}>{timeOf(item.createdAtMs)}</Text>
+              {item.body.length > 0 ? <Text style={{ color: mine ? colors.onPrimaryInk : colors.text, fontSize: fontSizes.body }}>{item.body}</Text> : null}
+              <Text style={{ color: mine ? colors.onPrimaryInk : colors.textMuted, fontSize: fontSizes.caption, marginTop: spacing.xs }}>{timeOf(item.createdAtMs)}</Text>
             </View>
           );
         }}

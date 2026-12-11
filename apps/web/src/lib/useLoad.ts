@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { friendlyOrderError } from '@lelelolo/types';
 
 /** Runs a query when the page opens, again on demand, and again whenever refreshKey changes. Errors are shown in plain words. */
@@ -7,11 +7,13 @@ export const useLoad = <T,>(run: () => PromiseLike<{ data: T | null; error: { me
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  // Always run the latest query: it closes over values (such as the picked franchise) that change after the page opens.
+  const runRef = useRef(run);
+  runRef.current = run;
   const reload = useCallback(async () => {
-    const r = await run();
+    const r = await runRef.current();
     if (r.error) setError(friendlyOrderError(r.error.message)); else { setError(null); setData(r.data); }
     setLoading(false);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => { if (enabled) void reload(); }, [enabled, reload, refreshKey]);
   return { data, error, loading, reload };

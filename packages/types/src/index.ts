@@ -7,6 +7,7 @@ export * from './privacy';
 export * from './availability';
 export * from './rewards';
 export * from './seed';
+export * from './appearance';
 export * from './tracking';
 export * from './request';
 export * from './money';

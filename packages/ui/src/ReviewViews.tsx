@@ -64,7 +64,7 @@ export const ReviewSummary = ({ stats, stars, onStars, tag, onTag }: ReviewSumma
           key={b.stars} accessibilityRole="button" accessibilityState={{ selected: stars === b.stars }} accessibilityLabel={`${translate('review.starsLabel', { n: b.stars })}: ${b.count}`}
           onPress={() => onStars(stars === b.stars ? null : b.stars)} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: minHitArea }}
         >
-          <Text style={{ color: stars === b.stars ? colors.primary : colors.text, fontSize: fontSizes.body, width: sizes.labelColumn / 2, fontWeight: stars === b.stars ? '700' : '400' }}>{b.stars} ★</Text>
+          <Text style={{ color: stars === b.stars ? colors.primaryInk : colors.text, fontSize: fontSizes.body, width: sizes.labelColumn / 2, fontWeight: stars === b.stars ? '700' : '400' }}>{b.stars} ★</Text>
           <View style={{ flex: 1, height: spacing.sm, backgroundColor: colors.border, borderRadius: radius.pill }}>
             <View style={{ width: `${Math.round(b.share * 100)}%`, height: spacing.sm, backgroundColor: stars === b.stars ? colors.primary : colors.warning, borderRadius: radius.pill }} />
           </View>

@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { translate } from '@lelelolo/i18n';
 import { z } from 'zod';
-import { MessageRowSchema, toMessageView, type MessageView } from '@lelelolo/types';
+import { InboxRowSchema, MessageRowSchema, toInboxItem, toMessageView, type InboxItem, type MessageView } from '@lelelolo/types';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
 export const MAX_MESSAGE_LENGTH = 2000; // same limit as messages_body_len in 0003
@@ -29,6 +29,13 @@ export const createChatApi = (client: SupabaseClient) => ({
     if (error) return failed(error);
     const rows = z.array(ConversationRow).safeParse(data);
     return rows.success ? ok(rows.data.map((r) => ({ id: r.id, orderId: r.order_id }))) : unexpected();
+  },
+  /** The messages inbox: one row per chat, newest first, with the other side's shop name or first name, the last message and the unread count. */
+  async inbox(): Promise<ApiResult<InboxItem[]>> {
+    const { data, error } = await client.rpc('my_inbox');
+    if (error) return failed(error);
+    const rows = z.array(InboxRowSchema).safeParse(data);
+    return rows.success ? ok(rows.data.map(toInboxItem)) : unexpected();
   },
 
   async listMessages(conversationId: string): Promise<ApiResult<MessageView[]>> {

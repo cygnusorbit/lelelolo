@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Modal, Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
-import { Button, Screen } from '@lelelolo/ui';
+import { Screen } from '@lelelolo/ui';
 import { useCatalog } from '../src/data/useCatalog';
 import { useApis, useAuth } from '../src/state/session';
 import { useLookAround } from '../src/state/useLookAround';
@@ -21,7 +21,8 @@ export default function LookAround() {
   const [mode, setMode] = useRememberedView();
   const { center, source } = useSearchCenter();
   const { vendors, categories, source: catalogSource } = useCatalog();
-  const la = useLookAround(vendors, center);
+  const { category } = useLocalSearchParams<{ category?: string }>();
+  const la = useLookAround(vendors, center, category ? [category] : []);
   const router = useRouter();
   const { status } = useAuth();
   const apis = useApis();
@@ -51,13 +52,11 @@ export default function LookAround() {
   };
 
   return (
-    <Screen title={t('c.home.title')} safeTop>
+    <Screen>
       <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>
         {t('c.home.beta', { source: catalogSource === 'live' ? t('c.home.live') : t('c.home.sample'), denied: source === 'denied' ? t('c.home.locOff') : '', n: la.results.length })}
       </Text>
       <ViewSwitch mode={mode} onChange={setMode} onOpenFilters={() => setFiltersOpen(true)} />
-      <Button label={t('c.home.requestNow')} onPress={() => router.push(status === 'signed_in' ? '/request/new' : '/sign-in')} />
-      <Button label={status === 'signed_in' ? t('c.home.myOrders') : t('common.signIn')} variant="secondary" onPress={() => router.push(status === 'signed_in' ? '/orders' : '/sign-in')} />
       {chatError ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.caption }}>{chatError}</Text> : null}
       <View style={{ flex: 1, marginHorizontal: -spacing.lg }}>
         {mode === 'map' ? (

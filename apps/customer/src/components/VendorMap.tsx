@@ -24,7 +24,7 @@ const regionToBounds = (r: Region): Bounds => ({
 
 const Pin = ({ label, badge, active }: { label: string; badge?: string; active?: boolean }) => (
   <View style={{ width: sizes.pin, height: sizes.pin, borderRadius: radius.pill, backgroundColor: active ? colors.primary : colors.surface, borderWidth: sizes.borderThick, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-    <Text style={{ color: active ? colors.primaryText : colors.primary, fontWeight: '700', fontSize: fontSizes.body }}>{label}</Text>
+    <Text style={{ color: active ? colors.primaryText : colors.primaryInk, fontWeight: '700', fontSize: fontSizes.body }}>{label}</Text>
     {badge ? <Text style={{ position: 'absolute', bottom: -spacing.md, fontSize: fontSizes.caption, color: colors.textMuted }}>{badge}</Text> : null}
   </View>
 );

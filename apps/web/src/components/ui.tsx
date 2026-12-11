@@ -1,6 +1,6 @@
 'use client';
 import type { CSSProperties, ReactNode } from 'react';
-import { colors, fontSizes, minHitArea, radius, sizes, spacing } from '@lelelolo/tokens';
+import { colors, fontSizes, fontWeights, minHitArea, radius, sizes, spacing } from '@lelelolo/tokens';
 
 const base: CSSProperties = { fontSize: fontSizes.body, color: colors.text };
 
@@ -24,7 +24,7 @@ export const Button = ({ label, onClick, variant = 'primary', disabled = false, 
     onClick={onClick}
     disabled={disabled}
     style={{
-      minHeight: minHitArea, padding: `0 ${spacing.lg}px`, borderRadius: radius.md, fontSize: fontSizes.body, fontWeight: 500, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1,
+      minHeight: minHitArea, padding: `0 ${spacing.lg}px`, borderRadius: radius.md, fontSize: fontSizes.body, fontWeight: fontWeights.bold, cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.5 : 1,
       background: variant === 'primary' ? colors.primary : colors.background, color: variant === 'primary' ? colors.primaryText : colors.text,
       border: variant === 'primary' ? 'none' : `${sizes.borderThin}px solid ${colors.border}`,
     }}

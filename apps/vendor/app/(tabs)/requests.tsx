@@ -4,10 +4,10 @@ import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
 import { etaMinutes, formatBaht, formatCountdown, formatDistance, paymentLabel, requestSecondsLeft, type OpenRequestView } from '@lelelolo/types';
-import { Button, Card, Screen, TextField } from '@lelelolo/ui';
+import { Button, Card, EmptyState, Screen, TextField } from '@lelelolo/ui';
 import { bahtToMinor } from '@lelelolo/vendor-core';
-import { useApis, useCategories, useOpenRequests } from '../src/state/AuthProvider';
-import { useVendor } from '../src/state/VendorProvider';
+import { useApis, useCategories, useOpenRequests } from '../../src/state/AuthProvider';
+import { useVendor } from '../../src/state/VendorProvider';
 
 const OfferForm = ({ request, categoryName, nowMs, onDone }: { request: OpenRequestView; categoryName: string; nowMs: number; onDone: () => Promise<void> }) => {
   const t = useT();
@@ -82,7 +82,7 @@ export default function Requests() {
           <Button label={t('vr.backToShop')} variant="secondary" onPress={() => router.replace('/')} />
         </View>
       ) : null}
-      {canAnswer && requests.length === 0 ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('vr.none')}</Text> : null}
+      {canAnswer && requests.length === 0 ? <EmptyState title={t('vr.none')} /> : null}
       {requests.map((r) => <OfferForm key={r.id} request={r} categoryName={categories.find((c) => c.id === r.categoryId)?.name ?? t('vr.service')} nowMs={nowMs} onDone={reload} />)}
       {error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{error}</Text> : null}
     </Screen>

@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
 import { MAX_REVIEW_REPLY } from '@lelelolo/types';
-import { Button, ReviewCard, Screen, TextField } from '@lelelolo/ui';
+import { Button, EmptyState, ReviewCard, Screen, TextField } from '@lelelolo/ui';
 import { useApis, useAuth, useShopReviews } from '../src/state/AuthProvider';
 
 /** The shop's own reviews, newest first. A shop can answer each review once, in public. */
@@ -30,7 +30,7 @@ export default function Reviews() {
   return (
     <Screen scroll>
       {items === null ? <Text style={{ color: error ? colors.danger : colors.textMuted, fontSize: fontSizes.body }}>{error ?? t('common.loading')}</Text> : null}
-      {items !== null && items.length === 0 ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('review.shop.empty')}</Text> : null}
+      {items !== null && items.length === 0 ? <EmptyState title={t('review.shop.empty')} /> : null}
       {(items ?? []).map((r) => (
         <ReviewCard
           key={r.id} review={r}

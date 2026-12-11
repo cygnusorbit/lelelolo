@@ -13,6 +13,7 @@
     "@lelelolo/types": "*"
   },
   "peerDependencies": {
+    "@expo/vector-icons": "*",
     "react": "*",
     "react-native": "*",
     "react-native-safe-area-context": "*"

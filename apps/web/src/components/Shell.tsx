@@ -14,11 +14,15 @@ const NAV: readonly { href: string; label: string; area: Area }[] = [
   { href: '/admin/rewards', label: 'Rewards', area: 'master' },
   { href: '/admin/fees', label: 'Fee plans', area: 'master' },
   { href: '/admin/affiliates', label: 'Affiliates', area: 'master' },
+  { href: '/admin/appearance', label: 'Appearance', area: 'master' },
+  { href: '/admin/widgets', label: 'Home widgets', area: 'master' },
   { href: '/franchise', label: 'My franchise', area: 'franchise' },
   { href: '/franchise/reviews', label: 'Reviews', area: 'franchise' },
   { href: '/franchise/moderation', label: 'Moderation', area: 'franchise' },
   { href: '/franchise/demand', label: 'Most wanted', area: 'franchise' },
   { href: '/franchise/rules', label: 'Order rules', area: 'franchise' },
+  { href: '/franchise/appearance', label: 'Franchise appearance', area: 'franchise' },
+  { href: '/franchise/widgets', label: 'Franchise widgets', area: 'franchise' },
 ];
 
 /** Page frame with navigation. Sends signed-out people to sign-in and shows a plain message to anyone without access. */
@@ -50,7 +54,7 @@ export const Shell = ({ area, title, children }: { area: Area; title: string; ch
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', minHeight: '100vh' }}>
       <nav aria-label="Main" style={{ width: 220, flexShrink: 0, padding: spacing.lg, borderRight: `${sizes.borderThin}px solid ${colors.border}`, background: colors.surface, display: 'flex', flexDirection: 'column', gap: spacing.xs }}>
-        <strong style={{ fontSize: fontSizes.title, color: colors.primary }}>Lelelolo</strong>
+        <strong style={{ fontSize: fontSizes.title, color: colors.primaryInk }}>Lelelolo</strong>
         <span style={{ fontSize: fontSizes.caption, color: colors.textMuted, marginBottom: spacing.md }}>Beta · {role === 'master' ? 'Master admin' : 'Franchise'}</span>
         {NAV.filter((n) => canOpen(role, n.area)).map((n) => (
           <Link key={n.href} href={n.href} style={{ padding: `${spacing.sm}px ${spacing.md}px`, borderRadius: radius.md, color: colors.text, textDecoration: 'none', fontSize: fontSizes.body }}>{n.label}</Link>

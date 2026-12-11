@@ -150,6 +150,8 @@ export const friendlyOrderError = (message: string): string => {
     [/only the provider can add photos/i, 'err.photosProviderOnly'],
     [/too many photos/i, 'err.photosMax'],
     [/invalid photo path/i, 'err.photoBad'],
+    [/colours too close together|hex value like/i, 'err.coloursUnreadable'],
+    [/only white-label franchises/i, 'err.whiteLabelOnly'],
     [/invalid quantity/i, 'err.quantity'],
     [/must be approved before going online/i, 'err.approveFirst'],
     [/only the franchise can approve/i, 'err.franchiseApproves'],

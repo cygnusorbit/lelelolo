@@ -10,6 +10,8 @@
     "ios": "expo run:ios"
   },
   "dependencies": {
+    "@expo/vector-icons": "^14.0.4",
+    "@lelelolo/discovery": "*",
     "@lelelolo/i18n": "*",
     "@lelelolo/supabase": "*",
     "@lelelolo/tokens": "*",

@@ -88,3 +88,18 @@ The vendor app ran from its own Metro server (apps/vendor, port 8082 this time) 
 9. [ ] Look Around with a category that has no provider: Most wanted on the website counts it (no person, no place).
 10. [ ] Settings: Request account deletion; the shop disappears from Look Around; the Master marks it done on Moderation.
 11. [ ] Switch both apps to Thai: every new screen and error is Thai.
+
+## Phase 14 design, colours and widgets (to run by hand; not run yet)
+Apply migration 0019 to TEST first. Customer: `bash scripts/dev-customer.sh`; provider: `bash scripts/dev-vendor.sh`; website: `npm run dev -w apps/web`.
+1. [ ] Customer app opens on Home: blue (#1494B8) header with greeting and search, white sheet, service tiles (two rows of four), Request now, invite banner, Near you, map card, coins (or a sign-in card), recent orders. Bottom tabs: Home, Activity, Messages, Rewards, Account.
+2. [ ] Tap a service tile: Look Around opens on that one category. Tap the search bar or "See all": Look Around opens with all categories. Back returns to Home.
+3. [ ] Activity: orders show the shop name; with no orders an empty card with "Find a provider". "My requests" row opens the requests list.
+4. [ ] Messages: chats with shop names, newest first; an unread chat is bold with a count and the tab shows a badge; opening the chat and coming back clears it.
+5. [ ] Account: My requests, Notifications (with unread count), Settings, language switch, Sign out. Signed out: a sign-in card.
+6. [ ] Provider app opens on Home: shop name in the blue header, online switch card, "To finish" rows when setup is incomplete, Your jobs (three numbers), Requests near you (online only), Coming up, rating, coins. Tabs: Home, Jobs, Orders, Messages, Account. Account lists shop profile, shop front, services, hours, reviews, rewards, notifications, settings.
+7. [ ] Website as Master: Appearance. Change the brand colour, watch the preview, try white text on white (Save is blocked with a contrast message), save a readable colour, close and reopen the app: the new colour shows. "Back to default colours" restores #1494B8.
+8. [ ] Website as Master: Home widgets. Hide "Near you", move "Coins and level" to the top, save; reopen the customer Home: the order follows. Same for the provider app.
+9. [ ] White-label: set a franchise to white_label (SQL), open Franchise appearance as its staff, save a different colour: only users in that franchise get it; a standard franchise's staff see "uses the platform colours".
+10. [ ] Order rules and Most wanted as Master: switching the franchise picker reloads the right franchise (useLoad fix).
+11. [ ] Thai: switch both apps to Thai; tab labels, home widgets and empty states are Thai and nothing is cut off.
+12. [ ] Push tap: a chat notification still opens the chat, an order notification the order (routes unchanged).

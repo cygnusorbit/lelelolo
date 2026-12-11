@@ -64,7 +64,7 @@ Three products in total: the **customer app** and the **vendor app** (both mobil
 - **Translations:** i18next, with Thai and English at launch.
 - **Push:** Expo Notifications. **Payments:** Stripe Billing for vendor and franchise fees (Release 1.1, after the free beta), and Stripe Connect with PromptPay and cards for in-app payments (Release 2).
 - **Operations:** EAS Build and Update, Sentry, PostHog, and GitHub Actions running tests on security rules.
-- **Interface rule:** slide toggles replace check marks everywhere (filters, settings, online/offline). Colours, spacing, sizes and fonts come only from the shared design tokens.
+- **Interface rule:** slide toggles replace check marks everywhere (filters, settings, online/offline). Colours, spacing, sizes and fonts come only from the shared design tokens. The seven brand colours (brand colour, text on it, background, cards, lines, text, soft text) are set by the Master for the platform and by white-label franchises for their area (website: Appearance); the database refuses colours below WCAG AA contrast. Layout and navigation follow Grab: bottom tabs (customer Home, Activity, Messages, Rewards, Account; provider Home, Jobs, Orders, Messages, Account) and a home screen made of widgets that admins switch on and order (website: Home widgets). Default brand colour #1494B8.
 
 ### Development environment and dependency pins (decided 2026-12-10)
 - **Node 22 LTS** on the Mac: `export PATH="$(brew --prefix node@22)/bin:$PATH"`. Node 26 breaks Expo and `pod install`. npm 10.9.9 (the `packageManager` field).
@@ -77,7 +77,7 @@ Three products in total: the **customer app** and the **vendor app** (both mobil
 
 ## 6. Core concepts (data model)
 - **Tenant:** every business table carries `franchise_id`. Row-level security checks the user's role and franchise. Areas without a franchisee belong to the Master's own franchise.
-- **Franchise brand:** plan (`standard` | `white_label`), display name, logo, colours, web subdomain or custom domain, LINE Official Account, and message templates. Standard franchises use the platform's brand.
+- **Franchise brand:** plan (`standard` | `white_label`), display name, logo, colours, web subdomain or custom domain, LINE Official Account, and message templates. Standard franchises use the platform's brand. App colours and home widgets are stored per white-label franchise (`app_appearance`, `home_widgets`, migration 0019); standard franchises use the platform's.
 - **Category:** set up by admin and grouped (Home services, Health, Legal and finance, Engineering and technical, Education, Events). For each category, admin sets the allowed offer types, required verification documents, disclaimer text and privacy level. Adding a profession is a settings change.
 - **Offer:** what a vendor sells, with `type` = `service` | `product` | `expert_question` | `event` | `voucher`. It has a title, photos, price or "from" price, duration, stock and variants for products, accepted payment methods, and a **service location**: `at_customer` | `at_vendor` | `either` | `vendor_delivers` | `online`. The service location decides whether the job uses delivery-style tracking or directions.
 - **Post:** something a customer or employer publishes, with `type` = `task_request` (vendors quote) | `hiring` (workers apply).
@@ -308,7 +308,7 @@ Supabase MCP (connected to the test project only), GitHub MCP, Stripe MCP, Sentr
 - Single-level affiliates, organizers selling only their own tickets, vendor-only selling until Release 6, and broadcast dispatch for drivers.
 
 ## 12. Left to the builder
-Visual design, the starting category list and icons, seed data, pagination, exact rate limits and caps, the layout of the schedule editor, and the text of notifications.
+The starting category list and icons (visual design is decided: Grab-style layout, see the interface rule), seed data, pagination, exact rate limits and caps, the layout of the schedule editor, and the text of notifications.
 
 ## 13. Risk to watch
 Release 1 is still substantial: the marketplace, Request now with live tracking, chat, the franchise layer and white-label branding. Background location needs careful app-store permission wording to pass review. If time runs short again, the next items to move to Release 1.5 are vendor coupons, favourite notifications and the white-label booking pages (keep in-app branding).

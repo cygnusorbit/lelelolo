@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
 import { requestStatusText } from '@lelelolo/types';
-import { Button, RequestListItem, Screen } from '@lelelolo/ui';
+import { Button, EmptyState, RequestListItem, Screen } from '@lelelolo/ui';
 import { useAuth, useCategories, useMyRequests } from '../../src/state/session';
 
 const CLOCK_MS = 15_000;
@@ -28,7 +28,7 @@ export default function MyRequests() {
       {!configured ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('c.reqs.notConnected')}</Text> : null}
       {configured && status === 'signed_out' ? <Button label={t('c.reqs.signInToSee')} onPress={() => router.push('/sign-in')} /> : null}
       {error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{error}</Text> : null}
-      {requests && requests.length === 0 ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('c.reqs.empty')}</Text> : null}
+      {requests && requests.length === 0 ? <EmptyState title={t('c.reqs.empty')} /> : null}
       <View style={{ gap: spacing.md }}>
         {requests ? requests.map((r) => (
           <RequestListItem key={r.id} request={r} title={nameOf(r.categoryId)} statusText={requestStatusText(r, nowMs)} onPress={() => router.push({ pathname: '/request/[id]', params: { id: r.id } })} />

@@ -3,10 +3,14 @@ import { I18nProvider, useT } from '@lelelolo/i18n';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useMemo } from 'react';
-import { asRewardsActions } from '@lelelolo/supabase';
-import { RewardPopupHost } from '@lelelolo/ui';
-import { AuthProvider, useApis, useAuth } from '../src/state/session';
+import { asRewardsActions, paletteLoader } from '@lelelolo/supabase';
+import { colors, fontWeights } from '@lelelolo/tokens';
+import { RewardPopupHost, ThemeProvider } from '@lelelolo/ui';
+import { AuthProvider, client, useApis, useAuth } from '../src/state/session';
 import { PushRegistration } from '../src/state/PushRegistration';
+
+/** Loads the admin's colours (platform, or the user's white-label franchise). null when Supabase is not configured: the defaults stay. */
+const loadPalette = client ? paletteLoader(client) : null;
 
 /** Shows a banner when new rewards have landed. Nothing when signed out. */
 const RewardWatcher = () => {
@@ -16,15 +20,15 @@ const RewardWatcher = () => {
   return <RewardPopupHost actions={actions} />;
 };
 
-/** The screen titles live inside the provider so they change with the language. */
+/** The screen titles live inside the provider so they change with the language. The five main screens are tabs, in app/(tabs). */
 const Screens = () => {
   const t = useT();
   return (
-      <Stack screenOptions={{ headerShown: true }}>
-        <Stack.Screen name="index" options={{ headerShown: false, title: t('c.home.title') }} />
+      <Stack screenOptions={{ headerShown: true, headerStyle: { backgroundColor: colors.background }, headerTintColor: colors.text, headerTitleStyle: { fontWeight: fontWeights.bold }, headerShadowVisible: false, contentStyle: { backgroundColor: colors.background } }}>
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: t('tab.home') }} />
+        <Stack.Screen name="look-around" options={{ title: t('c.home.title') }} />
         <Stack.Screen name="sign-in" options={{ title: t('common.signIn') }} />
         <Stack.Screen name="order/[vendorId]" options={{ title: t('c.title.order') }} />
-        <Stack.Screen name="orders/index" options={{ title: t('c.home.myOrders') }} />
         <Stack.Screen name="orders/[id]" options={{ title: t('c.title.order') }} />
         <Stack.Screen name="chat/[id]" options={{ title: t('c.title.chat') }} />
         <Stack.Screen name="request/new" options={{ title: t('c.home.requestNow') }} />
@@ -32,7 +36,6 @@ const Screens = () => {
         <Stack.Screen name="requests/index" options={{ title: t('c.title.myRequests') }} />
         <Stack.Screen name="settings" options={{ title: t('plat.settings') }} />
         <Stack.Screen name="notifications" options={{ title: t('plat.notifications') }} />
-        <Stack.Screen name="rewards" options={{ title: t('rewards.title') }} />
       </Stack>
   );
 };
@@ -40,12 +43,14 @@ const Screens = () => {
 export default function RootLayout() {
   return (
     <I18nProvider storage={AsyncStorage}>
-      <AuthProvider>
-        <PushRegistration />
-        <StatusBar style="auto" />
-        <Screens />
-        <RewardWatcher />
-      </AuthProvider>
+      <ThemeProvider storage={AsyncStorage} load={loadPalette}>
+        <AuthProvider>
+          <PushRegistration />
+          <StatusBar style="auto" />
+          <Screens />
+          <RewardWatcher />
+        </AuthProvider>
+      </ThemeProvider>
     </I18nProvider>
   );
 }

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { asRewardsActions } from '@lelelolo/supabase';
 import { HandymanInviteCard, RewardsPanel, Screen } from '@lelelolo/ui';
-import { useApis, useAuth } from '../src/state/session';
+import { useApis, useAuth } from '../../src/state/session';
 
 export default function Rewards() {
   const apis = useApis();

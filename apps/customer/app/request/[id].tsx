@@ -64,7 +64,7 @@ export default function RequestScreen() {
         </Card>
       ))}
       {problem ?? error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{problem ?? error}</Text> : null}
-      {open ? <View style={{ gap: spacing.sm }}><Button label={t('common.cancelRequest')} variant="secondary" onPress={() => { void cancel(); }} /></View> : <Button label={t('c.req.backToLook')} variant="secondary" onPress={() => router.replace('/')} />}
+      {open ? <View style={{ gap: spacing.sm }}><Button label={t('common.cancelRequest')} variant="secondary" onPress={() => { void cancel(); }} /></View> : <Button label={t('c.req.backToLook')} variant="secondary" onPress={() => router.replace('/look-around')} />}
     </Screen>
   );
 }

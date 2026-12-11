@@ -8,6 +8,7 @@ import {
 } from '@lelelolo/types';
 import { Button } from './Button';
 import { Card } from './Card';
+import { EmptyState } from './HomeViews';
 import { confirmAction } from './confirm';
 import { TextField } from './TextField';
 import { ToggleSwitch } from './ToggleSwitch';
@@ -21,7 +22,7 @@ const Note = ({ text, danger = false }: { text: string; danger?: boolean }) => (
 export const NotificationList = ({ items, onOpen, onMarkAll }: { items: readonly NotificationView[] | null; onOpen: (n: NotificationView) => void; onMarkAll: () => void }) => {
   const t = useT();
   if (items === null) return <Note text={t('common.loading')} />;
-  if (items.length === 0) return <Card><Heading text={t('plat.notif.empty')} /><Note text={t('plat.notif.emptyHelp')} /></Card>;
+  if (items.length === 0) return <EmptyState title={t('plat.notif.empty')} help={t('plat.notif.emptyHelp')} />;
   return (
     <View style={{ gap: spacing.md }}>
       {items.some((n) => !n.read) ? <Button label={t('plat.notif.markAll')} variant="secondary" onPress={onMarkAll} /> : null}

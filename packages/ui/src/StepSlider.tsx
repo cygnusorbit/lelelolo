@@ -98,7 +98,7 @@ export const StepSlider = ({ steps, value, onValueChange, formatValue, label, di
         {steps.map((s, i) => (
           <Text
             key={s}
-            style={{ width: LABEL_W, textAlign: 'center', fontSize: fontSizes.caption, color: i === index ? colors.primary : colors.textMuted, fontWeight: i === index ? fontWeights.bold : fontWeights.regular }}
+            style={{ width: LABEL_W, textAlign: 'center', fontSize: fontSizes.caption, color: i === index ? colors.primaryInk : colors.textMuted, fontWeight: i === index ? fontWeights.bold : fontWeights.regular }}
           >
             {formatValue(s)}
           </Text>

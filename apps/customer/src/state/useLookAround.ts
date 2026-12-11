@@ -9,8 +9,9 @@ const nowParts = () => {
   return { weekday: d.getDay(), minutes: d.getHours() * 60 + d.getMinutes() };
 };
 
-export const useLookAround = (vendors: readonly VendorListing[], center: GeoPoint) => {
-  const [categoryIds, setCategoryIds] = useState<string[]>([]);
+/** `initialCategoryIds` pre-selects categories (a service tile on Home opens Look Around on that one category). */
+export const useLookAround = (vendors: readonly VendorListing[], center: GeoPoint, initialCategoryIds: readonly string[] = []) => {
+  const [categoryIds, setCategoryIds] = useState<string[]>(() => [...initialCategoryIds]);
   const [radiusM, setRadiusM] = useState<number>(5000);
   const [availableNow, setAvailableNow] = useState(false);
   const [verifiedOnly, setVerifiedOnly] = useState(false);

@@ -11,6 +11,7 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.46.0",
     "@lelelolo/i18n": "*",
+    "@lelelolo/tokens": "*",
     "@lelelolo/types": "*",
     "zod": "^3.23.8",
     "@lelelolo/vendor-core": "*"
