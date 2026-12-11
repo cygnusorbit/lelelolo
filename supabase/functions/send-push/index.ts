@@ -6,6 +6,7 @@
 // Each phone gets the Thai text when it registered as Thai (and Thai text exists), otherwise the English text.
 // or the database webhook shape: { "type": "INSERT", "table": "push_outbox", "record": { "user_id": ..., "title": ..., ... } }
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { ringOptions } from './ring.ts';
 
 const EXPO_URL = 'https://exp.host/--/api/v2/push/send';
 type Body = { id?: string; user_id?: string; title?: string; body?: string; title_th?: string | null; body_th?: string | null; data?: Record<string, unknown> };
@@ -34,7 +35,7 @@ Deno.serve(async (req) => {
     headers: { 'content-type': 'application/json', accept: 'application/json' },
     body: JSON.stringify(devices.map((d) => {
       const thai = d.locale === 'th' && !!input.title_th;
-      return { to: d.token, title: thai ? input.title_th : input.title, body: (thai ? input.body_th : input.body) ?? '', data: input.data ?? {}, sound: 'default' };
+      return { to: d.token, title: thai ? input.title_th : input.title, body: (thai ? input.body_th : input.body) ?? '', data: input.data ?? {}, sound: 'default', ...ringOptions(input.data) };
     })),
   });
   if (!res.ok) return json(502, { error: 'push service refused the request' });

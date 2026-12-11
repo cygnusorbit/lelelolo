@@ -8,7 +8,8 @@ phase or work session. Build phases below (0-6) are build steps, not the marketi
 
 ## Current position
 - Latest (2026-12-12): Phase 17, Grab-style Account, Settings, Safety Centre, Help Centre and Home (migration 0022, on TEST). Before it: Phase 16 (affiliate program, 0021), Phase 15 (coin value, rule conditions, badges, 0020) and Phase 14 (Grab-style design, 0019). All four unreleased.
-- Gaps: see "Release 1 gaps" below (audit 2026-12-11). Next build order: Request now ringing push and tracking alerts (Phase 18), franchise brand and territory (19), vendor invitation campaigns and deep links (20), then 21-25 as listed there.
+- Phase 18 (2026-12-12): Request now rings nearby providers and booked slots send "leave now" and "running late" alerts (migration 0023, on TEST). Unreleased, together with Phases 14-17.
+- Gaps: see "Release 1 gaps" below (audit 2026-12-11). Next build order: franchise brand and territory (Phase 19), vendor invitation campaigns and deep links (20), then 21-25 as listed there.
 - Latest (2026-12-11, evening): Phase 14, Grab-style design with admin colours and home widgets (migration 0019, see its section). Unreleased; apply 0019 on TEST before trying the new apps.
 - Build phases 0-6 are built (see table), plus 3b. Version 0.0.2 is released; everything since (Phases 3b, 5, 6) is unreleased and goes out as **0.0.3** on the next major push.
 - Next: connect a real Supabase TEST project and run the whole flow on real phones (nothing has run outside the in-process test database), then payments and reviews.
@@ -69,7 +70,7 @@ Keys for the Supabase TEST project, Google Maps and the SMS provider (go in .env
 ## Release 1 gaps (audit 2026-12-11, MASTER_PLAN checked item by item against migrations, app routes and website pages)
 Not built or only partly built. Keep this list current: tick an item off here when it is built.
 
-**Build order agreed so far (recommended):** 1 coin value (Phase 15, done), 2 affiliate program (Phase 16, done), 3 Grab-style Account/Settings and Home (Phase 17, done), 4 Request now ringing push (18), 5 franchise brand and territory (19), 6 vendor invite campaigns (20).
+**Build order agreed so far (recommended):** 1 coin value (Phase 15, done), 2 affiliate program (Phase 16, done), 3 Grab-style Account/Settings and Home (Phase 17, done), 4 Request now ringing push (Phase 18, done), 5 franchise brand and territory (19), 6 vendor invite campaigns (20).
 
 - **Coins and tokens:** DONE in Phase 15 (2026-12-11): coin value (`token_rates`, Master sets it, recorded on every reward), reward rule conditions (area, dates, minimum order, minimum rating, weekly cap, budget), badges. Left for Release 1.5 as the plan says: more token types (scope, expiry, caps), vouchers and free Pro days as rewards.
 - **Affiliate program (Release 1.1):** DONE in Phase 16 (2026-12-12): apply and code screens in both apps, the affiliate's own web page with link and QR, commission per fee plan with months, refund window, monthly payouts with tax withheld and CSV, payout details, franchisee referrals, flags. Left for later: automatic payouts and the payment webhook that records commissions (with Stripe Billing, Release 1.1).
@@ -80,8 +81,8 @@ Not built or only partly built. Keep this list current: tick an item off here wh
 - **Vendors:** no shop logo or banner; no verification documents, so "verified" is always off; no earnings screen; Pro features not built (customer list, earnings reports, search boost, shop themes, shop stats); no founding-vendor badge.
 - **Offers:** no photos, variants or "from" price shown on the map card (offers have type, title, price, stock, availability, section, duration, service location).
 - **Look Around:** no price-range filter, rating filter, or services/products filter; pins are not profile photos.
-- **Request now:** no ringing push with countdown (providers poll every 8 s); radius steps 3/5/10 km are fixed in SQL (`app.request_radius_m`), not set by admin.
-- **Tracking:** no "leave now" reminder or "running late" warning for booked slots; no "I'm on my way" for a customer travelling to the provider; no directions button.
+- **Request now:** DONE in Phase 18: ringing push to providers in range, distances and widening times set by the Master. Left: no in-app ringtone while the app is open (it buzzes), no sound choice.
+- **Tracking:** "leave now" and "running late" alerts for booked slots DONE in Phase 18. Still open: "I'm on my way" for a customer travelling to the provider, a directions button, and counting late warnings in the reliability score.
 - **Chat:** no typing indicator, no read receipts shown (only unread counts), one photo per message.
 - **Customer alerts:** saved-place alerts not built; favourite notifications (online, new offer, coupon) not built.
 - **Beta:** no founding-member badges or rewards; no feedback button on every screen (feedback is in Settings); no analytics events (PostHog); beta data dashboard only partial (franchise stats, most wanted, reward cost report).
@@ -89,6 +90,13 @@ Not built or only partly built. Keep this list current: tick an item off here wh
 - **Release 1.1 (expected later):** Stripe Billing not started.
 
 **Built and working (for comparison):** Look Around (map, grid, filters, live counts), shop front with sections, cart, coupons, favourites and public web page; ordering and time-slot booking with price lock; Request now with offers and widening radius; tracking; proof photos with GPS; completion code; reviews and ratings; reschedule, no-show strikes, disputes; rewards with XP, levels and holds; provider and handyman invites; most wanted; moderation; account deletion and data export; Thai and English; push; admin colours and home widgets.
+
+## Phase 18 (2026-12-12): Request now rings nearby providers, booked-slot reminders
+- Built: migration 0023 (`dispatch_settings`, `request_rings`, `slot_alerts`; functions `set_dispatch_settings`, `app.ring_vendors`, `app.sweep_dispatch`; `app.request_radius_m` now reads the settings). A new request rings every approved, online provider of the category inside the first distance (a push with a countdown time, no price, note or place); when the search widens, the newly reached providers are rung too, nobody twice. Accepted bookings: "time to leave soon" to the provider before the start, "running late" to the customer and provider when the provider has not tapped On my way after the start and grace. A new booked time starts the reminders again. The Master sets distances (default 3, 5, 10 km), widening times (120 and 240 seconds), the reminder lead (30 minutes) and the lateness grace (10 minutes) on the website page "Request now and reminders".
+- Apps: the provider's phone buzzes when a new request appears on the Jobs screen; tapping a request push opens Jobs; on Android a "Job requests" channel rings with its own vibration. The customer's "searching within X km" text follows the Master's settings. The push sender (supabase/functions/send-push) gives a request push high priority, that channel and a time to live that ends with the request.
+- Tests: 17 new database tests (settings, ringing, widening, no double ring, reminders, privacy), 19 new type tests, 3 API tests; the old Phase 8 outbox test now expects the ring.
+- Needs by hand: run supabase/setup/dispatch_cron.sql in each project (the sweep needs pg_cron); deploy the changed send-push function (`supabase functions deploy send-push`); a real phone is needed to hear or feel a ring (not tried).
+- Left: reminders and the sweep run once a minute, so a widening ring can be up to a minute late; the late warning is recorded (slot_alerts) but not yet part of the reliability score; "I'm on my way" for a customer and a directions button are still open; a provider who switched off order notifications is not rung by push.
 
 ## Phase 17 (2026-12-12): Grab-style Account, Settings, Safety Centre, Help Centre and Home
 - Built: migration 0022 (`account_settings`, `saved_places`, `emergency_contacts`, `sos_alerts`, `home_promos`; profiles get `email` and `preferred_payment`; functions `update_my_profile`, `save_place`, `delete_place`, `save_emergency_contact`, `delete_emergency_contact`, `raise_sos`, `close_sos`, `set_account_settings`, `save_promo`, `delete_promo`, `my_home_promos`, `remove_all_my_push_tokens`; `export_my_data` includes the new tables; customer widgets `wallet` and `promos`).

@@ -43,7 +43,8 @@ describe('push outbox', () => {
     const [req] = await as<{ id: string }>(db, ID.custA, `select public.create_request('${CAT_PLUMB}', 'Leaking tap', 50000, 'cash', 13.7563, 100.5018) as id`);
     await as(db, ID.vendorA, `select public.respond_to_request('${req?.id}', 44500, 15)`);
     const rows = await outbox();
-    expect(rows.map((r) => [r.user_id, r.title])).toEqual([[ID.custA, 'New offer']]);
+    // Phase 18: creating the request also rings the provider in range; the offer then tells the customer. Neither text has the price.
+    expect(rows.map((r) => [r.user_id, r.title])).toEqual([[ID.vendorA, 'New job request nearby'], [ID.custA, 'New offer']]);
     expect(JSON.stringify(rows)).not.toContain('44500');
   });
   it('the apps cannot read or write the queue', async () => {

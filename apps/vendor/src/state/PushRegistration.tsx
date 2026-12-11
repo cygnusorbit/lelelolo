@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { Platform } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useLocale, type Locale } from '@lelelolo/i18n';
+import { translate, useLocale, type Locale } from '@lelelolo/i18n';
 import { signOutEverywhere, signOutWithPush, usePushRegistration, usePushTap, type AuthResult, type NativePush, type PushTapModule } from '@lelelolo/supabase';
 import { useAuth } from './AuthProvider';
 
@@ -10,6 +10,10 @@ const loadNativePush = async (locale: Locale): Promise<NativePush | null> => {
   try {
     const [Notifications, Device, Constants] = await Promise.all([import('expo-notifications'), import('expo-device'), import('expo-constants')]);
     Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowAlert: true, shouldPlaySound: true, shouldSetBadge: false }) });
+    if (Platform.OS === 'android') {
+      // Job requests ring: a high-importance channel with its own vibration. The push sender names it (supabase/functions/send-push/ring.ts).
+      await Notifications.setNotificationChannelAsync('requests', { name: translate('push.channelRequests'), importance: Notifications.AndroidImportance.MAX, sound: 'default', vibrationPattern: [0, 400, 250, 400], enableVibrate: true });
+    }
     const projectId = Constants.default.expoConfig?.extra?.eas?.projectId ?? Constants.default.easConfig?.projectId ?? null;
     return { push: Notifications, platform: Platform.OS === 'ios' ? 'ios' : 'android', projectId, isPhysicalDevice: Device.isDevice, locale };
   } catch (error) {

@@ -2,8 +2,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { messageText, translate } from '@lelelolo/i18n';
 import { z } from 'zod';
 import {
-  AnswerSchema, NewRequestSchema, OfferRowSchema, OpenRequestRowSchema, RequestRowSchema, createRequestRpcArgs, toOfferView, toOpenRequestView, toRequestView,
-  type NewRequest, type OpenRequestView, type RequestOfferView, type RequestView,
+  AnswerSchema, DEFAULT_DISPATCH, DispatchRowSchema, NewRequestSchema, OfferRowSchema, OpenRequestRowSchema, RequestRowSchema, createRequestRpcArgs, toDispatchSettings, toOfferView, toOpenRequestView, toRequestView,
+  type DispatchSettings, type NewRequest, type OpenRequestView, type RequestOfferView, type RequestView,
 } from '@lelelolo/types';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
@@ -72,6 +72,15 @@ export const createRequestsApi = (client: SupabaseClient) => ({
   async withdraw(offerId: string): Promise<ApiResult<null>> {
     const { error } = await client.rpc('withdraw_request_offer', { p_offer: offerId });
     return error ? failed(error) : ok(null);
+  },
+
+  /** How far Request now searches and when it widens, as the Master set it. The database defaults when no row exists. */
+  async searchSettings(): Promise<ApiResult<DispatchSettings>> {
+    const { data, error } = await client.from('dispatch_settings').select('radius_1_m, radius_2_m, radius_3_m, widen_1_seconds, widen_2_seconds, leave_lead_minutes, late_grace_minutes').maybeSingle();
+    if (error) return failed(error);
+    if (data === null) return ok(DEFAULT_DISPATCH);
+    const row = DispatchRowSchema.safeParse(data);
+    return row.success ? ok(toDispatchSettings(row.data)) : unexpected();
   },
 
   /** Calls onChange when this request or its offers change. Returns the function that stops listening. */

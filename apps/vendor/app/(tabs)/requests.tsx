@@ -1,13 +1,16 @@
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Text, Vibration, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
-import { etaMinutes, formatBaht, formatCountdown, formatDistance, paymentLabel, requestSecondsLeft, type OpenRequestView } from '@lelelolo/types';
+import { etaMinutes, formatBaht, formatCountdown, formatDistance, freshRequestIds, paymentLabel, requestSecondsLeft, type OpenRequestView } from '@lelelolo/types';
 import { Button, Card, EmptyState, Screen, TextField } from '@lelelolo/ui';
 import { bahtToMinor } from '@lelelolo/vendor-core';
 import { useApis, useCategories, useOpenRequests } from '../../src/state/AuthProvider';
 import { useVendor } from '../../src/state/VendorProvider';
+
+/** The buzz when a new request arrives while this screen is open (the push sound covers the app being closed). Android plays the pattern; iPhone buzzes once. */
+const RING_VIBRATION = [0, 400, 250, 400];
 
 const OfferForm = ({ request, categoryName, nowMs, onDone }: { request: OpenRequestView; categoryName: string; nowMs: number; onDone: () => Promise<void> }) => {
   const t = useT();
@@ -73,6 +76,12 @@ export default function Requests() {
     const t = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);
+  const knownRequests = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const fresh = freshRequestIds(knownRequests.current, requests.filter((r) => r.myOfferStatus === null));
+    requests.forEach((r) => knownRequests.current.add(r.id));
+    if (fresh.length > 0) Vibration.vibrate(RING_VIBRATION);
+  }, [requests]);
 
   return (
     <Screen scroll>

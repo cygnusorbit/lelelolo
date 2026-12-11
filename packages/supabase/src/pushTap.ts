@@ -5,8 +5,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const idOf = (value: unknown): string | null => (typeof value === 'string' && UUID.test(value) ? value : null);
 
 /**
- * Which screen a tapped notification opens, from the data the server queued with it. A message opens its chat, a request offer opens the request,
- * anything about an order opens the order. Only well-formed ids are accepted, so a forged notification cannot send the app to an odd address.
+ * Which screen a tapped notification opens, from the data the server queued with it. A message opens its chat, a request offer opens the request
+ * (for a provider, a request that rang opens the Jobs tab where it can be answered), anything about an order opens the order. Only well-formed ids are accepted, so a forged notification cannot send the app to an odd address.
  * Returns null when the data names nothing we can open (the app then just stays where it is).
  */
 export const notificationTarget = (app: PushApp, data: unknown): string | null => {
@@ -16,8 +16,9 @@ export const notificationTarget = (app: PushApp, data: unknown): string | null =
   if (conversation) return `/chat/${conversation}`;
   const order = idOf(d['orderId']);
   if (order) return `/orders/${order}`;
-  const request = app === 'customer' ? idOf(d['requestId']) : null;
-  return request ? `/request/${request}` : null;
+  const request = idOf(d['requestId']);
+  if (!request) return null;
+  return app === 'customer' ? `/request/${request}` : '/requests';
 };
 
 type TapResponse = { notification: { request: { identifier?: string; content: { data?: unknown } } } };

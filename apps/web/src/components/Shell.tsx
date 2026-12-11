@@ -18,6 +18,7 @@ const NAV: readonly { href: string; label: string; area: Area }[] = [
   { href: '/admin/widgets', label: 'Home widgets', area: 'master' },
   { href: '/admin/promos', label: 'Promos', area: 'master' },
   { href: '/admin/safety', label: 'Safety and help', area: 'master' },
+  { href: '/admin/dispatch', label: 'Request now and reminders', area: 'master' },
   { href: '/franchise', label: 'My franchise', area: 'franchise' },
   { href: '/franchise/reviews', label: 'Reviews', area: 'franchise' },
   { href: '/franchise/moderation', label: 'Moderation', area: 'franchise' },

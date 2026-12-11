@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { distanceMeters } from './privacy';
 import { etaMinutes, formatAge, formatDistance, locationFreshness } from './tracking';
-import { AnswerSchema, NewRequestSchema, createRequestRpcArgs, formatCountdown, isRequestOpen, requestRadiusMeters, requestSecondsLeft, toOfferView } from './request';
+import { AnswerSchema, NewRequestSchema, createRequestRpcArgs, formatCountdown, isRequestOpen, requestSecondsLeft, toOfferView } from './request';
 import { friendlyOrderError, toMessageView } from './orderView';
 
 const bkk = { lat: 13.7563, lng: 100.5018 };
@@ -34,12 +34,6 @@ describe('tracking', () => {
 
 describe('request now rules', () => {
   const t0 = 1_000_000;
-  it('the search widens 3 km, 5 km, 10 km (same steps as the database)', () => {
-    expect(requestRadiusMeters(t0, t0)).toBe(3000);
-    expect(requestRadiusMeters(t0, t0 + 119_999)).toBe(3000);
-    expect(requestRadiusMeters(t0, t0 + 120_000)).toBe(5000);
-    expect(requestRadiusMeters(t0, t0 + 240_000)).toBe(10_000);
-  });
   it('countdown and open state', () => {
     expect(requestSecondsLeft(t0 + 61_500, t0)).toBe(62);
     expect(requestSecondsLeft(t0, t0 + 5)).toBe(0);

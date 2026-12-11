@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
 import {
-  formatBaht, formatCountdown, formatDistance, isRequestOpen, requestRadiusMeters, requestSecondsLeft,
+  DEFAULT_DISPATCH, formatBaht, formatCountdown, formatDistance, isRequestOpen, requestSecondsLeft, searchRadiusMeters, type DispatchSettings,
 } from '@lelelolo/types';
 import { Button, Card, Screen, confirmAction } from '@lelelolo/ui';
 import { useRequest } from '../../src/state/session';
@@ -18,7 +18,14 @@ export default function RequestScreen() {
   const [nowMs, setNowMs] = useState(() => Date.now());
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [search, setSearch] = useState<DispatchSettings>(DEFAULT_DISPATCH);
 
+  useEffect(() => {
+    if (!apis) return undefined;
+    let alive = true;
+    void apis.requests.searchSettings().then((r) => { if (alive && r.ok) setSearch(r.data); });
+    return () => { alive = false; };
+  }, [apis]);
   useEffect(() => {
     const t = setInterval(() => setNowMs(Date.now()), 1000);
     return () => clearInterval(t);
@@ -51,7 +58,7 @@ export default function RequestScreen() {
         <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700' }}>
           {open ? t('c.req.lookingLeft', { time: formatCountdown(requestSecondsLeft(request.expiresAtMs, nowMs)) }) : request.status === 'cancelled' ? t('c.req.cancelled') : t('c.req.ended')}
         </Text>
-        {open ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('c.req.searching', { distance: formatDistance(requestRadiusMeters(request.createdAtMs, nowMs)) })}</Text> : null}
+        {open ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('c.req.searching', { distance: formatDistance(searchRadiusMeters(request.createdAtMs, nowMs, search)) })}</Text> : null}
         {request.note ? <Text style={{ color: colors.text, fontSize: fontSizes.body }}>{request.note}</Text> : null}
       </Card>
       <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700' }}>{t('c.req.offers', { n: offers.length })}</Text>

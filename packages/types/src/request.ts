@@ -2,17 +2,11 @@ import { z } from 'zod';
 import { translate } from '@lelelolo/i18n';
 import { PaymentMethodSchema } from './domain';
 
-/** Request now: how long a request stays open and how the search widens. Mirrors app.request_radius_m in migration 0006. */
+/** Request now: how long a request stays open. How far the search reaches, and when it widens, is set by the Master (see dispatch.ts, migration 0023). */
 export const REQUEST_EXPIRY_MINUTES = 10;
 export const REQUEST_MAX_NOTE = 500;
 export const REQUEST_MAX_OPEN = 3;
 
-export const requestRadiusMeters = (createdAtMs: number, nowMs: number): number => {
-  const age = nowMs - createdAtMs;
-  if (age < 2 * 60_000) return 3000;
-  if (age < 4 * 60_000) return 5000;
-  return 10_000;
-};
 export const requestSecondsLeft = (expiresAtMs: number, nowMs: number): number => Math.max(0, Math.ceil((expiresAtMs - nowMs) / 1000));
 export const formatCountdown = (seconds: number): string => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 

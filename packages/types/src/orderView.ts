@@ -239,6 +239,7 @@ export const friendlyOrderError = (message: string): string => {
     [/the end must be after the start/i, 'err.endBeforeStart'],
     [/emergency numbers must be/i, 'err.emergencyNumber'],
     [/limit out of range/i, 'err.limitRange'],
+    [/search distances|widening|reminder minutes/i, 'err.dispatchRange'],
     [/^not allowed$/i, 'err.noAccess'],
   ];
   const missing = /shop is not ready: add your (.+)/i.exec(message);

@@ -134,3 +134,15 @@ Apply migration 0019 to TEST first. Customer: `bash scripts/dev-customer.sh`; pr
 9. [ ] Website as Master, Promos: add a promo for everyone (Open Rewards) and one for a franchise (one service). The customer Home shows a swipeable carousel with dots; each opens the right screen. Home widgets: switch Promos and Wallet strip off and on.
 10. [ ] Home: the wallet strip shows coins, value and level; shops with a profile photo show it on the Near you cards.
 11. [ ] Provider app, Account: profile card, Help Centre, Safety Centre, Settings with Log out of all devices and the version.
+
+## Phase 18 Request now ringing and booked-slot reminders (to run by hand; not run yet)
+Needs two phones (customer and provider, the provider app on a physical phone with notifications allowed), migration 0023, supabase/setup/dispatch_cron.sql and the deployed send-push function.
+1. [ ] Website as Master, Request now and reminders: the page shows 3, 5, 10 km, 120 and 240 seconds, 30 and 10 minutes. Change the first distance to 1, save, reopen: it stays. A wrong value (second distance smaller than the first) shows a plain message.
+2. [ ] Provider: online, approved, in a category that allows Request now, near the customer. Customer sends a Request now: the provider's phone rings with "New job request nearby" within seconds; tapping it opens Jobs with the countdown.
+3. [ ] Provider with the Jobs screen open: the phone buzzes once when a new request appears.
+4. [ ] A provider just outside the first distance is not rung at first, and is rung once after the widening time (within a minute of it). No second ring for the same request.
+5. [ ] Customer, request screen: "Searching within ..." shows the first distance and grows with the Master's settings.
+6. [ ] An offline provider and a provider of another category get nothing.
+7. [ ] Booked job: customer books a slot about 20 minutes ahead, provider accepts: "Time to leave soon" arrives for the provider once. Do not tap On my way: after the start time plus 10 minutes the customer gets "Your provider may be late" and the provider gets "You are running late". Tapping On my way before that stops the warning.
+8. [ ] Customer reschedules a booking: the reminders start again for the new time.
+

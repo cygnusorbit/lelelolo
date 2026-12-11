@@ -909,6 +909,8 @@ export const en = {
   'auth.signOutEverywhereBody': 'You are signed out on every phone and on the website, and no device gets notifications for this account until you sign in again.',
   'safety.numbersMissing': 'Could not load the emergency numbers. Call your local emergency number.',
   'safety.openFromOrder': 'Safety Centre and SOS',
+  'push.channelRequests': 'Job requests',
+  'err.dispatchRange': 'Those numbers are out of range. Check the distances and the minutes.',
 } as const;
 
 export type TranslationKey = keyof typeof en;

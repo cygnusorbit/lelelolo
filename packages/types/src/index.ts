@@ -18,3 +18,4 @@ export * from './trust';
 export * from './shopfront';
 export * from './rewardView';
 export * from './account';
+export * from './dispatch';
