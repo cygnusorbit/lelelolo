@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { translate } from '@lelelolo/i18n';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { seedCategories, type CategoryInfo, type MessageView, type OpenRequestView, type OrderView, type RequestOfferView, type RequestView } from '@lelelolo/types';
 import { createChatApi, type ChatApi } from './chat';
@@ -83,7 +84,7 @@ export const createDataHooks = (getClient: () => SupabaseClient | null, getUserI
     }, [apis, conversationId, userId, add]);
     /** Resolves to an error message, or null when sent. */
     const send = useCallback(async (text: string): Promise<string | null> => {
-      if (!apis || !userId) return 'Please sign in first';
+      if (!apis || !userId) return translate('err.signInFirst');
       const r = await apis.chat.send(conversationId, userId, text);
       if (!r.ok) return r.message;
       add(r.data);
@@ -91,7 +92,7 @@ export const createDataHooks = (getClient: () => SupabaseClient | null, getUserI
     }, [apis, userId, conversationId, add]);
     /** Uploads a photo from this device and sends it as a message. Resolves to an error message, or null when sent. */
     const sendPhoto = useCallback(async (uri: string): Promise<string | null> => {
-      if (!apis || !userId) return 'Please sign in first';
+      if (!apis || !userId) return translate('err.signInFirst');
       const up = await apis.photos.uploadChatPhoto(conversationId, uri);
       if (!up.ok) return up.message;
       const r = await apis.chat.sendImage(conversationId, userId, up.data);

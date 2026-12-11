@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import MapView, { Marker, type Region } from 'react-native-maps';
+import { translate } from '@lelelolo/i18n';
 import { colors, fontSizes, minHitArea, radius, sizes, spacing } from '@lelelolo/tokens';
 import { clusterPins, type Bounds, type SearchResult } from '@lelelolo/discovery';
 import type { GeoPoint } from '@lelelolo/types';
@@ -67,11 +68,11 @@ export const VendorMap = ({ center, results, categories, selectedId, onSelect, o
       {panned ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Search this area"
+          accessibilityLabel={translate('v.searchArea')}
           onPress={() => { onBoundsChange(regionToBounds(region)); setPanned(false); }}
           style={{ position: 'absolute', top: spacing.md, alignSelf: 'center', backgroundColor: colors.primary, borderRadius: radius.pill, paddingHorizontal: spacing.lg, minHeight: minHitArea, justifyContent: 'center' }}
         >
-          <Text style={{ color: colors.primaryText, fontSize: fontSizes.body, fontWeight: '500' }}>Search this area</Text>
+          <Text style={{ color: colors.primaryText, fontSize: fontSizes.body, fontWeight: '500' }}>{translate('v.searchArea')}</Text>
         </Pressable>
       ) : null}
     </View>

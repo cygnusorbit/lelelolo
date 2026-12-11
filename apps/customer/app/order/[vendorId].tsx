@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { z } from 'zod';
+import { useT } from '@lelelolo/i18n';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
 import {
   bookableStarts, bookingDurationMinutes, formatBaht, formatDay, formatLocalTime, paymentLabel, paymentMethods, upcomingDays, utcOffsetMinutes,
@@ -18,6 +19,7 @@ const isUuid = (v: string | undefined): v is string => z.string().uuid().safePar
 export default function OrderScreen() {
   const { vendorId, name } = useLocalSearchParams<{ vendorId: string; name?: string }>();
   const router = useRouter();
+  const t = useT();
   const { status } = useAuth();
   const apis = useApis();
   const { center, source } = useSearchCenter();
@@ -54,9 +56,9 @@ export default function OrderScreen() {
       const from = localMidnightMs(first, offset);
       const busyResult = await apis.orders.busySlots(vendorId, from, from + DAYS_AHEAD * 86_400_000);
       if (alive && busyResult.ok) setBusy(busyResult.data);
-    })().catch(() => { if (alive) setLoadError('Something went wrong. Please try again'); });
+    })().catch(() => { if (alive) setLoadError(t('err.generic')); });
     return () => { alive = false; };
-  }, [apis, vendorId, nowMs]);
+  }, [apis, vendorId, nowMs, t]);
 
   const offset = info ? utcOffsetMinutes(info.timeZone, nowMs) : 0;
   const days = useMemo(() => upcomingDays(nowMs, offset, DAYS_AHEAD), [nowMs, offset]);
@@ -89,31 +91,31 @@ export default function OrderScreen() {
   };
 
   if (!isUuid(vendorId)) {
-    return <Screen><Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>This is a sample provider, so it cannot take orders. Real providers appear once the app is connected to Supabase (see readme.txt).</Text></Screen>;
+    return <Screen><Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('c.place.sample')}</Text></Screen>;
   }
   if (status === 'unconfigured') {
-    return <Screen><Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>Not connected to Supabase yet, so orders cannot be placed. See readme.txt to connect.</Text></Screen>;
+    return <Screen><Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('c.place.unconfigured')}</Text></Screen>;
   }
   if (status === 'signed_out') {
-    return <Screen><Text style={{ color: colors.text, fontSize: fontSizes.body }}>Sign in to place an order.</Text><Button label="Sign in" onPress={() => router.push('/sign-in')} /></Screen>;
+    return <Screen><Text style={{ color: colors.text, fontSize: fontSizes.body }}>{t('c.place.signInToOrder')}</Text><Button label={t('common.signIn')} onPress={() => router.push('/sign-in')} /></Screen>;
   }
 
   const heading = (t: string) => <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700', marginTop: spacing.md }}>{t}</Text>;
 
   return (
-    <Screen title={`Order from ${info?.shopName ?? name ?? 'provider'}`} scroll>
+    <Screen title={t('c.place.title', { name: info?.shopName ?? name ?? t('c.place.providerFallback') })} scroll>
       {loadError ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{loadError}</Text> : null}
-      {offers === null && !loadError ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>Loading…</Text> : null}
-      {offers && offers.length === 0 ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>This provider has not listed any services yet.</Text> : null}
+      {offers === null && !loadError ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('common.loading')}</Text> : null}
+      {offers && offers.length === 0 ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('c.place.noServices')}</Text> : null}
 
-      {offers && offers.length > 0 ? heading('Choose services') : null}
+      {offers && offers.length > 0 ? heading(t('c.place.chooseServices')) : null}
       {(offers ?? []).map((o) => (
         <Card key={o.id}>
           <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700' }}>{o.title}</Text>
-          <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{formatBaht(o.priceMinor)} · {o.durationMinutes ?? 60} min</Text>
+          <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('c.place.priceDuration', { price: formatBaht(o.priceMinor), minutes: o.durationMinutes ?? 60 })}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
             <View style={{ width: spacing.xxl * 2 }}><Button label="−" variant="secondary" onPress={() => setQuantity(o.id, (qty[o.id] ?? 0) - 1)} /></View>
-            <Text accessibilityLabel={`Quantity ${qty[o.id] ?? 0}`} style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700', minWidth: spacing.xl, textAlign: 'center' }}>{qty[o.id] ?? 0}</Text>
+            <Text accessibilityLabel={t('c.place.quantity', { n: qty[o.id] ?? 0 })} style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700', minWidth: spacing.xl, textAlign: 'center' }}>{qty[o.id] ?? 0}</Text>
             <View style={{ width: spacing.xxl * 2 }}><Button label="+" variant="secondary" onPress={() => setQuantity(o.id, (qty[o.id] ?? 0) + 1)} /></View>
           </View>
         </Card>
@@ -121,41 +123,41 @@ export default function OrderScreen() {
 
       {chosen.length > 0 ? (
         <>
-          {heading('When')}
-          <ToggleSwitch label="Book a time slot" value={scheduled} onValueChange={(v) => { setScheduled(v); setStartMs(null); }} />
+          {heading(t('c.place.when'))}
+          <ToggleSwitch label={t('c.place.bookSlot')} value={scheduled} onValueChange={(v) => { setScheduled(v); setStartMs(null); }} />
           {scheduled ? (
             <>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
                 {days.map((d, i) => <Button key={`${d.year}-${d.month}-${d.day}`} label={formatDay(d)} variant={i === dayIndex ? 'primary' : 'secondary'} onPress={() => { setDayIndex(i); setStartMs(null); }} />)}
               </View>
-              <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>This job takes about {durationMinutes} minutes</Text>
-              {starts.length === 0 ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>No free times on this day. Try another day.</Text> : null}
+              <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{t('c.place.takesAbout', { minutes: durationMinutes })}</Text>
+              {starts.length === 0 ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('c.place.noFreeTimes')}</Text> : null}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
                 {starts.map((s) => <Button key={s} label={formatLocalTime(s, offset)} variant={s === startMs ? 'primary' : 'secondary'} onPress={() => setStartMs(s)} />)}
               </View>
             </>
-          ) : <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>No time is booked. Agree a time with the provider in chat.</Text>}
+          ) : <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('c.place.noTimeBooked')}</Text>}
 
-          {heading('Payment')}
+          {heading(t('c.place.payment'))}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
             {paymentMethods.map((m) => <Button key={m} label={paymentLabel[m]} variant={m === payment ? 'primary' : 'secondary'} onPress={() => setPayment(m)} />)}
           </View>
 
-          {heading('Location')}
-          <ToggleSwitch label="Share my location with this order" value={shareLocation && source === 'gps'} onValueChange={setShareLocation} disabled={source !== 'gps'} />
+          {heading(t('c.place.location'))}
+          <ToggleSwitch label={t('c.place.shareLocation')} value={shareLocation && source === 'gps'} onValueChange={setShareLocation} disabled={source !== 'gps'} />
           <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>
-            {source === 'gps' ? 'The provider sees only your rough area until they accept.' : 'Location is off. You can agree an address in chat.'}
+            {source === 'gps' ? t('c.place.roughArea') : t('c.place.locationOff')}
           </Text>
 
           <Card>
-            <Text style={{ color: colors.text, fontSize: fontSizes.headline, fontWeight: '700' }}>Total {formatBaht(total)}</Text>
-            <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>The price is locked when you order. Extra charges need your approval.</Text>
+            <Text style={{ color: colors.text, fontSize: fontSizes.headline, fontWeight: '700' }}>{t('order.total', { amount: formatBaht(total) })}</Text>
+            <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{t('c.place.priceLocked')}</Text>
           </Card>
         </>
       ) : null}
 
       {error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{error}</Text> : null}
-      <Button label={placing ? 'Placing order…' : 'Place order'} onPress={place} disabled={!canPlace} />
+      <Button label={placing ? t('c.place.placing') : t('c.place.placeOrder')} onPress={place} disabled={!canPlace} />
     </Screen>
   );
 }

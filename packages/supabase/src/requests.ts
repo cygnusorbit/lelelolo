@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { messageText, translate } from '@lelelolo/i18n';
 import { z } from 'zod';
 import {
   AnswerSchema, NewRequestSchema, OfferRowSchema, OpenRequestRowSchema, RequestRowSchema, createRequestRpcArgs, toOfferView, toOpenRequestView, toRequestView,
@@ -11,7 +12,7 @@ export const createRequestsApi = (client: SupabaseClient) => ({
   // ----- customer -----
   async createRequest(input: NewRequest): Promise<ApiResult<string>> {
     const parsed = NewRequestSchema.safeParse(input);
-    if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? 'Check your request and try again' };
+    if (!parsed.success) return { ok: false, message: messageText(parsed.error.issues[0]?.message, 'validation.checkRequest') };
     const { data, error } = await client.rpc('create_request', createRequestRpcArgs(parsed.data));
     if (error) return failed(error);
     return typeof data === 'string' ? ok(data) : unexpected();
@@ -62,7 +63,7 @@ export const createRequestsApi = (client: SupabaseClient) => ({
 
   async respond(requestId: string, priceMinor: number, etaMinutes: number): Promise<ApiResult<string>> {
     const parsed = AnswerSchema.safeParse({ priceMinor, etaMinutes });
-    if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? 'Check the price and time' };
+    if (!parsed.success) return { ok: false, message: messageText(parsed.error.issues[0]?.message, 'validation.checkPriceTime') };
     const { data, error } = await client.rpc('respond_to_request', { p_request: requestId, p_price_minor: parsed.data.priceMinor, p_eta_minutes: parsed.data.etaMinutes });
     if (error) return failed(error);
     return typeof data === 'string' ? ok(data) : unexpected();

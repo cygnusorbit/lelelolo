@@ -1,7 +1,7 @@
 {
   "name": "lelelolo",
   "private": true,
-  "version": "0.0.5",
+  "version": "0.0.6",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -10,7 +10,8 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
     "build": "turbo run build",
-    "docs:check": "python3 scripts/check-docs.py"
+    "docs:check": "python3 scripts/check-docs.py",
+    "i18n:export": "node packages/i18n/scripts/export-review.mjs"
   },
   "dependencies": {
     "expo-router": "~4.0.0"

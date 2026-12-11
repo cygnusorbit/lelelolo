@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { translate } from '@lelelolo/i18n';
 import { PaymentMethodSchema } from './domain';
 
 /** Request now: how long a request stays open and how the search widens. Mirrors app.request_radius_m in migration 0006. */
@@ -33,7 +34,7 @@ export const toRequestView = (r: z.infer<typeof RequestRowSchema>): RequestView 
 export const isRequestOpen = (r: Pick<RequestView, 'status' | 'expiresAtMs'>, nowMs: number): boolean => r.status === 'open' && nowMs < r.expiresAtMs;
 /** Short status for a requests list. An open request past its time shows as Expired. */
 export const requestStatusText = (r: Pick<RequestView, 'status' | 'expiresAtMs'>, nowMs: number): string =>
-  r.status === 'matched' ? 'Provider chosen' : r.status === 'cancelled' ? 'Cancelled' : isRequestOpen(r, nowMs) ? 'Looking nearby' : 'Expired';
+  translate(r.status === 'matched' ? 'request.status.matched' : r.status === 'cancelled' ? 'order.status.cancelled' : isRequestOpen(r, nowMs) ? 'request.status.open' : 'request.status.expired');
 
 /** An offer from a provider, as the customer sees it. */
 export const OfferRowSchema = z.object({
@@ -61,11 +62,11 @@ export const toOpenRequestView = (r: z.infer<typeof OpenRequestRowSchema>): Open
 });
 
 export const NewRequestSchema = z.object({
-  categoryId: z.string().uuid('Choose a service'),
-  note: z.string().trim().max(REQUEST_MAX_NOTE, `Up to ${REQUEST_MAX_NOTE} characters`),
+  categoryId: z.string().uuid('validation.chooseService'),
+  note: z.string().trim().max(REQUEST_MAX_NOTE, `validation.noteMax|${REQUEST_MAX_NOTE}`),
   budgetMinor: z.number().int().nonnegative().max(100_000_000).nullable(),
   paymentMethod: PaymentMethodSchema,
-  location: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }, { required_error: 'Share your location so providers know which area you are in' }),
+  location: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }, { required_error: 'validation.shareLocation' }),
 });
 export type NewRequest = z.infer<typeof NewRequestSchema>;
 export const createRequestRpcArgs = (r: NewRequest) => ({
@@ -73,6 +74,6 @@ export const createRequestRpcArgs = (r: NewRequest) => ({
 });
 
 export const AnswerSchema = z.object({
-  priceMinor: z.number().int('Enter the price in baht').min(0, 'Enter the price in baht').max(100_000_000),
-  etaMinutes: z.number().int('Enter minutes as a whole number').min(1, 'Arrival time is at least 1 minute').max(600, 'Arrival time is at most 600 minutes'),
+  priceMinor: z.number().int('validation.priceBaht').min(0, 'validation.priceBaht').max(100_000_000),
+  etaMinutes: z.number().int('validation.minutesWhole').min(1, 'validation.etaMin').max(600, 'validation.etaMax'),
 });

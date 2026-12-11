@@ -1,7 +1,7 @@
 # lelelolo — live status
 
 Last updated: 2026-12-11
-Current version: 0.0.5
+Current version: 0.0.6
 
 Read together with docs/MASTER_PLAN.md (the full design). Update this file at the end of every
 phase or work session. Build phases below (0-6) are build steps, not the marketing "Releases" in the plan.
@@ -11,7 +11,7 @@ phase or work session. Build phases below (0-6) are build steps, not the marketi
 - Next: connect a real Supabase TEST project and run the whole flow on real phones (nothing has run outside the in-process test database), then payments and reviews.
 - Run `npm install` after pulling: apps/web and expo-image-picker (customer app) add dependencies.
 - Phase 4 decisions: payment is only recorded (cash, bank transfer or PromptPay, no gateway); a customer may chat before ordering; slots are 30 minutes, default service length 60 minutes. Orders can only be created through the database function place_order, which computes the price on the server.
-- Latest work (2026-12-10): Phase 3b (shop sync), Phase 5 (Request now, tracking, photos), Phase 6 (website, rewards, affiliates). Patches 07-10 in .patch-backups.
+- Latest work (2026-12-11): Phase 7, in-app Thai and English (see its section below). Earlier (2026-12-10): Phase 3b (shop sync), Phase 5 (Request now, tracking, photos), Phase 6 (website, rewards, affiliates). Patches 07-10 in .patch-backups.
 - Push notifications (2026-12-11): migrations 0008 and 0009 are on the TEST project; send-push is deployed there; both apps register a token after sign-in (needs `npm install` and a native rebuild). The webhook and its Vault secret are set up on TEST (supabase/setup/push_webhook.sql) and an end-to-end check with a fake token passed. Real delivery needs a physical phone and, on iPhone, the paid Apple Developer Program (set ENABLE_PUSH=1).
 
 ## Build phases
@@ -63,7 +63,14 @@ Keys for the Supabase TEST project, Google Maps and the SMS provider (go in .env
 - By design: vendor 'Minutes to arrive' is prefilled from distance at 25 km/h. Offer distance is a snapshot at offer time; order tracking distance is live.
 - Open: PostGIS in public schema and spatial_ref_sys RLS (deferred, risky to move).
 
+## Phase 7 (2026-12-11)
+- Built: the customer and vendor apps run in Thai or English. `packages/i18n` holds the catalog (en.ts, th.ts: same keys or a type error), `useT()` for screens and `translate()` for shared code. The phone's language is the default; a slide toggle (vendor Shop profile, customer My orders) switches it and the choice is saved on the phone. The language also goes to the push token, so notifications follow it.
+- Decisions: i18next core with a small React context instead of react-i18next (fewer dependencies, no extra native module); language from `Intl` instead of expo-localization; dates show Thai weekday and month names and no year yet (so the Buddhist-year question is not needed until a year is shown); the admin website stays English only for the beta; category names come from the database and stay as stored (no Thai names yet).
+- Tests: catalog parity and placeholders, a Thai test for the shared logic, and a coverage test that fails when English text is typed into a screen. `npm run i18n:export` writes docs/i18n-review.csv (key, English, Thai) for a native Thai speaker; the Thai wording was written by Claude and has not been reviewed.
+- YOU, after `git pull`: run `npm install` (new package packages/i18n, new dependency i18next; commit the changed package-lock.json), then rebuild nothing native (no native module was added); `bash scripts/dev-customer.sh` and `bash scripts/dev-vendor.sh` as usual.
+- Open: Thai wording review; Thai names for categories (needs a database column); a language setting at first sign-in; web admin in Thai; nothing here has been seen on a phone yet.
+
 ## Phase 6 (2026-12-11)
 - Built: Thai and English notification text chosen per phone (migration 0011, `send-push`), tap-to-open for both apps. Tests and typecheck pass.
 - Done on TEST: migration 0011 applied and `send-push` redeployed (version 3). Round trip with a fake Thai token passed (HTTP 200, queue row removed, fake token removed). Waiting: a phone check of a real notification.
-- Open: Thai wording review; in-app Thai (i18next); no unregister on sign-out.
+- Open: Thai wording review (see Phase 7); no unregister on sign-out.

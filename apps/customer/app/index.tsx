@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
 import { Modal, Text, View } from 'react-native';
+import { useT } from '@lelelolo/i18n';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
 import { Button, Screen } from '@lelelolo/ui';
 import { useCatalog } from '../src/data/useCatalog';
@@ -16,6 +17,7 @@ import { VendorMap } from '../src/components/VendorMap';
 import { ViewSwitch } from '../src/components/ViewSwitch';
 
 export default function LookAround() {
+  const t = useT();
   const [mode, setMode] = useRememberedView();
   const { center, source } = useSearchCenter();
   const { vendors, categories, source: catalogSource } = useCatalog();
@@ -41,13 +43,13 @@ export default function LookAround() {
   };
 
   return (
-    <Screen title="Look Around">
+    <Screen title={t('c.home.title')}>
       <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>
-        Beta · {catalogSource === 'live' ? 'live providers' : 'sample providers'}{source === 'denied' ? ' · location off, showing central Bangkok' : ''} · {la.results.length} nearby
+        {t('c.home.beta', { source: catalogSource === 'live' ? t('c.home.live') : t('c.home.sample'), denied: source === 'denied' ? t('c.home.locOff') : '', n: la.results.length })}
       </Text>
       <ViewSwitch mode={mode} onChange={setMode} onOpenFilters={() => setFiltersOpen(true)} />
-      <Button label="Request now" onPress={() => router.push(status === 'signed_in' ? '/request/new' : '/sign-in')} />
-      <Button label={status === 'signed_in' ? 'My orders' : 'Sign in'} variant="secondary" onPress={() => router.push(status === 'signed_in' ? '/orders' : '/sign-in')} />
+      <Button label={t('c.home.requestNow')} onPress={() => router.push(status === 'signed_in' ? '/request/new' : '/sign-in')} />
+      <Button label={status === 'signed_in' ? t('c.home.myOrders') : t('common.signIn')} variant="secondary" onPress={() => router.push(status === 'signed_in' ? '/orders' : '/sign-in')} />
       {chatError ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.caption }}>{chatError}</Text> : null}
       <View style={{ flex: 1, marginHorizontal: -spacing.lg }}>
         {mode === 'map' ? (

@@ -1,4 +1,5 @@
 import type { ScheduleSlot } from '@lelelolo/types';
+import { translate } from '@lelelolo/i18n';
 import { canGoOnline, publishBlockers, shouldGoOffline, type ApprovalState, type OfferDraft, type ShopDraft } from './shop';
 import { normalizeSlots } from './schedule';
 
@@ -62,7 +63,7 @@ export const vendorReducer = (state: VendorState, action: VendorAction): VendorS
     case 'set_schedule': return { ...state, schedule: normalizeSlots(action.schedule) };
     case 'submit_for_approval': {
       const blockers = publishBlockers(state);
-      if (blockers.length > 0) return { ...state, notice: 'Finish your shop details before sending for approval' };
+      if (blockers.length > 0) return { ...state, notice: translate('store.finishDetails') };
       if (state.approval === 'pending' || state.approval === 'approved') return state;
       return { ...state, approval: 'pending', notice: null };
     }
@@ -76,7 +77,7 @@ export const vendorReducer = (state: VendorState, action: VendorAction): VendorS
     case 'heartbeat': return state.online ? { ...state, lastActiveAtMs: action.nowMs } : state;
     case 'check_inactivity':
       return state.online && shouldGoOffline(state.lastActiveAtMs, action.nowMs, action.limitMinutes)
-        ? { ...state, online: false, notice: 'You were set offline after a period of inactivity' }
+        ? { ...state, online: false, notice: translate('store.setOffline') }
         : state;
     case 'clear_notice': return { ...state, notice: null };
   }

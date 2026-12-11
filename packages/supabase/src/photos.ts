@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { translate } from '@lelelolo/i18n';
 import { z } from 'zod';
 import { OrderPhotoRowSchema, toOrderPhotoView, type OrderPhotoView } from '@lelelolo/types';
 import { failed, ok, type ApiResult } from './result';
@@ -19,12 +20,12 @@ const fileName = (): string => `${Date.now()}-${Math.random().toString(36).slice
 export const createPhotosApi = (client: SupabaseClient, readFile: ReadFile = readWithFetch) => {
   const upload = async (bucket: string, folder: string, uri: string): Promise<ApiResult<string>> => {
     let bytes: ArrayBuffer;
-    try { bytes = await readFile(uri); } catch { return { ok: false, message: 'Could not read that photo. Please take or pick it again' }; }
-    if (bytes.byteLength === 0) return { ok: false, message: 'That photo is empty. Please pick another' };
-    if (bytes.byteLength > MAX_PHOTO_BYTES) return { ok: false, message: 'That photo is too large (5 MB at most)' };
+    try { bytes = await readFile(uri); } catch { return { ok: false, message: translate('photo.readFailedTake') }; }
+    if (bytes.byteLength === 0) return { ok: false, message: translate('photo.empty') };
+    if (bytes.byteLength > MAX_PHOTO_BYTES) return { ok: false, message: translate('photo.tooLarge') };
     const path = `${folder}/${fileName()}`;
     const r = await client.storage.from(bucket).upload(path, bytes, { contentType: 'image/jpeg' });
-    if (r.error) return { ok: false, message: 'The photo could not be uploaded. Check your connection and try again' };
+    if (r.error) return { ok: false, message: translate('photo.uploadFailed') };
     return ok(path);
   };
 
@@ -53,7 +54,7 @@ export const createPhotosApi = (client: SupabaseClient, readFile: ReadFile = rea
       const { data, error } = await client.from('order_photos').select('id, order_id, kind, path, taken_at, lat, lng').eq('order_id', orderId).order('taken_at');
       if (error) return failed(error);
       const rows = z.array(OrderPhotoRowSchema).safeParse(data);
-      if (!rows.success) return { ok: false, message: 'Something went wrong. Please try again' };
+      if (!rows.success) return { ok: false, message: translate('err.generic') };
       const views = rows.data.map(toOrderPhotoView);
       const urls = await signedUrls(ORDER_PHOTO_BUCKET, views.map((v) => v.path));
       return ok(views.map((v) => ({ ...v, url: urls.get(v.path) ?? null })));

@@ -1,16 +1,17 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Platform } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useLocale, type Locale } from '@lelelolo/i18n';
 import { usePushRegistration, usePushTap, type NativePush, type PushTapModule } from '@lelelolo/supabase';
 import { useAuth } from './session';
 
 /** Loads the notification modules only when this build includes them. A build without them returns null and push stays off. */
-const loadNativePush = async (): Promise<NativePush | null> => {
+const loadNativePush = async (locale: Locale): Promise<NativePush | null> => {
   try {
     const [Notifications, Device, Constants] = await Promise.all([import('expo-notifications'), import('expo-device'), import('expo-constants')]);
     Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowAlert: true, shouldPlaySound: true, shouldSetBadge: false }) });
     const projectId = Constants.default.expoConfig?.extra?.eas?.projectId ?? Constants.default.easConfig?.projectId ?? null;
-    return { push: Notifications, platform: Platform.OS === 'ios' ? 'ios' : 'android', projectId, isPhysicalDevice: Device.isDevice };
+    return { push: Notifications, platform: Platform.OS === 'ios' ? 'ios' : 'android', projectId, isPhysicalDevice: Device.isDevice, locale };
   } catch (error) {
     console.warn('[push] notification modules are not in this build yet', error);
     return null;
@@ -26,7 +27,10 @@ const loadPushTap = async (): Promise<PushTapModule | null> => {
 export const PushRegistration = () => {
   const { client, userId } = useAuth();
   const router = useRouter();
-  usePushRegistration(client, userId, 'customer', loadNativePush);
+  const { locale } = useLocale();
+  // A new function when the language changes, so the phone registers again and notifications switch language too.
+  const loadForLocale = useMemo(() => () => loadNativePush(locale), [locale]);
+  usePushRegistration(client, userId, 'customer', loadForLocale);
   const open = useCallback((path: string) => router.push(path as Parameters<typeof router.push>[0]), [router]);
   usePushTap(userId, 'customer', loadPushTap, open);
   return null;

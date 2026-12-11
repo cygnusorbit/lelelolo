@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, Image, KeyboardAvoidingView, Platform, Text, TextInput, View } from 'react-native';
+import { translate } from '@lelelolo/i18n';
 import { colors, fontSizes, minHitArea, radius, sizes, spacing } from '@lelelolo/tokens';
 import type { MessageView } from '@lelelolo/types';
 import { Button } from './Button';
@@ -27,8 +28,8 @@ const ChatPhoto = ({ path, photoUrl }: { path: string; photoUrl?: (path: string)
     return () => { alive = false; };
   }, [path, photoUrl]);
   return url
-    ? <Image accessibilityLabel="Photo in chat" source={{ uri: url }} style={{ width: sizes.photo, height: sizes.photo, borderRadius: radius.sm }} />
-    : <View accessibilityLabel="Loading photo" style={{ width: sizes.photo, height: sizes.photo, borderRadius: radius.sm, backgroundColor: colors.border }} />;
+    ? <Image accessibilityLabel={translate('chat.photoInChat')} source={{ uri: url }} style={{ width: sizes.photo, height: sizes.photo, borderRadius: radius.sm }} />
+    : <View accessibilityLabel={translate('photo.loading')} style={{ width: sizes.photo, height: sizes.photo, borderRadius: radius.sm, backgroundColor: colors.border }} />;
 };
 
 const timeOf = (ms: number): string => {
@@ -59,7 +60,7 @@ export const ChatThread = ({ messages, myUserId, onSend, maxLength = 2000, pickP
       const problem = uri ? await onSendPhoto(uri) : null;
       if (problem) setError(problem);
     } catch {
-      setError('The photo could not be sent. Try again.');
+      setError(translate('chat.photoFailed'));
     } finally {
       setBusy(false);
     }
@@ -73,7 +74,7 @@ export const ChatThread = ({ messages, myUserId, onSend, maxLength = 2000, pickP
         keyExtractor={(m) => m.id}
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
-        ListEmptyComponent={<Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>No messages yet. Say hello.</Text>}
+        ListEmptyComponent={<Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{translate('chat.empty')}</Text>}
         renderItem={({ item }) => {
           const mine = item.senderId === myUserId;
           return (
@@ -87,18 +88,18 @@ export const ChatThread = ({ messages, myUserId, onSend, maxLength = 2000, pickP
       />
       {error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.caption, paddingHorizontal: spacing.lg }}>{error}</Text> : null}
       <View style={{ flexDirection: 'row', gap: spacing.sm, padding: spacing.lg, alignItems: 'flex-end', borderTopWidth: sizes.borderThin, borderColor: colors.border, backgroundColor: colors.background }}>
-        {pickPhoto && onSendPhoto ? <Button label="Photo" variant="secondary" onPress={attach} disabled={busy} /> : null}
+        {pickPhoto && onSendPhoto ? <Button label={translate('chat.photo')} variant="secondary" onPress={attach} disabled={busy} /> : null}
         <TextInput
-          accessibilityLabel="Message"
+          accessibilityLabel={translate('chat.message')}
           value={text}
           onChangeText={setText}
           multiline
           maxLength={maxLength}
-          placeholder="Type a message"
+          placeholder={translate('chat.typeMessage')}
           placeholderTextColor={colors.textMuted}
           style={{ flex: 1, minHeight: minHitArea, maxHeight: sizes.avatar, borderWidth: sizes.borderThin, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, color: colors.text, fontSize: fontSizes.body, backgroundColor: colors.background }}
         />
-        <Button label={busy ? 'Sending…' : 'Send'} onPress={send} disabled={busy || text.trim().length === 0} />
+        <Button label={busy ? translate('common.sending') : translate('common.send')} onPress={send} disabled={busy || text.trim().length === 0} />
       </View>
     </KeyboardAvoidingView>
   );

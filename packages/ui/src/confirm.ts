@@ -1,4 +1,5 @@
 import { Alert, Platform } from 'react-native';
+import { translate } from '@lelelolo/i18n';
 
 /** Asks "are you sure?" for something that cannot be undone. Works on phones (Alert) and on the web (window.confirm, because Alert does nothing there). */
 export const confirmAction = (title: string, message: string, confirmLabel: string): Promise<boolean> =>
@@ -12,7 +13,7 @@ export const confirmAction = (title: string, message: string, confirmLabel: stri
       title,
       message,
       [
-        { text: 'Go back', style: 'cancel', onPress: () => resolve(false) },
+        { text: translate('common.goBack'), style: 'cancel', onPress: () => resolve(false) },
         { text: confirmLabel, style: 'destructive', onPress: () => resolve(true) },
       ],
       { cancelable: true, onDismiss: () => resolve(false) },

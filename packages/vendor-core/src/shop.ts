@@ -1,14 +1,15 @@
 import { z } from 'zod';
+import { labelMap, translate } from '@lelelolo/i18n';
 import { PaymentMethodSchema, ServiceLocationSchema, type ScheduleSlot } from '@lelelolo/types';
 
 export const OfferDraftSchema = z.object({
   id: z.string().uuid().optional(), // set once the offer exists on the server
-  title: z.string().trim().min(1, 'Add a title').max(120),
+  title: z.string().trim().min(1, 'validation.addTitle').max(120),
   priceMinor: z.number().int().nonnegative(),
   priceIsFrom: z.boolean().default(false),
   durationMinutes: z.number().int().positive().max(24 * 60).optional(),
   serviceLocation: ServiceLocationSchema,
-  paymentMethods: z.array(PaymentMethodSchema).min(1, 'Choose at least one payment method'),
+  paymentMethods: z.array(PaymentMethodSchema).min(1, 'validation.payMethod'),
   active: z.boolean().default(true),
 });
 export type OfferDraft = z.infer<typeof OfferDraftSchema>;
@@ -40,15 +41,10 @@ export const publishBlockers = (shop: ShopDraft): PublishBlocker[] => {
   return blockers;
 };
 
-export const blockerText: Readonly<Record<PublishBlocker, string>> = {
-  shop_name: 'Add your shop name',
-  category: 'Choose a category',
-  profile_photo: 'Add a profile photo',
-  location: 'Set your shop location',
-  offer: 'Add at least one service or product',
-  payment_method: 'Choose how customers can pay',
-  schedule: 'Set your weekly hours',
-};
+export const blockerText: Readonly<Record<PublishBlocker, string>> = labelMap({
+  shop_name: 'blocker.shop_name', category: 'blocker.category', profile_photo: 'blocker.profile_photo', location: 'blocker.location',
+  offer: 'blocker.offer', payment_method: 'blocker.payment_method', schedule: 'blocker.schedule',
+});
 
 /** Vendors go offline automatically after inactivity set by admin (design: Vendors). */
 export const shouldGoOffline = (lastActiveAtMs: number, nowMs: number, limitMinutes: number): boolean => limitMinutes > 0 && nowMs - lastActiveAtMs >= limitMinutes * 60_000;
@@ -57,8 +53,8 @@ export type ApprovalState = 'draft' | 'pending' | 'approved' | 'rejected';
 /** Going online needs approval, readiness and a published shop; unapproved vendors never appear on the map. */
 export const canGoOnline = (approval: ApprovalState, blockers: readonly PublishBlocker[]): { ok: true } | { ok: false; reason: string } => {
   if (blockers.length > 0) return { ok: false, reason: blockerText[blockers[0] as PublishBlocker] };
-  if (approval === 'draft') return { ok: false, reason: 'Send your shop for approval first' };
-  if (approval === 'pending') return { ok: false, reason: 'Waiting for approval' };
-  if (approval === 'rejected') return { ok: false, reason: 'Your shop was not approved. Update it and send again' };
+  if (approval === 'draft') return { ok: false, reason: translate('shop.sendFirst') };
+  if (approval === 'pending') return { ok: false, reason: translate('shop.waiting') };
+  if (approval === 'rejected') return { ok: false, reason: translate('shop.rejected') };
   return { ok: true };
 };

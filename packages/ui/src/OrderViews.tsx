@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { labelMap, translate } from '@lelelolo/i18n';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
 import { formatBaht, formatOrderTime, paymentLabel, statusLabel, type ExtraView, type OrderItemView, type OrderView, type RequestView } from '@lelelolo/types';
 import { Card } from './Card';
@@ -13,7 +14,7 @@ export const OrderListItem = ({ order, title, onPress }: { order: OrderView; tit
     <Card>
       <Heading>{title}</Heading>
       <Text style={{ color: colors.text, fontSize: fontSizes.body }}>{statusLabel[order.status]} · {formatBaht(order.totalMinor)}</Text>
-      <Muted>{formatOrderTime(order) ?? 'No time booked'} · {paymentLabel[order.paymentMethod]}</Muted>
+      <Muted>{formatOrderTime(order) ?? translate('order.noTimeBooked')} · {paymentLabel[order.paymentMethod]}</Muted>
     </Card>
   </Pressable>
 );
@@ -23,8 +24,8 @@ export const RequestListItem = ({ request, title, statusText, onPress }: { reque
   <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${statusText}`} onPress={onPress}>
     <Card>
       <Heading>{title}</Heading>
-      <Text style={{ color: colors.text, fontSize: fontSizes.body }}>{statusText}{request.budgetMinor !== null ? ` · budget ${formatBaht(request.budgetMinor)}` : ''}</Text>
-      <Muted>{request.note.trim() === '' ? 'No details' : request.note} · {paymentLabel[request.paymentMethod]}</Muted>
+      <Text style={{ color: colors.text, fontSize: fontSizes.body }}>{statusText}{request.budgetMinor !== null ? ` · ${translate('request.budget', { amount: formatBaht(request.budgetMinor) })}` : ''}</Text>
+      <Muted>{request.note.trim() === '' ? translate('request.noDetails') : request.note} · {paymentLabel[request.paymentMethod]}</Muted>
     </Card>
   </Pressable>
 );
@@ -37,26 +38,26 @@ export type OrderDetailViewProps = {
   extraActions?: (extra: ExtraView) => ReactNode;
 };
 
-const extraStatusLabel = { proposed: 'Waiting for the customer', approved: 'Approved', declined: 'Declined' } as const;
+const extraStatusLabel = labelMap({ proposed: 'extra.proposed', approved: 'extra.approved', declined: 'extra.declined' });
 
 /** Status, what was ordered, extra charges and the total. The total is the locked price plus approved extras only. */
 export const OrderDetailView = ({ order, items, extras, extraActions }: OrderDetailViewProps) => (
   <View style={{ gap: spacing.md }}>
     <Card>
       <Heading>{statusLabel[order.status]}</Heading>
-      <Muted>{formatOrderTime(order) ?? 'No time booked'}</Muted>
-      <Muted>Pay with: {paymentLabel[order.paymentMethod]}</Muted>
+      <Muted>{formatOrderTime(order) ?? translate('order.noTimeBooked')}</Muted>
+      <Muted>{translate('order.payWith', { method: paymentLabel[order.paymentMethod] })}</Muted>
     </Card>
     <Card>
-      <Heading>Ordered</Heading>
-      {items.length === 0 ? <Muted>No items listed</Muted> : null}
+      <Heading>{translate('order.ordered')}</Heading>
+      {items.length === 0 ? <Muted>{translate('order.noItems')}</Muted> : null}
       {items.map((i) => (
         <Text key={i.id} style={{ color: colors.text, fontSize: fontSizes.body }}>{i.quantity} × {i.title} · {formatBaht(i.priceMinor * i.quantity)}</Text>
       ))}
     </Card>
     {extras.length > 0 ? (
       <Card>
-        <Heading>Extra charges</Heading>
+        <Heading>{translate('order.extraCharges')}</Heading>
         {extras.map((x) => (
           <View key={x.id} style={{ gap: spacing.sm }}>
             <Text style={{ color: colors.text, fontSize: fontSizes.body }}>{x.description} · {formatBaht(x.amountMinor)}</Text>
@@ -67,8 +68,8 @@ export const OrderDetailView = ({ order, items, extras, extraActions }: OrderDet
       </Card>
     ) : null}
     <Card>
-      <Text style={{ color: colors.text, fontSize: fontSizes.headline, fontWeight: '700' }}>Total {formatBaht(order.totalMinor)}</Text>
-      <Muted>The price is locked when the order is placed. It only goes up when the customer approves an extra charge.</Muted>
+      <Text style={{ color: colors.text, fontSize: fontSizes.headline, fontWeight: '700' }}>{translate('order.total', { amount: formatBaht(order.totalMinor) })}</Text>
+      <Muted>{translate('order.priceLocked')}</Muted>
     </Card>
   </View>
 );

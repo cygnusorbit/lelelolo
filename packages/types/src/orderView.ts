@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { labelMap, translate, type TranslationKey } from '@lelelolo/i18n';
 import { DEFAULT_TIME_ZONE, formatLocalDateTime, utcOffsetMinutes } from './booking';
 import { PaymentMethodSchema } from './domain';
 import { OrderStatusSchema, canTransition, type OrderStatus } from './orders';
@@ -32,7 +33,7 @@ export const MessageRowSchema = z.object({
 
 /** Proof, before and after photos of an order. `path` lives in the private order-photos bucket. */
 export const photoKinds = ['before', 'after', 'proof'] as const;
-export const photoLabel: Readonly<Record<(typeof photoKinds)[number], string>> = { before: 'Before', after: 'After', proof: 'Proof of work' };
+export const photoLabel: Readonly<Record<(typeof photoKinds)[number], string>> = labelMap({ before: 'photo.before', after: 'photo.after', proof: 'photo.proof' });
 export const OrderPhotoRowSchema = z.object({
   id: z.string().uuid(), order_id: z.string().uuid(), kind: z.enum(photoKinds), path: z.string(), taken_at: z.string(),
   lat: z.number().nullable(), lng: z.number().nullable(),
@@ -66,11 +67,18 @@ export const toExtraView = (row: z.infer<typeof ExtraRowSchema>): ExtraView => (
 export const toMessageView = (row: z.infer<typeof MessageRowSchema>): MessageView => ({ id: row.id, conversationId: row.conversation_id, senderId: row.sender_id, body: row.body, imagePath: row.image_path ?? null, createdAtMs: ms(row.created_at) });
 
 // ----- Wording -----
-export const statusLabel: Readonly<Record<OrderStatus, string>> = {
-  requested: 'Waiting for the provider', accepted: 'Accepted', on_the_way: 'On the way', arrived: 'Arrived',
-  started: 'In progress', done: 'Done', cancelled: 'Cancelled',
+export const statusLabel: Readonly<Record<OrderStatus, string>> = labelMap({
+  requested: 'order.status.requested', accepted: 'order.status.accepted', on_the_way: 'order.status.on_the_way', arrived: 'order.status.arrived',
+  started: 'order.status.started', done: 'order.status.done', cancelled: 'order.status.cancelled',
+});
+export const paymentLabel = labelMap({ cash: 'pay.cash', bank_transfer: 'pay.bank_transfer', promptpay: 'pay.promptpay' });
+
+/** The six things the database can say are missing before a shop can be approved, as message keys. */
+const missingItems: Readonly<Record<string, TranslationKey>> = {
+  'shop name': 'shopMissing.shopName', category: 'shopMissing.category', 'profile photo': 'shopMissing.profilePhoto',
+  'shop location': 'shopMissing.shopLocation', 'weekly hours': 'shopMissing.weeklyHours', 'a service or product': 'shopMissing.service',
 };
-export const paymentLabel = { cash: 'Cash', bank_transfer: 'Bank transfer', promptpay: 'PromptPay' } as const;
+const missingItem = (name: string): string => { const key = missingItems[name.trim().toLowerCase()]; return key ? translate(key) : name; };
 
 /** Whole baht without decimals, otherwise two decimals. Written by hand so it behaves the same on every phone. */
 export const formatBaht = (minor: number): string => {
@@ -87,14 +95,15 @@ export type OrderAction = { to: OrderStatus; label: string; blockedReason?: stri
 export const customerCanCancel = (status: OrderStatus): boolean => canTransition(status, 'cancelled');
 
 export const vendorActions = (status: OrderStatus, proofPhotoCount: number): OrderAction[] => {
+  const cancel: OrderAction = { to: 'cancelled', label: translate('action.cancelOrder') };
   const next: Readonly<Record<OrderStatus, readonly OrderAction[]>> = {
-    requested: [{ to: 'accepted', label: 'Accept' }, { to: 'cancelled', label: 'Decline' }],
-    accepted: [{ to: 'on_the_way', label: 'On my way' }, { to: 'started', label: 'Start work' }, { to: 'cancelled', label: 'Cancel order' }],
-    on_the_way: [{ to: 'arrived', label: 'I have arrived' }, { to: 'cancelled', label: 'Cancel order' }],
-    arrived: [{ to: 'started', label: 'Start work' }, { to: 'cancelled', label: 'Cancel order' }],
+    requested: [{ to: 'accepted', label: translate('action.accept') }, { to: 'cancelled', label: translate('action.decline') }],
+    accepted: [{ to: 'on_the_way', label: translate('action.onMyWay') }, { to: 'started', label: translate('action.startWork') }, cancel],
+    on_the_way: [{ to: 'arrived', label: translate('action.arrived') }, cancel],
+    arrived: [{ to: 'started', label: translate('action.startWork') }, cancel],
     started: [
-      proofPhotoCount >= 1 ? { to: 'done', label: 'Mark as done' } : { to: 'done', label: 'Mark as done', blockedReason: 'Add a proof photo first' },
-      { to: 'cancelled', label: 'Cancel order' },
+      proofPhotoCount >= 1 ? { to: 'done', label: translate('action.markDone') } : { to: 'done', label: translate('action.markDone'), blockedReason: translate('action.proofFirst') },
+      cancel,
     ],
     done: [], cancelled: [],
   };
@@ -103,59 +112,59 @@ export const vendorActions = (status: OrderStatus, proofPhotoCount: number): Ord
 
 /** Turns database error text into words a customer or provider can act on. */
 export const friendlyOrderError = (message: string): string => {
-  const rules: readonly (readonly [RegExp, string])[] = [
-    [/already booked/i, 'That time was just taken. Please pick another time'],
-    [/not working at that time/i, 'The provider is not working at that time. Pick a time inside their hours'],
-    [/choose a time in the future/i, 'Pick a time that has not passed yet'],
-    [/finish on the same day/i, 'That booking would run past midnight. Pick an earlier time'],
-    [/not in your area/i, 'This provider is not in your area yet'],
-    [/not available/i, 'This provider is not available right now'],
-    [/sign in first|jwt|not authenticated/i, 'Please sign in first'],
-    [/only customers/i, 'Only customer accounts can do this'],
-    [/proof photo required/i, 'Add a proof photo before marking the job done'],
-    [/illegal order transition/i, 'This order has already moved on. Refresh and try again'],
-    [/already decided/i, 'This extra charge was already answered'],
-    [/service not found/i, 'That service is no longer offered'],
-    [/no longer open/i, 'This request is no longer open'],
-    [/no longer available/i, 'That offer is no longer available'],
-    [/too many open requests/i, 'You already have 3 open requests. Cancel one to start another'],
-    [/cannot be requested instantly/i, 'This service cannot be requested instantly. Open the provider and order instead'],
-    [/offer not found|request not found/i, 'That request or offer could not be found'],
-    [/invalid arrival time/i, 'Enter the arrival time in minutes, from 1 to 600'],
-    [/only customers can make a request/i, 'Only customer accounts can make a request'],
-    [/only providers can answer/i, 'Only provider accounts can answer requests'],
-    [/photos can be added once/i, 'You can add photos once you have arrived, until the job is done'],
-    [/only the provider can add photos/i, 'Only the provider of this order can add photos'],
-    [/too many photos/i, 'This order already has the maximum number of photos'],
-    [/invalid photo path/i, 'That photo could not be saved. Please pick it again'],
-    [/invalid quantity/i, 'Choose a quantity between 1 and 99'],
-    [/must be approved before going online/i, 'Your shop must be approved before you can go online'],
-    [/only the franchise can approve/i, 'Only your franchise can approve a shop'],
-    [/choose a category first/i, 'Choose a category first'],
-    [/every service needs a title/i, 'Every service needs a title'],
-    [/choose at least one payment method/i, 'Choose at least one payment method for every service'],
-    [/invalid weekly hours/i, 'Check your weekly hours: each opening time must be before its closing time'],
-    [/invalid price/i, 'Check the price of your services'],
-    [/not linked to a franchise/i, 'Your account is not linked to a city yet. Please contact support'],
-    [/only the master account/i, 'Only the master account can do this'],
-    [/this role cannot be set here|this account type cannot be changed/i, 'This account type cannot be changed here'],
-    [/franchise not found/i, 'Choose a franchise first'],
-    [/user not found/i, 'No account was found with that phone number'],
-    [/rate must be between/i, 'The commission rate must be between 0% and 20%'],
-    [/code not found/i, 'That code was not found. Check it and try again'],
-    [/you cannot use your own code/i, 'You cannot use your own code'],
-    [/already used a code/i, 'You already used a code'],
-    [/only providers can use an affiliate code/i, 'Only provider accounts can use an affiliate code'],
-    [/before your shop is approved/i, 'Codes can only be used before your shop is approved'],
-    [/commission not found or already paid/i, 'That commission was not found or is already paid'],
-    [/invalid payment amount|payment reference is required/i, 'Enter the payment amount and its reference'],
-    [/affiliate not found/i, 'That affiliate was not found'],
-    [/^not allowed$/i, 'You do not have access to this page'],
+  const rules: readonly (readonly [RegExp, TranslationKey])[] = [
+    [/already booked/i, 'err.slotTaken'],
+    [/not working at that time/i, 'err.notWorking'],
+    [/choose a time in the future/i, 'err.pastTime'],
+    [/finish on the same day/i, 'err.pastMidnight'],
+    [/not in your area/i, 'err.notInArea'],
+    [/not available/i, 'err.notAvailable'],
+    [/sign in first|jwt|not authenticated/i, 'err.signInFirst'],
+    [/only customers/i, 'err.customersOnly'],
+    [/proof photo required/i, 'err.proofRequired'],
+    [/illegal order transition/i, 'err.orderMovedOn'],
+    [/already decided/i, 'err.extraAnswered'],
+    [/service not found/i, 'err.serviceGone'],
+    [/no longer open/i, 'err.requestClosed'],
+    [/no longer available/i, 'err.offerGone'],
+    [/too many open requests/i, 'err.tooManyRequests'],
+    [/cannot be requested instantly/i, 'err.notInstant'],
+    [/offer not found|request not found/i, 'err.notFound'],
+    [/invalid arrival time/i, 'err.badArrival'],
+    [/only customers can make a request/i, 'err.customersRequest'],
+    [/only providers can answer/i, 'err.providersAnswer'],
+    [/photos can be added once/i, 'err.photosWindow'],
+    [/only the provider can add photos/i, 'err.photosProviderOnly'],
+    [/too many photos/i, 'err.photosMax'],
+    [/invalid photo path/i, 'err.photoBad'],
+    [/invalid quantity/i, 'err.quantity'],
+    [/must be approved before going online/i, 'err.approveFirst'],
+    [/only the franchise can approve/i, 'err.franchiseApproves'],
+    [/choose a category first/i, 'err.chooseCategory'],
+    [/every service needs a title/i, 'err.serviceTitle'],
+    [/choose at least one payment method/i, 'err.paymentMethod'],
+    [/invalid weekly hours/i, 'err.weeklyHours'],
+    [/invalid price/i, 'err.price'],
+    [/not linked to a franchise/i, 'err.noFranchise'],
+    [/only the master account/i, 'err.masterOnly'],
+    [/this role cannot be set here|this account type cannot be changed/i, 'err.roleFixed'],
+    [/franchise not found/i, 'err.chooseFranchise'],
+    [/user not found/i, 'err.noUserPhone'],
+    [/rate must be between/i, 'err.rate'],
+    [/code not found/i, 'err.codeNotFound'],
+    [/you cannot use your own code/i, 'err.ownCode'],
+    [/already used a code/i, 'err.codeUsed'],
+    [/only providers can use an affiliate code/i, 'err.providersCode'],
+    [/before your shop is approved/i, 'err.codeBeforeApproval'],
+    [/commission not found or already paid/i, 'err.commissionPaid'],
+    [/invalid payment amount|payment reference is required/i, 'err.paymentRef'],
+    [/affiliate not found/i, 'err.affiliateNotFound'],
+    [/^not allowed$/i, 'err.noAccess'],
   ];
   const missing = /shop is not ready: add your (.+)/i.exec(message);
-  if (missing?.[1]) return `Add your ${missing[1]} before sending for approval`;
+  if (missing?.[1]) return translate('err.shopMissing', { what: missingItem(missing[1]) });
   const hit = rules.find(([re]) => re.test(message));
-  return hit ? hit[1] : 'Something went wrong. Please try again';
+  return translate(hit ? hit[1] : 'err.generic');
 };
 
 /** "Fri 11 Dec, 10:00" in the provider's time zone, or null for an order with no booked time. */

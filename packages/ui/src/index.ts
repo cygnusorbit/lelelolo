@@ -1,4 +1,5 @@
 export * from './ToggleSwitch';
+export * from './LanguageToggle';
 export * from './StepSlider';
 export * from './Button';
 export * from './TextField';

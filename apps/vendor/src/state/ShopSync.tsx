@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { translate } from '@lelelolo/i18n';
 import { AppState } from 'react-native';
 import { shopPayload } from '@lelelolo/supabase';
 import { isBlankShop, type VendorAction, type VendorState } from '@lelelolo/vendor-core';
@@ -143,7 +144,7 @@ export const useShopSync = (state: VendorState, dispatch: (a: VendorAction) => v
 
   const submit = useCallback(async (): Promise<string | null> => {
     if (!enabled || !apis || !userId) { dispatch({ type: 'submit_for_approval' }); return null; }
-    if (initialised.current !== userId) return 'Still loading your shop. Please try again in a moment';
+    if (initialised.current !== userId) return translate('shop.stillLoading');
     const photoError = await pushPhoto();
     if (photoError) { setMessage(photoError); return photoError; }
     const saveError = await pushShop();

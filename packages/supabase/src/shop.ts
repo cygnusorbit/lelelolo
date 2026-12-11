@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { translate } from '@lelelolo/i18n';
 import { z } from 'zod';
 import { PaymentMethodSchema, ServiceLocationSchema, type CategoryInfo } from '@lelelolo/types';
 import type { ApprovalState, OfferDraft, ServerShop, ShopDraft } from '@lelelolo/vendor-core';
@@ -33,7 +34,7 @@ export const shopPayload = (shop: ShopDraft) => ({
 
 const isUuid = (v: string | null): v is string => v !== null && z.string().uuid().safeParse(v).success;
 
-import { readWithFetch, type ReadFile } from './photos';
+import { MAX_PHOTO_BYTES, readWithFetch, type ReadFile } from './photos';
 
 export type ShopStatus = { approval: ApprovalState; online: boolean };
 
@@ -71,7 +72,7 @@ export const createShopApi = (client: SupabaseClient, readFile: ReadFile = readW
 
   /** Saves the whole shop. Resolves to the server ids of the offers, in the order sent. */
   async saveShop(shop: ShopDraft): Promise<ApiResult<string[]>> {
-    if (shop.categoryId !== null && !isUuid(shop.categoryId)) return { ok: false, message: 'Pick a category from the list' };
+    if (shop.categoryId !== null && !isUuid(shop.categoryId)) return { ok: false, message: translate('shop.pickCategory') };
     const { data, error } = await client.rpc('save_vendor_shop', { p_shop: shopPayload(shop) });
     if (error) return failed(error);
     const res = SaveResult.safeParse(data);
@@ -81,12 +82,12 @@ export const createShopApi = (client: SupabaseClient, readFile: ReadFile = readW
   /** Uploads the picked photo into the vendor's own folder and records it on the shop. Resolves to the stored path. */
   async uploadProfilePhoto(userId: string, uri: string): Promise<ApiResult<string>> {
     let bytes: ArrayBuffer;
-    try { bytes = await readFile(uri); } catch { return { ok: false, message: 'Could not read that photo. Please pick it again' }; }
-    if (bytes.byteLength === 0) return { ok: false, message: 'That photo is empty. Please pick another' };
-    if (bytes.byteLength > 5 * 1024 * 1024) return { ok: false, message: 'That photo is too large (5 MB at most)' };
+    try { bytes = await readFile(uri); } catch { return { ok: false, message: translate('photo.readFailedPick') }; }
+    if (bytes.byteLength === 0) return { ok: false, message: translate('photo.empty') };
+    if (bytes.byteLength > MAX_PHOTO_BYTES) return { ok: false, message: translate('photo.tooLarge') };
     const path = `${userId}/profile-${Date.now()}.jpg`;
     const up = await client.storage.from(PHOTO_BUCKET).upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
-    if (up.error) return { ok: false, message: 'The photo could not be uploaded. Check your connection and try again' };
+    if (up.error) return { ok: false, message: translate('photo.uploadFailed') };
     const { error } = await client.rpc('set_vendor_photo', { p_path: path });
     return error ? failed(error) : ok(path);
   },

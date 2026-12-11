@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { translate } from '@lelelolo/i18n';
 import { failed, ok, type ApiResult } from './result';
 
 /** The part of expo-notifications this code uses. The apps pass the real module; tests pass a stand-in. */
@@ -18,15 +19,15 @@ export const pickPushLocale = (tag: string | null | undefined): PushLocale => (t
 export const createPushApi = (client: SupabaseClient, push: PushModule) => ({
   async register(ctx: PushContext): Promise<ApiResult<string | null>> {
     if (!ctx.isPhysicalDevice) return ok(null); // simulators cannot receive push
-    if (!ctx.projectId) return { ok: false, message: 'Notifications are not set up for this build yet' };
+    if (!ctx.projectId) return { ok: false, message: translate('push.notSetUp') };
     let status: string;
     try {
       status = (await push.getPermissionsAsync()).status;
       if (status !== 'granted') status = (await push.requestPermissionsAsync()).status;
-    } catch { return { ok: false, message: 'Could not ask for notification permission' }; }
+    } catch { return { ok: false, message: translate('push.permissionFailed') }; }
     if (status !== 'granted') return ok(null); // the person said no: not an error
     let token: string;
-    try { token = (await push.getExpoPushTokenAsync({ projectId: ctx.projectId })).data; } catch { return { ok: false, message: 'Could not get a notification token. Check your connection' }; }
+    try { token = (await push.getExpoPushTokenAsync({ projectId: ctx.projectId })).data; } catch { return { ok: false, message: translate('push.tokenFailed') }; }
     const { error } = await client.rpc('register_push_token', { p_token: token, p_platform: ctx.platform, p_app: ctx.app, p_locale: ctx.locale ?? 'en' });
     if (error) return failed(error);
     return ok(token);

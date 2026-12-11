@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { translate } from '@lelelolo/i18n';
 import { z } from 'zod';
 import { MessageRowSchema, toMessageView, type MessageView } from '@lelelolo/types';
 import { failed, ok, unexpected, type ApiResult } from './result';
@@ -39,8 +40,8 @@ export const createChatApi = (client: SupabaseClient) => ({
 
   async send(conversationId: string, senderId: string, body: string): Promise<ApiResult<MessageView>> {
     const text = body.trim();
-    if (text.length === 0) return { ok: false, message: 'Type a message first' };
-    if (text.length > MAX_MESSAGE_LENGTH) return { ok: false, message: `Messages can be up to ${MAX_MESSAGE_LENGTH} characters` };
+    if (text.length === 0) return { ok: false, message: translate('err.typeMessage') };
+    if (text.length > MAX_MESSAGE_LENGTH) return { ok: false, message: translate('chat.tooLong', { n: MAX_MESSAGE_LENGTH }) };
     const { data, error } = await client.from('messages').insert({ conversation_id: conversationId, sender_id: senderId, body: text }).select('*').single();
     if (error) return failed(error);
     const row = MessageRowSchema.safeParse(data);
@@ -50,7 +51,7 @@ export const createChatApi = (client: SupabaseClient) => ({
   /** Sends a photo that is already uploaded to the chat folder, with an optional caption. */
   async sendImage(conversationId: string, senderId: string, path: string, caption = ''): Promise<ApiResult<MessageView>> {
     const text = caption.trim();
-    if (text.length > MAX_MESSAGE_LENGTH) return { ok: false, message: `Messages can be up to ${MAX_MESSAGE_LENGTH} characters` };
+    if (text.length > MAX_MESSAGE_LENGTH) return { ok: false, message: translate('chat.tooLong', { n: MAX_MESSAGE_LENGTH }) };
     const { data, error } = await client.from('messages').insert({ conversation_id: conversationId, sender_id: senderId, body: text, image_path: path }).select('*').single();
     if (error) return failed(error);
     const row = MessageRowSchema.safeParse(data);

@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { translate } from '@lelelolo/i18n';
 import { z } from 'zod';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
@@ -12,7 +13,7 @@ const toLive = (r: z.infer<typeof Row>): LiveLocation => ({ lat: r.lat, lng: r.l
  */
 export const createTrackingApi = (client: SupabaseClient) => ({
   async pushLocation(orderId: string, lat: number, lng: number): Promise<ApiResult<null>> {
-    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return { ok: false, message: 'Invalid location' };
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return { ok: false, message: translate('err.invalidLocation') };
     const { error } = await client.from('vendor_live_location').upsert({ order_id: orderId, lat, lng, updated_at: new Date().toISOString() }, { onConflict: 'order_id' });
     return error ? failed(error) : ok(null);
   },

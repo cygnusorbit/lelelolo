@@ -1,5 +1,6 @@
 import { FlashList } from '@shopify/flash-list';
 import { Text, View } from 'react-native';
+import { translate } from '@lelelolo/i18n';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
 import type { SearchResult } from '@lelelolo/discovery';
 import type { CategoryInfo } from '../data/seed';
@@ -14,7 +15,7 @@ export const VendorGrid = ({ results, categories, onOrder, onChat }: Props) => (
     keyExtractor={(v) => v.id}
     contentContainerStyle={{ padding: spacing.lg }}
     ItemSeparatorComponent={() => <View style={{ height: spacing.md }} />}
-    ListEmptyComponent={<Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>No one is available nearby with these filters. Try a wider radius.</Text>}
+    ListEmptyComponent={<Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{translate('v.nobody')}</Text>}
     renderItem={({ item }) => (
       <VendorCard vendor={item} categoryName={categories.find((c) => c.id === item.categoryId)?.name ?? ''} onOrder={() => onOrder(item.id)} onChat={() => onChat(item.id)} />
     )}

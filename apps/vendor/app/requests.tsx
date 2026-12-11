@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
+import { useT } from '@lelelolo/i18n';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
 import { etaMinutes, formatBaht, formatCountdown, formatDistance, paymentLabel, requestSecondsLeft, type OpenRequestView } from '@lelelolo/types';
 import { Button, Card, Screen, TextField } from '@lelelolo/ui';
@@ -9,6 +10,7 @@ import { useApis, useCategories, useOpenRequests } from '../src/state/AuthProvid
 import { useVendor } from '../src/state/VendorProvider';
 
 const OfferForm = ({ request, categoryName, nowMs, onDone }: { request: OpenRequestView; categoryName: string; nowMs: number; onDone: () => Promise<void> }) => {
+  const t = useT();
   const apis = useApis();
   const [price, setPrice] = useState('');
   const [minutes, setMinutes] = useState(String(etaMinutes(request.distanceM)));
@@ -20,7 +22,7 @@ const OfferForm = ({ request, categoryName, nowMs, onDone }: { request: OpenRequ
   const send = async () => {
     if (!apis || busy) return;
     const priceMinor = bahtToMinor(price);
-    if (priceMinor === null) { setProblem('Enter your price in baht, for example 400'); return; }
+    if (priceMinor === null) { setProblem(t('vr.priceFormat')); return; }
     setBusy(true); setProblem(null);
     const r = await apis.requests.respond(request.id, priceMinor, Number(minutes));
     setBusy(false);
@@ -40,18 +42,18 @@ const OfferForm = ({ request, categoryName, nowMs, onDone }: { request: OpenRequ
     <Card>
       <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700' }}>{categoryName}</Text>
       <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>
-        About {formatDistance(request.distanceM)} away (area only) · {paymentLabel[request.paymentMethod]}{request.budgetMinor !== null ? ` · budget ${formatBaht(request.budgetMinor)}` : ''} · {formatCountdown(requestSecondsLeft(request.expiresAtMs, nowMs))} left
+        {t('vr.line', { distance: formatDistance(request.distanceM), method: paymentLabel[request.paymentMethod], budget: request.budgetMinor !== null ? t('vr.budget', { amount: formatBaht(request.budgetMinor) }) : '', time: formatCountdown(requestSecondsLeft(request.expiresAtMs, nowMs)) })}
       </Text>
       {request.note ? <Text style={{ color: colors.text, fontSize: fontSizes.body }}>{request.note}</Text> : null}
-      {request.myOfferStatus === 'chosen' ? <Text style={{ color: colors.success, fontSize: fontSizes.body }}>The customer chose you. Open Orders.</Text> : null}
-      {request.myOfferStatus === 'declined' ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>The customer chose someone else.</Text> : null}
+      {request.myOfferStatus === 'chosen' ? <Text style={{ color: colors.success, fontSize: fontSizes.body }}>{t('vr.chosen')}</Text> : null}
+      {request.myOfferStatus === 'declined' ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('vr.declined')}</Text> : null}
       {request.myOfferStatus === 'chosen' || request.myOfferStatus === 'declined' ? null : (
         <>
-          <TextField label="Your price in baht" value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="400" />
-          <TextField label="Minutes to arrive" value={minutes} onChangeText={setMinutes} keyboardType="number-pad" />
+          <TextField label={t('vr.yourPrice')} value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="400" />
+          <TextField label={t('vr.minutes')} value={minutes} onChangeText={setMinutes} keyboardType="number-pad" />
           {problem ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{problem}</Text> : null}
-          <Button label={busy ? 'Sending…' : offered ? 'Update my offer' : withdrawn ? 'Offer again' : 'Send offer'} onPress={() => { void send(); }} disabled={busy} />
-          {offered ? <Button label="Withdraw my offer" variant="secondary" onPress={() => { void withdraw(); }} disabled={busy} /> : null}
+          <Button label={busy ? t('common.sending') : offered ? t('vr.update') : withdrawn ? t('vr.again') : t('vr.send')} onPress={() => { void send(); }} disabled={busy} />
+          {offered ? <Button label={t('vr.withdraw')} variant="secondary" onPress={() => { void withdraw(); }} disabled={busy} /> : null}
         </>
       )}
     </Card>
@@ -61,6 +63,7 @@ const OfferForm = ({ request, categoryName, nowMs, onDone }: { request: OpenRequ
 /** Requests near this provider that are still open. Only the area is shown until the customer chooses. */
 export default function Requests() {
   const router = useRouter();
+  const t = useT();
   const { state } = useVendor();
   const { categories } = useCategories();
   const canAnswer = state.online && state.approval === 'approved';
@@ -75,12 +78,12 @@ export default function Requests() {
     <Screen scroll>
       {!canAnswer ? (
         <View style={{ gap: spacing.sm }}>
-          <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>Go online with an approved shop to see requests near you.</Text>
-          <Button label="Back to my shop" variant="secondary" onPress={() => router.replace('/')} />
+          <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('vr.goOnline')}</Text>
+          <Button label={t('vr.backToShop')} variant="secondary" onPress={() => router.replace('/')} />
         </View>
       ) : null}
-      {canAnswer && requests.length === 0 ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>No open requests near you right now. This list refreshes by itself.</Text> : null}
-      {requests.map((r) => <OfferForm key={r.id} request={r} categoryName={categories.find((c) => c.id === r.categoryId)?.name ?? 'Service'} nowMs={nowMs} onDone={reload} />)}
+      {canAnswer && requests.length === 0 ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('vr.none')}</Text> : null}
+      {requests.map((r) => <OfferForm key={r.id} request={r} categoryName={categories.find((c) => c.id === r.categoryId)?.name ?? t('vr.service')} nowMs={nowMs} onDone={reload} />)}
       {error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{error}</Text> : null}
     </Screen>
   );

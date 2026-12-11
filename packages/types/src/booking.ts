@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { translate, type TranslationKey } from '@lelelolo/i18n';
 import { paymentMethods } from './domain';
 import { slotsOverlap, toMinutes, type ScheduleSlot } from './availability';
 
@@ -78,11 +79,9 @@ export const formatLocalTime = (ms: number, utcOffsetMinutes: number): string =>
   return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
 };
 
-const WEEKDAY_SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
-const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 
 /** "Fri 11 Dec" for a calendar day. */
-export const formatDay = (day: CalendarDay): string => `${WEEKDAY_SHORT[weekdayOf(day)]} ${day.day} ${MONTH_SHORT[day.month - 1]}`;
+export const formatDay = (day: CalendarDay): string => `${translate(`date.weekday.${weekdayOf(day)}` as TranslationKey)} ${day.day} ${translate(`date.month.${day.month}` as TranslationKey)}`;
 
 /** "Fri 11 Dec, 10:00" for an instant, in the provider's local time. */
 export const formatLocalDateTime = (ms: number, utcOffsetMinutes: number): string => {
@@ -104,7 +103,7 @@ export const upcomingDays = (nowMs: number, utcOffsetMinutes: number, count: num
 // ----- What the app sends to the place_order function -----
 export const PlaceOrderInputSchema = z.object({
   vendorId: z.string().uuid(),
-  items: z.array(z.object({ offerId: z.string().uuid(), quantity: z.number().int().min(1).max(99) })).min(1, 'Choose at least one service').max(20),
+  items: z.array(z.object({ offerId: z.string().uuid(), quantity: z.number().int().min(1).max(99) })).min(1, 'validation.chooseOne').max(20),
   startMs: z.number().int().positive().nullable(),
   paymentMethod: z.enum(paymentMethods),
   location: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }).nullable().default(null),

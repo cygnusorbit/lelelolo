@@ -1,3 +1,4 @@
+import { translate } from '@lelelolo/i18n';
 /** Chosen when someone first signs up. The database accepts only these two (0004_signup_profiles.sql). */
 export type SignUpRole = 'customer' | 'vendor';
 
@@ -11,10 +12,10 @@ export type AuthClient = {
 };
 
 const friendly = (e: { message: string; status?: number }): string => {
-  if (e.status === 429 || /rate|too many/i.test(e.message)) return 'Too many tries. Please wait a minute and try again';
-  if (/expired|invalid|token/i.test(e.message)) return 'That code is not right or has expired. Request a new one';
-  if (/phone/i.test(e.message)) return 'Check your phone number and try again';
-  return 'Something went wrong. Please try again';
+  if (e.status === 429 || /rate|too many/i.test(e.message)) return translate('auth.tooManyTries');
+  if (/expired|invalid|token/i.test(e.message)) return translate('auth.codeWrong');
+  if (/phone/i.test(e.message)) return translate('auth.checkPhone');
+  return translate('err.generic');
 };
 
 export const createPhoneAuth = (auth: AuthClient) => ({

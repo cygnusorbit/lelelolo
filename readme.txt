@@ -1,6 +1,6 @@
 LELELOLO - nearby services marketplace
 ======================================
-Version: 0.0.5
+Version: 0.0.6
 Design doc: docs/MASTER_PLAN.md (master copy; the claude.ai Project doc design/nearby-services-marketplace-design.md is a synced copy)
 Live status: docs/STATUS.md. Claude Code loads CLAUDE.md + both docs automatically each session. Check with: npm run docs:check
 Stack: Expo (customer + vendor apps), Supabase (Postgres, RLS), Next.js website (admin and franchise dashboard), TypeScript monorepo (npm workspaces + Turborepo).
@@ -41,6 +41,12 @@ RULES
   - Update this changelog BEFORE every git push.
 
 CHANGELOG
+  == 0.0.6 (released 2026-12-11) ==
+  2026-12-11  New package packages/i18n (i18next core plus a small React context): the apps now run in Thai or English. The language starts from the phone's setting, can be switched with a slide toggle (vendor Shop profile, customer My orders) and is saved on the phone. Missing Thai text is a type error.
+  2026-12-11  Shared wording moved to the catalog (397 messages in packages/i18n/src/messages): order, payment and photo labels, server error messages, request and booking text, validation messages, weekday and month names, distance and time-ago formats. Tests keep English as the default.
+  2026-12-11  All customer and vendor screens, the shared UI (order rows and detail, tracking card, chat, phone sign-in, confirm dialog), the Look Around filters, cards and map, and every screen title use the catalog. The admin website stays English only for the beta.
+  2026-12-11  Tests: a coverage test fails when English text is typed into a screen, a Thai test for the shared logic, the catalog parity test; the profile photo upload now reuses MAX_PHOTO_BYTES. npm run i18n:export writes docs/i18n-review.csv for a Thai speaker to check the wording.
+  2026-12-11  Phase 7: Thai and English in both apps
   == 0.0.5 (released 2026-12-11) ==
   2026-12-10  docs/TEST_CHECKLIST.md: steps 1, 2 and 4-13 marked PASS from a Simulator run on the TEST project (vendor setup and approval, Look Around, order at the locked price, vendor accepts); results and known issues recorded at the end of the file.
   2026-12-10  Record test results: checklist steps 1-13 pass in the Simulator

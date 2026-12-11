@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { messageText, translate } from '@lelelolo/i18n';
 import { z } from 'zod';
 import {
   DEFAULT_TIME_ZONE, ExtraRowSchema, OrderItemRowSchema, OrderRowSchema, PlaceOrderInputSchema, ScheduleSlotSchema, placeOrderRpcArgs,
@@ -19,7 +20,7 @@ const BusyRow = z.object({ start_at: z.string(), end_at: z.string() });
 export const createOrdersApi = (client: SupabaseClient) => ({
   async placeOrder(input: PlaceOrderInput): Promise<ApiResult<string>> {
     const parsed = PlaceOrderInputSchema.safeParse(input);
-    if (!parsed.success) return { ok: false, message: parsed.error.issues[0]?.message ?? 'Check your order and try again' };
+    if (!parsed.success) return { ok: false, message: messageText(parsed.error.issues[0]?.message, 'validation.checkOrder') };
     const { data, error } = await client.rpc('place_order', placeOrderRpcArgs(parsed.data));
     if (error) return failed(error);
     return typeof data === 'string' ? ok(data) : unexpected();
@@ -50,13 +51,13 @@ export const createOrdersApi = (client: SupabaseClient) => ({
   async setStatus(orderId: string, status: OrderStatus): Promise<ApiResult<true>> {
     const { data, error } = await client.from('orders').update({ status }).eq('id', orderId).select('id');
     if (error) return failed(error);
-    return data && data.length > 0 ? ok(true) : { ok: false, message: 'You cannot change this order' };
+    return data && data.length > 0 ? ok(true) : { ok: false, message: translate('err.cannotChangeOrder') };
   },
 
   async proposeExtra(orderId: string, description: string, amountMinor: number): Promise<ApiResult<true>> {
     const text = description.trim();
-    if (text.length < 1 || text.length > 200) return { ok: false, message: 'Describe the extra charge in a few words' };
-    if (!Number.isInteger(amountMinor) || amountMinor <= 0) return { ok: false, message: 'Enter an amount above zero' };
+    if (text.length < 1 || text.length > 200) return { ok: false, message: translate('err.describeExtra') };
+    if (!Number.isInteger(amountMinor) || amountMinor <= 0) return { ok: false, message: translate('err.amountAboveZero') };
     const { error } = await client.from('order_extras').insert({ order_id: orderId, description: text, amount_minor: amountMinor });
     return error ? failed(error) : ok(true);
   },
@@ -64,7 +65,7 @@ export const createOrdersApi = (client: SupabaseClient) => ({
   async decideExtra(extraId: string, decision: 'approved' | 'declined'): Promise<ApiResult<true>> {
     const { data, error } = await client.from('order_extras').update({ status: decision }).eq('id', extraId).select('id');
     if (error) return failed(error);
-    return data && data.length > 0 ? ok(true) : { ok: false, message: 'You cannot answer this extra charge' };
+    return data && data.length > 0 ? ok(true) : { ok: false, message: translate('err.cannotAnswerExtra') };
   },
 
   async listOffers(vendorId: string): Promise<ApiResult<OfferView[]>> {
