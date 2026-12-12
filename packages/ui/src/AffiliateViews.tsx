@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { colors, fontSizes, fontWeights, spacing } from '@lelelolo/tokens';
+import { colors, spacing, textStyles } from '@lelelolo/tokens';
 import {
   affiliateShareText, emptyPayoutDetails, formatBaht, payoutDetailsProblem,
   type AffiliateSummary, type PayoutDetailsDraft, type PayoutDetailsProblem,
@@ -24,7 +24,7 @@ export type AffiliateActions = {
 };
 
 const Note = ({ text, danger = false }: { text: string; danger?: boolean }) => (
-  <Text accessibilityLiveRegion="polite" style={{ color: danger ? colors.danger : colors.textMuted, fontSize: fontSizes.body }}>{text}</Text>
+  <Text accessibilityLiveRegion="polite" style={{ ...textStyles.body, color: danger ? colors.danger : colors.textMuted }}>{text}</Text>
 );
 const PROBLEM_KEY = { name: 'aff.pay.badName', number: 'aff.pay.badNumber', bank: 'aff.pay.badBank', taxId: 'aff.pay.badTaxId' } as const satisfies Record<PayoutDetailsProblem, string>;
 
@@ -48,7 +48,7 @@ const ReferralCodeCard = ({ actions }: { actions: AffiliateActions }) => {
   };
   return (
     <Card>
-      <Text accessibilityRole="header" style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: fontWeights.bold }}>{t('aff.code.title')}</Text>
+      <Text accessibilityRole="header" style={{ ...textStyles.h2 }}>{t('aff.code.title')}</Text>
       <Note text={t('aff.code.help')} />
       <TextField label={t('aff.code.label')} value={typed} onChangeText={setTyped} maxLength={12} />
       {note ? <Note text={note.text} danger={note.bad} /> : null}
@@ -76,7 +76,7 @@ const PayoutDetailsCard = ({ actions, saved, onSaved }: { actions: AffiliateActi
   };
   return (
     <Card>
-      <Text accessibilityRole="header" style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: fontWeights.bold }}>{t('aff.pay.title')}</Text>
+      <Text accessibilityRole="header" style={{ ...textStyles.h2 }}>{t('aff.pay.title')}</Text>
       <Note text={saved ? t('aff.pay.haveSaved') : t('aff.pay.help')} />
       <ToggleSwitch label={d.method === 'bank' ? t('aff.pay.bank') : t('aff.pay.promptpay')} value={d.method === 'bank'} onValueChange={(on) => setD({ ...d, method: on ? 'bank' : 'promptpay' })} />
       <TextField label={t('aff.pay.name')} value={d.accountName} onChangeText={(v) => setD({ ...d, accountName: v })} maxLength={100} />
@@ -116,10 +116,10 @@ export const AffiliatePanel = ({ actions, canUseCode }: { actions: AffiliateActi
       {s && s.status !== 'none' ? (
         <>
           <Card>
-            <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('aff.yourCode')}</Text>
-            <Text selectable accessibilityRole="header" style={{ color: colors.text, fontSize: fontSizes.headline, fontWeight: fontWeights.bold, letterSpacing: spacing.xs / 2 }}>{s.code}</Text>
+            <Text style={{ ...textStyles.bodyMuted }}>{t('aff.yourCode')}</Text>
+            <Text selectable accessibilityRole="header" style={{ ...textStyles.h1, letterSpacing: spacing.xs / 2 }}>{s.code}</Text>
             {s.status === 'waiting' ? <Note text={t('aff.waiting')} /> : null}
-            {s.status === 'approved' && s.link ? <Text selectable style={{ color: colors.primaryInk, fontSize: fontSizes.body }}>{s.link}</Text> : null}
+            {s.status === 'approved' && s.link ? <Text selectable style={{ ...textStyles.body, color: colors.primaryInk }}>{s.link}</Text> : null}
             {s.status === 'approved' ? <Button label={t('aff.share')} onPress={() => { void shareText(affiliateShareText(s.code, s.link, t('aff.shareIntro'))); }} /> : null}
           </Card>
           {s.status === 'approved' ? (
@@ -135,7 +135,7 @@ export const AffiliatePanel = ({ actions, canUseCode }: { actions: AffiliateActi
               {s.payouts.length > 0 ? <SectionHeader title={t('aff.payouts')} /> : null}
               {s.payouts.map((p) => (
                 <Card key={p.period}>
-                  <Text style={{ color: colors.text, fontSize: fontSizes.body, fontWeight: fontWeights.semibold }}>{p.period} · {formatBaht(p.netMinor)}</Text>
+                  <Text style={{ ...textStyles.h3 }}>{p.period} · {formatBaht(p.netMinor)}</Text>
                   <Note text={t(p.status === 'paid' ? 'aff.payout.paid' : 'aff.payout.due', { gross: formatBaht(p.grossMinor), tax: formatBaht(p.withholdingMinor) })} />
                 </Card>
               ))}

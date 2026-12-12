@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Share, Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { colors, fontSizes, spacing } from '@lelelolo/tokens';
+import { colors, spacing, textStyles } from '@lelelolo/tokens';
 import {
   defaultNotificationPrefs, notificationTimeText, reportReasonLabel, reportReasons,
   type BlockedPerson, type NotificationPrefs, type NotificationView, type PlatformActions, type ReportReason,
@@ -11,10 +11,10 @@ import { Card } from './Card';
 import { EmptyState } from './HomeViews';
 import { confirmAction } from './confirm';
 import { ToggleSwitch } from './ToggleSwitch';
+import { H2 } from './Typography';
 
-const Heading = ({ text }: { text: string }) => <Text accessibilityRole="header" style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '600' }}>{text}</Text>;
 const Note = ({ text, danger = false }: { text: string; danger?: boolean }) => (
-  <Text accessibilityLiveRegion="polite" style={{ color: danger ? colors.danger : colors.textMuted, fontSize: fontSizes.caption }}>{text}</Text>
+  <Text accessibilityLiveRegion="polite" style={{ ...textStyles.caption, color: danger ? colors.danger : colors.textMuted }}>{text}</Text>
 );
 
 /** The notification centre: newest first, unread ones stand out. Tapping one opens the order or chat it is about. */
@@ -27,8 +27,8 @@ export const NotificationList = ({ items, onOpen, onMarkAll }: { items: readonly
       {items.some((n) => !n.read) ? <Button label={t('plat.notif.markAll')} variant="secondary" onPress={onMarkAll} /> : null}
       {items.map((n) => (
         <Card key={n.id}>
-          <Text style={{ color: colors.text, fontSize: fontSizes.body, fontWeight: n.read ? '400' : '700' }}>{n.title}</Text>
-          {n.body !== '' ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{n.body}</Text> : null}
+          <Text style={{ ...(n.read ? textStyles.body : textStyles.h3) }}>{n.title}</Text>
+          {n.body !== '' ? <Text style={{ ...textStyles.bodyMuted }}>{n.body}</Text> : null}
           <Note text={notificationTimeText(n.createdAtMs)} />
           {n.orderId || n.conversationId ? <Button label={t('common.open')} variant="secondary" onPress={() => onOpen(n)} /> : null}
         </Card>
@@ -94,7 +94,7 @@ export const SettingsPanel = ({ actions }: { actions: PlatformActions }) => {
       {error ? <Note text={error} danger /> : null}
       {info ? <Note text={info} /> : null}
 
-      <Heading text={t('plat.notif.settings')} />
+      <H2>{t('plat.notif.settings')}</H2>
       <Card>
         <ToggleSwitch label={t('plat.notif.orders')} value={prefs.orders} onValueChange={(v) => changePref('orders', v)} />
         <ToggleSwitch label={t('plat.notif.chat')} value={prefs.chat} onValueChange={(v) => changePref('chat', v)} />
@@ -103,24 +103,24 @@ export const SettingsPanel = ({ actions }: { actions: PlatformActions }) => {
         <Note text={t('plat.notif.note')} />
       </Card>
 
-      <Heading text={t('plat.privacy')} />
+      <H2>{t('plat.privacy')}</H2>
       <Card>
         <ToggleSwitch label={t('plat.analytics')} value={analytics} onValueChange={(v) => { setAnalytics(v); void run(() => actions.setConsents(v)); }} />
         <Note text={t('plat.privacyNote')} />
         <Button label={t('plat.export')} variant="secondary" onPress={() => { void exportData(); }} disabled={busy} />
       </Card>
 
-      <Heading text={t('plat.blocked')} />
+      <H2>{t('plat.blocked')}</H2>
       <Card>
         {blocked.length === 0 ? <Note text={t('plat.blocked.none')} /> : blocked.map((b, i) => (
           <View key={b.id} style={{ gap: spacing.sm }}>
-            <Text style={{ color: colors.text, fontSize: fontSizes.body }}>{t('plat.blocked.person', { n: i + 1 })}</Text>
+            <Text style={{ ...textStyles.body }}>{t('plat.blocked.person', { n: i + 1 })}</Text>
             <Button label={t('plat.unblock')} variant="secondary" onPress={() => { void run(() => actions.unblock(b.id), () => setBlocked((cur) => cur.filter((x) => x.id !== b.id))); }} disabled={busy} />
           </View>
         ))}
       </Card>
 
-      <Heading text={t('plat.delete.title')} />
+      <H2>{t('plat.delete.title')}</H2>
       <Card>
         {deleting ? (
           <>
@@ -161,7 +161,7 @@ export const ReportBlockCard = ({ onReport, onBlock }: {
 
   return (
     <Card>
-      <Heading text={t('plat.safety.title')} />
+      <H2>{t('plat.safety.title')}</H2>
       {info ? <Note text={info} /> : null}
       {error ? <Note text={error} danger /> : null}
       {open ? (

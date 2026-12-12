@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { colors, fontSizes, fontWeights, radius, spacing } from '@lelelolo/tokens';
+import { colors, radius, spacing, textStyles } from '@lelelolo/tokens';
 import { getClient } from '../../../lib/supabase';
 import { Card, H1, Muted, Notice, Stack } from '../../../components/ui';
 
@@ -29,7 +29,7 @@ export default function AffiliateLanding() {
         {ok ? (
           <Card>
             <Muted>คุณได้รับคำเชิญให้เปิดร้านบน lelelolo · You were invited to open a shop on lelelolo.</Muted>
-            <div aria-label={`Code ${shown}`} style={{ fontSize: fontSizes.headline, fontWeight: fontWeights.bold, letterSpacing: spacing.xs, color: colors.text, background: colors.background, borderRadius: radius.md, padding: spacing.md, textAlign: 'center' }}>{shown}</div>
+            <div aria-label={`Code ${shown}`} style={{ ...textStyles.h1, letterSpacing: spacing.xs, background: colors.background, borderRadius: radius.md, padding: spacing.md, textAlign: 'center' }}>{shown}</div>
             <Muted>ดาวน์โหลดแอป lelelolo Partner สมัครด้วยเบอร์โทรศัพท์ แล้วใส่รหัสนี้ในหน้า "โปรแกรมแนะนำ" ก่อนร้านของคุณได้รับการอนุมัติ</Muted>
             <Muted>Get the lelelolo Partner app, sign up with your phone number, and enter this code under "Affiliate program" before your shop is approved.</Muted>
           </Card>

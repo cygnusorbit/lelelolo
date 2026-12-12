@@ -2,7 +2,7 @@ import { useMemo, useRef, useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import MapView, { Marker, type Region } from 'react-native-maps';
 import { translate } from '@lelelolo/i18n';
-import { colors, fontSizes, minHitArea, radius, sizes, spacing } from '@lelelolo/tokens';
+import { colors, minHitArea, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
 import { clusterPins, type Bounds, type SearchResult } from '@lelelolo/discovery';
 import type { GeoPoint } from '@lelelolo/types';
 import type { CategoryInfo } from '../data/seed';
@@ -37,8 +37,8 @@ const Pin = ({ label, badge, active, photo, onSettled }: { label: string; badge?
   <View style={{ width: sizes.pin, height: sizes.pin, borderRadius: radius.pill, backgroundColor: active ? colors.primary : colors.surface, borderWidth: sizes.borderThick, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
     {photo ? (
       <Image accessibilityIgnoresInvertColors source={{ uri: photo }} onLoad={onSettled} onError={onSettled} style={{ width: sizes.pin - sizes.borderThick * 2, height: sizes.pin - sizes.borderThick * 2, borderRadius: radius.pill }} />
-    ) : <Text style={{ color: active ? colors.primaryText : colors.primaryInk, fontWeight: '700', fontSize: fontSizes.body }}>{label}</Text>}
-    {badge ? <Text style={{ position: 'absolute', bottom: -spacing.md, fontSize: fontSizes.caption, color: colors.textMuted }}>{badge}</Text> : null}
+    ) : <Text style={{ ...textStyles.h3, color: active ? colors.primaryText : colors.primaryInk }}>{label}</Text>}
+    {badge ? <Text style={{ ...textStyles.caption, position: 'absolute', bottom: -spacing.md }}>{badge}</Text> : null}
   </View>
 );
 
@@ -84,7 +84,7 @@ export const VendorMap = ({ center, results, categories, selectedId, photoUrl, o
           onPress={() => { onBoundsChange(regionToBounds(region)); setPanned(false); }}
           style={{ position: 'absolute', top: spacing.md, alignSelf: 'center', backgroundColor: colors.primary, borderRadius: radius.pill, paddingHorizontal: spacing.lg, minHeight: minHitArea, justifyContent: 'center' }}
         >
-          <Text style={{ color: colors.primaryText, fontSize: fontSizes.body, fontWeight: '500' }}>{translate('v.searchArea')}</Text>
+          <Text style={{ ...textStyles.h3, color: colors.primaryText }}>{translate('v.searchArea')}</Text>
         </Pressable>
       ) : null}
     </View>

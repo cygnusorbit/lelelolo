@@ -1,44 +1,59 @@
 'use client';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useEffect, type ReactNode } from 'react';
-import { colors, fontSizes, radius, sizes, spacing } from '@lelelolo/tokens';
+import { usePathname, useRouter } from 'next/navigation';
+import { useEffect, useState, type ReactNode } from 'react';
+import { colors, minHitArea, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
 import { canOpen, homeFor, type Area } from '../lib/access';
+import { COLLAPSED_KEY, activeHref, groupNav, parseCollapsed } from '../lib/nav';
 import { useSession } from '../lib/useSession';
 import { Button, Card, H1, Muted, Notice, Stack } from './ui';
 
-const NAV: readonly { href: string; label: string; area: Area }[] = [
-  { href: '/admin', label: 'Overview', area: 'master' },
-  { href: '/admin/franchises', label: 'Franchises and staff', area: 'master' },
-  { href: '/admin/categories', label: 'Categories', area: 'master' },
-  { href: '/admin/rewards', label: 'Rewards', area: 'master' },
-  { href: '/admin/fees', label: 'Fee plans', area: 'master' },
-  { href: '/admin/affiliates', label: 'Affiliates', area: 'master' },
-  { href: '/admin/appearance', label: 'Appearance', area: 'master' },
-  { href: '/admin/widgets', label: 'Home widgets', area: 'master' },
-  { href: '/admin/promos', label: 'Promos', area: 'master' },
-  { href: '/admin/safety', label: 'Safety and help', area: 'master' },
-  { href: '/admin/dispatch', label: 'Request now and reminders', area: 'master' },
-  { href: '/admin/territories', label: 'Territories and plans', area: 'master' },
-  { href: '/admin/plans', label: 'Pro and plans', area: 'master' },
-  { href: '/admin/billing', label: 'Billing report', area: 'master' },
-  { href: '/admin/beta', label: 'Beta', area: 'master' },
-  { href: '/admin/campaigns', label: 'Invitation campaigns', area: 'master' },
-  { href: '/franchise', label: 'My franchise', area: 'franchise' },
-  { href: '/franchise/pro', label: 'Providers and Pro', area: 'franchise' },
-  { href: '/franchise/billing', label: 'Plan and billing', area: 'franchise' },
-  { href: '/franchise/verification', label: 'Verification', area: 'franchise' },
-  { href: '/franchise/reviews', label: 'Reviews', area: 'franchise' },
-  { href: '/franchise/moderation', label: 'Moderation', area: 'franchise' },
-  { href: '/franchise/demand', label: 'Most wanted', area: 'franchise' },
-  { href: '/franchise/rules', label: 'Order rules', area: 'franchise' },
-  { href: '/franchise/appearance', label: 'Franchise appearance', area: 'franchise' },
-  { href: '/franchise/brand', label: 'Brand and LINE', area: 'franchise' },
-  { href: '/franchise/campaigns', label: 'Invitation campaigns', area: 'franchise' },
-  { href: '/franchise/widgets', label: 'Franchise widgets', area: 'franchise' },
-  { href: '/franchise/promos', label: 'Franchise promos', area: 'franchise' },
-  { href: '/franchise/safety', label: 'Safety (SOS)', area: 'franchise' },
-];
+/** The menu: links in groups. A group's name is a button that folds its links away; what is folded is remembered in this browser. */
+const NavMenu = ({ role }: { role: Parameters<typeof groupNav>[0] }) => {
+  const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState<string[]>([]);
+  useEffect(() => { try { setCollapsed(parseCollapsed(window.localStorage.getItem(COLLAPSED_KEY))); } catch { /* storage blocked: nothing is remembered */ } }, []);
+  const toggle = (key: string) => setCollapsed((list) => {
+    const next = list.includes(key) ? list.filter((k) => k !== key) : [...list, key];
+    try { window.localStorage.setItem(COLLAPSED_KEY, JSON.stringify(next)); } catch { /* storage blocked: still folds for this visit */ }
+    return next;
+  });
+  const current = activeHref(pathname);
+  return (
+    <>
+      {/* A mouse click leaves no focus box; keyboard users still get the browser's focus ring. Browsers that do not know :focus-visible ignore this rule and keep the ring. */}
+      <style>{'.nav-group-btn:focus:not(:focus-visible){outline:none}'}</style>
+      {groupNav(role).map((g) => {
+        const open = !collapsed.includes(g.key);
+        const holdsCurrent = g.items.some((i) => i.href === current);
+        const listId = `nav-${g.key.replace(/[^a-z0-9]+/gi, '-')}`;
+        return (
+          <div key={g.key} style={{ display: 'flex', flexDirection: 'column' }}>
+            <button
+              type="button" className="nav-group-btn" aria-expanded={open} aria-controls={listId} onClick={() => toggle(g.key)}
+              style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, minHeight: minHitArea, padding: `0 ${spacing.md}px`, background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left',
+                ...textStyles.label, fontFamily: 'inherit', letterSpacing: 0.4, textTransform: 'uppercase', color: holdsCurrent ? colors.primaryInk : colors.textMuted }}
+            >
+              <span>{g.label}</span>
+              <span aria-hidden style={{ ...textStyles.body, display: 'inline-block', transform: open ? 'rotate(90deg)' : 'none' }}>›</span>
+            </button>
+            {open ? (
+              <div id={listId} style={{ display: 'flex', flexDirection: 'column' }}>
+                {g.items.map((n) => (
+                  <Link
+                    key={n.href} href={n.href} aria-current={n.href === current ? 'page' : undefined}
+                    style={{ padding: `${spacing.sm}px ${spacing.md}px ${spacing.sm}px ${spacing.lg}px`, borderRadius: radius.md, background: n.href === current ? colors.primarySoft : 'transparent',
+                      ...(n.href === current ? textStyles.label : textStyles.caption), textDecoration: 'none', color: n.href === current ? colors.primaryInk : colors.textMuted }}
+                  >{n.label}</Link>
+                ))}
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+    </>
+  );
+};
 
 /** Page frame with navigation. Sends signed-out people to sign-in and shows a plain message to anyone without access. */
 export const Shell = ({ area, title, children }: { area: Area; title: string; children: ReactNode }) => {
@@ -69,11 +84,9 @@ export const Shell = ({ area, title, children }: { area: Area; title: string; ch
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', minHeight: '100vh' }}>
       <nav aria-label="Main" style={{ width: 220, flexShrink: 0, padding: spacing.lg, borderRight: `${sizes.borderThin}px solid ${colors.border}`, background: colors.surface, display: 'flex', flexDirection: 'column', gap: spacing.xs }}>
-        <strong style={{ fontSize: fontSizes.title, color: colors.primaryInk }}>Lelelolo</strong>
-        <span style={{ fontSize: fontSizes.caption, color: colors.textMuted, marginBottom: spacing.md }}>Beta · {role === 'master' ? 'Master admin' : 'Franchise'}</span>
-        {NAV.filter((n) => canOpen(role, n.area)).map((n) => (
-          <Link key={n.href} href={n.href} style={{ padding: `${spacing.sm}px ${spacing.md}px`, borderRadius: radius.md, color: colors.text, textDecoration: 'none', fontSize: fontSizes.body }}>{n.label}</Link>
-        ))}
+        <strong style={{ ...textStyles.h2, color: colors.primaryInk }}>Lelelolo</strong>
+        <span style={{ ...textStyles.caption, marginBottom: spacing.md }}>Beta · {role === 'master' ? 'Master admin' : 'Franchise'}</span>
+        <NavMenu role={role} />
         <div style={{ marginTop: spacing.lg }}><Button label="Sign out" variant="secondary" onClick={() => { void session.signOut(); }} /></div>
       </nav>
       <main style={{ flex: 1, minWidth: 280, padding: spacing.xl, display: 'flex', flexDirection: 'column', gap: spacing.lg }}>

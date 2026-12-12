@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { displayRating, type SearchResult } from '@lelelolo/discovery';
-import { colors, fontSizes, fontWeights, radius, sizes, spacing } from '@lelelolo/tokens';
+import { colors, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
 import { formatDistance, sortOrdersForInbox, type CustomerWidget, type Progress, type PromoView } from '@lelelolo/types';
 import { AppIcon, Banner, Button, EmptyState, OrderListItem, ProgressCard, PromoCarousel, SectionHeader, ServiceTile, TileGrid, WalletStrip } from '@lelelolo/ui';
 import { useCatalog, type Catalog } from '../data/useCatalog';
@@ -139,9 +139,9 @@ const NearbyCard = ({ vendor, categoryName, photoUrl, onPress }: { vendor: Searc
           <AppIcon name={categoryIcon(categoryName)} size={sizes.tileIcon} color={colors.primaryInk} />
         </View>
       )}
-      <Text numberOfLines={1} style={{ color: colors.text, fontSize: fontSizes.body, fontWeight: fontWeights.bold }}>{vendor.name}</Text>
-      <Text numberOfLines={1} style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{categoryName} · {formatDistance(vendor.distanceM)}</Text>
-      <Text numberOfLines={1} style={{ color: colors.text, fontSize: fontSizes.caption }}>{rating === null ? t('v.new') : `★ ${rating} (${vendor.reviewCount})`} · {formatPrice(vendor.minPriceMinor)}</Text>
+      <Text numberOfLines={1} style={{ ...textStyles.h3 }}>{vendor.name}</Text>
+      <Text numberOfLines={1} style={{ ...textStyles.caption }}>{categoryName} · {formatDistance(vendor.distanceM)}</Text>
+      <Text numberOfLines={1} style={{ ...textStyles.caption, color: colors.text }}>{rating === null ? t('v.new') : `★ ${rating} (${vendor.reviewCount})`} · {formatPrice(vendor.minPriceMinor)}</Text>
     </Pressable>
   );
 };
@@ -173,8 +173,8 @@ const MapPreview = ({ data }: { data: HomeData }) => {
           <AppIcon name="map-outline" size={sizes.tileIcon} color={colors.primaryInk} />
         </View>
         <View style={{ flex: 1, gap: spacing.xs }}>
-          <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: fontWeights.bold }}>{t('c.home.title')}</Text>
-          <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('home.map.body', { n: data.nearby.length })}</Text>
+          <Text style={{ ...textStyles.h2 }}>{t('c.home.title')}</Text>
+          <Text style={{ ...textStyles.bodyMuted }}>{t('home.map.body', { n: data.nearby.length })}</Text>
         </View>
         <AppIcon name="chevron-forward" color={colors.textMuted} />
       </View>

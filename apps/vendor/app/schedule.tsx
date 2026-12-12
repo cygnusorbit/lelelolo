@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 import { useT, type TranslationKey } from '@lelelolo/i18n';
-import { colors, fontSizes, radius, sizes, spacing } from '@lelelolo/tokens';
+import { colors, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
 import { Button, Screen, ToggleSwitch } from '@lelelolo/ui';
 import { addMinutes, closeDay, copyDayToAll, isValidSlot, openDay, setDay, slotsForDay, WEEKDAYS } from '@lelelolo/vendor-core';
 import type { ScheduleSlot } from '@lelelolo/types';
@@ -25,7 +25,7 @@ export default function Schedule() {
 
   return (
     <Screen scroll>
-      <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('vs.intro')}</Text>
+      <Text style={{ ...textStyles.bodyMuted }}>{t('vs.intro')}</Text>
       {WEEKDAYS.map((name, weekday) => {
         const day = slotsForDay(state.schedule, weekday);
         const open = day.length > 0;
@@ -36,12 +36,12 @@ export default function Schedule() {
             {day.map((s, i) => (
               <View key={`${s.start}-${s.end}`} style={{ gap: spacing.xs }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                  <Text style={{ color: colors.text, fontSize: fontSizes.body, width: sizes.labelColumn }}>{t('vs.from', { time: s.start })}</Text>
+                  <Text style={{ ...textStyles.body, width: sizes.labelColumn }}>{t('vs.from', { time: s.start })}</Text>
                   <Button label={t('vs.minus30')} variant="secondary" onPress={() => nudge(weekday, i, 'start', -STEP_MIN)} />
                   <Button label={t('vs.plus30')} variant="secondary" onPress={() => nudge(weekday, i, 'start', STEP_MIN)} />
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-                  <Text style={{ color: colors.text, fontSize: fontSizes.body, width: sizes.labelColumn }}>{t('vs.to', { time: s.end })}</Text>
+                  <Text style={{ ...textStyles.body, width: sizes.labelColumn }}>{t('vs.to', { time: s.end })}</Text>
                   <Button label={t('vs.minus30')} variant="secondary" onPress={() => nudge(weekday, i, 'end', -STEP_MIN)} />
                   <Button label={t('vs.plus30')} variant="secondary" onPress={() => nudge(weekday, i, 'end', STEP_MIN)} />
                 </View>

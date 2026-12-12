@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@lelelolo/i18n';
-import { colors, fontSizes, fontWeights, minHitArea, radius, sizes, spacing } from '@lelelolo/tokens';
+import { colors, minHitArea, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
 import type { BetaInfo, FeedbackKind, PlatformActions } from '@lelelolo/types';
 import { Button } from './Button';
 import { Card } from './Card';
@@ -45,17 +45,17 @@ export const FeedbackButton = ({ actions, screen, beta }: { actions: PlatformAct
           borderRadius: radius.pill, backgroundColor: colors.primaryInk, opacity: pressed ? 0.85 : 1, borderWidth: sizes.borderThin, borderColor: colors.border,
         })}
       >
-        <Text style={{ color: colors.onPrimaryInk, fontSize: fontSizes.caption, fontWeight: fontWeights.bold }}>{label}</Text>
+        <Text style={{ ...textStyles.label, color: colors.onPrimaryInk }}>{label}</Text>
       </Pressable>
       <Modal visible={open} animationType="slide" onRequestClose={close}>
         <View style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.background, padding: spacing.lg }}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }}>
             <Card>
-              <Text accessibilityRole="header" style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: fontWeights.bold }}>{t('beta.feedbackTitle')}</Text>
+              <Text accessibilityRole="header" style={{ ...textStyles.h2 }}>{t('beta.feedbackTitle')}</Text>
               <ToggleSwitch label={t('plat.feedback.support')} value={kind === 'support'} onValueChange={(v) => setKind(v ? 'support' : 'feedback')} />
               <TextField label={t('plat.feedback.message')} value={message} onChangeText={setMessage} multiline maxLength={2000} />
-              {error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{error}</Text> : null}
-              {thanks ? <Text accessibilityLiveRegion="polite" style={{ color: colors.success, fontSize: fontSizes.body }}>{t('plat.feedback.thanks')}</Text> : null}
+              {error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{error}</Text> : null}
+              {thanks ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.success }}>{t('plat.feedback.thanks')}</Text> : null}
               <Button label={busy ? t('common.sending') : t('plat.feedback.send')} onPress={() => { void send(); }} disabled={busy || message.trim().length === 0} />
               <Button label={t('beta.close')} variant="secondary" onPress={close} />
             </Card>
@@ -72,10 +72,10 @@ export const BetaNote = ({ info, founding = false }: { info: BetaInfo; founding?
   if (!info.open && !founding) return null;
   return (
     <Card>
-      {info.open ? <Text style={{ color: colors.text, fontSize: fontSizes.body }}>{t('beta.note')}</Text> : null}
-      {info.open && info.endsOn ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{t('beta.noteEnds', { date: info.endsOn })}</Text> : null}
-      {founding ? <Text style={{ color: colors.primaryInk, fontSize: fontSizes.body, fontWeight: fontWeights.bold }}>{t('beta.foundingMine')}</Text> : null}
-      {founding && info.reward ? <Text style={{ color: colors.text, fontSize: fontSizes.body }}>{t('beta.foundingReward', { reward: info.reward })}</Text> : null}
+      {info.open ? <Text style={{ ...textStyles.body }}>{t('beta.note')}</Text> : null}
+      {info.open && info.endsOn ? <Text style={{ ...textStyles.caption }}>{t('beta.noteEnds', { date: info.endsOn })}</Text> : null}
+      {founding ? <Text style={{ ...textStyles.h3, color: colors.primaryInk }}>{t('beta.foundingMine')}</Text> : null}
+      {founding && info.reward ? <Text style={{ ...textStyles.body }}>{t('beta.foundingReward', { reward: info.reward })}</Text> : null}
     </Card>
   );
 };

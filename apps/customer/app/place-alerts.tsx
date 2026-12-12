@@ -2,7 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Text } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { colors, fontSizes } from '@lelelolo/tokens';
+import { textStyles } from '@lelelolo/tokens';
 import { alertFor, placeAlertRadii, radiusFor, type PlaceAlert, type SavedPlace } from '@lelelolo/types';
 import { Button, Card, EmptyState, Screen, ToggleSwitch } from '@lelelolo/ui';
 import { useApis, useAuth, useCategories } from '../src/state/session';
@@ -43,17 +43,17 @@ export default function PlaceAlerts() {
   if (status !== 'signed_in') return <Screen><EmptyState title={t('palert.title')} help={t('home.signInPrompt')} actionLabel={t('common.signIn')} onAction={() => router.push('/sign-in')} /></Screen>;
   return (
     <Screen scroll>
-      <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('palert.hint')}</Text>
-      {error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{error}</Text> : null}
-      {places === null && !error ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('common.loading')}</Text> : null}
+      <Text style={{ ...textStyles.bodyMuted }}>{t('palert.hint')}</Text>
+      {error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{error}</Text> : null}
+      {places === null && !error ? <Text style={{ ...textStyles.bodyMuted }}>{t('common.loading')}</Text> : null}
       {places !== null && places.length === 0 ? <EmptyState title={t('palert.title')} help={t('palert.none')} actionLabel={t('place.title')} onAction={() => router.push('/places')} /> : null}
-      {places !== null && places.length > 0 && source === 'sample' ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('palert.noCategories')}</Text> : null}
+      {places !== null && places.length > 0 && source === 'sample' ? <Text style={{ ...textStyles.bodyMuted }}>{t('palert.noCategories')}</Text> : null}
       {source === 'live' ? (places ?? []).map((place) => {
         const radius = radiusFor(alerts, place.id);
         return (
           <Card key={place.id}>
-            <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700' }}>{place.label}</Text>
-            <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{t('palert.distance')}</Text>
+            <Text style={{ ...textStyles.h2 }}>{place.label}</Text>
+            <Text style={{ ...textStyles.caption }}>{t('palert.distance')}</Text>
             {placeAlertRadii.map((r) => (
               <Button key={r} label={t('palert.within', { km: r / 1000 })} variant={r === radius ? 'primary' : 'secondary'} onPress={() => { void changeRadius(place.id, r); }} />
             ))}

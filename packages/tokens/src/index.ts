@@ -140,8 +140,77 @@ export const currentPalette = (): Palette => ({
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 export const radius = { sm: 6, md: 12, lg: 20, xl: 28, pill: 999 } as const;
-export const fontSizes = { caption: 12, body: 15, title: 18, headline: 24 } as const;
-export const fontWeights = { regular: '400', medium: '500', semibold: '600', bold: '700' } as const;
+
+// ===== Text: size, weight and font family. An admin sets all three (website: Appearance, Text); the apps put them in place with applyTypography()
+// before the first screen draws (ThemeProvider in packages/ui), exactly like the colours. The website itself always uses the defaults. =====
+
+/** The fonts an admin may choose. "system" is the phone's own font. Each other one is bundled in the apps (packages/ui/src/fontFiles.ts). Same list as app_typography in migration 0038. */
+export const FONT_FAMILIES = ['system', 'prompt', 'sarabun', 'noto_sans_thai', 'inter'] as const;
+export type FontFamilyKey = (typeof FONT_FAMILIES)[number];
+/** Names shown on the website. Prompt, Sarabun and Noto Sans Thai draw Thai and English; Inter draws English only (Thai falls back to the phone's font). */
+export const FONT_FAMILY_LABEL: Readonly<Record<FontFamilyKey, string>> = {
+  system: 'Phone font (default)', prompt: 'Prompt (Thai and English)', sarabun: 'Sarabun (Thai and English)', noto_sans_thai: 'Noto Sans Thai (Thai and English)', inter: 'Inter (English only)',
+};
+export const FONT_WEIGHT_STYLES = ['light', 'standard', 'bold'] as const;
+export type FontWeightStyle = (typeof FONT_WEIGHT_STYLES)[number];
+export const TEXT_SCALE_MIN = 85;
+export const TEXT_SCALE_MAX = 130;
+export type FontWeightValue = '400' | '500' | '600' | '700';
+export type Typography = { textScalePct: number; weight: FontWeightStyle; family: FontFamilyKey };
+export const defaultTypography: Readonly<Typography> = Object.freeze({ textScalePct: 100, weight: 'standard', family: 'system' });
+
+const BASE_FONT_SIZES = { caption: 12, body: 15, title: 18, headline: 24 } as const;
+type WeightName = 'regular' | 'medium' | 'semibold' | 'bold';
+/** What each weight name means in each style. "standard" is the original look. */
+const WEIGHT_STEPS: Readonly<Record<FontWeightStyle, Readonly<Record<WeightName, FontWeightValue>>>> = {
+  light: { regular: '400', medium: '400', semibold: '500', bold: '600' },
+  standard: { regular: '400', medium: '500', semibold: '600', bold: '700' },
+  bold: { regular: '500', medium: '600', semibold: '700', bold: '700' },
+};
+
+const liveSizes: { -readonly [K in keyof typeof BASE_FONT_SIZES]: number } = { ...BASE_FONT_SIZES };
+const liveWeights: Record<WeightName, FontWeightValue> = { ...WEIGHT_STEPS.standard };
+let liveTypography: Typography = { ...defaultTypography };
+
+/** Read-only for screens. Only applyTypography() changes them. */
+export const fontSizes: Readonly<typeof liveSizes> = liveSizes;
+export const fontWeights: Readonly<typeof liveWeights> = liveWeights;
+
+/** A checked Typography, or null when anything is missing or out of range. */
+export const parseTypography = (raw: unknown): Typography | null => {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const r = raw as Record<string, unknown>;
+  const scale = r['textScalePct'];
+  const weight = FONT_WEIGHT_STYLES.find((w) => w === r['weight']);
+  const family = FONT_FAMILIES.find((f) => f === r['family']);
+  if (typeof scale !== 'number' || !Number.isInteger(scale) || scale < TEXT_SCALE_MIN || scale > TEXT_SCALE_MAX || !weight || !family) return null;
+  return { textScalePct: scale, weight, family };
+};
+
+/** Puts checked text settings in place (call before the first screen draws). Returns false and changes nothing when they are invalid. */
+export const applyTypography = (raw: unknown): boolean => {
+  const t = parseTypography(raw);
+  if (!t) return false;
+  for (const k of Object.keys(BASE_FONT_SIZES) as (keyof typeof BASE_FONT_SIZES)[]) liveSizes[k] = Math.round((BASE_FONT_SIZES[k] * t.textScalePct) / 100);
+  Object.assign(liveWeights, WEIGHT_STEPS[t.weight]);
+  liveTypography = t;
+  return true;
+};
+
+/** The text settings currently in use. */
+export const currentTypography = (): Typography => ({ ...liveTypography });
+
+/** Font sizes for a given scale, without changing the ones in use (the website preview). */
+export const scaledFontSizes = (scalePct: number): Record<keyof typeof BASE_FONT_SIZES, number> => ({
+  caption: Math.round((BASE_FONT_SIZES.caption * scalePct) / 100), body: Math.round((BASE_FONT_SIZES.body * scalePct) / 100),
+  title: Math.round((BASE_FONT_SIZES.title * scalePct) / 100), headline: Math.round((BASE_FONT_SIZES.headline * scalePct) / 100),
+});
+
+const FONT_FILE_PREFIX: Readonly<Record<Exclude<FontFamilyKey, 'system'>, string>> = { prompt: 'Prompt', sarabun: 'Sarabun', noto_sans_thai: 'NotoSansThai', inter: 'Inter' };
+const FONT_FILE_SUFFIX: Readonly<Record<FontWeightValue, string>> = { '400': '400Regular', '500': '500Medium', '600': '600SemiBold', '700': '700Bold' };
+/** The name a bundled font file is registered under for one weight (for example "Prompt_600SemiBold"), or null for the phone's own font. */
+export const fontFaceName = (family: FontFamilyKey, weight: FontWeightValue): string | null =>
+  family === 'system' ? null : `${FONT_FILE_PREFIX[family]}_${FONT_FILE_SUFFIX[weight]}`;
 export const minHitArea = 44;
 export const sizes = {
   avatar: 96, pin: 44, toggleTrackWidth: 48, toggleTrackHeight: 28, toggleKnob: 22, sliderThumb: 24, sliderTrack: 4, labelColumn: 64, photo: 200, borderThin: 1, borderThick: 2,
@@ -151,3 +220,39 @@ export const sizes = {
 
 export const tokens = { colors, spacing, radius, fontSizes, fontWeights, minHitArea, sizes } as const;
 export type Tokens = typeof tokens;
+
+// ===== Text roles. Every piece of text in the apps and on the website is one of these. A screen never picks a size, weight or colour by itself:
+// it spreads a role (`style={{ ...textStyles.h2 }}`) or uses the matching component (packages/ui: H1, H2, H3, Body, Label, Caption). =====
+
+export const TEXT_ROLES = ['h1', 'h2', 'h3', 'body', 'bodyMuted', 'label', 'caption', 'error', 'success', 'warning'] as const;
+export type TextRole = (typeof TEXT_ROLES)[number];
+export type TextStyle = { fontSize: number; fontWeight: FontWeightValue; color: string; fontFamily?: string };
+type RoleSpec = { size: keyof typeof BASE_FONT_SIZES; weight: WeightName; color: 'text' | 'textMuted' | 'danger' | 'success' | 'warning' };
+
+/** What each role is for. Sizes and weights come from the four size tokens and four weight names above, so the admin's text settings reach every role. */
+export const TEXT_ROLE_SPEC: Readonly<Record<TextRole, RoleSpec>> = {
+  h1: { size: 'headline', weight: 'bold', color: 'text' }, // screen title
+  h2: { size: 'title', weight: 'bold', color: 'text' }, // section title
+  h3: { size: 'body', weight: 'semibold', color: 'text' }, // card, row or field title
+  body: { size: 'body', weight: 'regular', color: 'text' },
+  bodyMuted: { size: 'body', weight: 'regular', color: 'textMuted' }, // helper and secondary text
+  label: { size: 'caption', weight: 'semibold', color: 'text' }, // field labels, small headings, badges
+  caption: { size: 'caption', weight: 'regular', color: 'textMuted' }, // hints, timestamps
+  error: { size: 'body', weight: 'regular', color: 'danger' },
+  success: { size: 'body', weight: 'regular', color: 'success' },
+  warning: { size: 'body', weight: 'regular', color: 'warning' },
+};
+
+/** The style of one role right now (colours, size, weight and font family as the admin set them). */
+export const textStyle = (role: TextRole): TextStyle => {
+  const spec = TEXT_ROLE_SPEC[role];
+  const weight = liveWeights[spec.weight];
+  const face = fontFaceName(liveTypography.family, weight);
+  const out: TextStyle = { fontSize: liveSizes[spec.size], fontWeight: weight, color: colors[spec.color] };
+  // A bundled font file already carries its weight; asking for bold on top would draw it twice on Android.
+  return face ? { ...out, fontWeight: '400', fontFamily: face } : out;
+};
+
+/** `{ ...textStyles.h2 }` inside a render gives the current style. Each read builds a fresh object, so changes to colours or text settings show on the next draw. */
+export const textStyles: Readonly<Record<TextRole, TextStyle>> = Object.defineProperties({} as Record<TextRole, TextStyle>,
+  Object.fromEntries(TEXT_ROLES.map((r) => [r, { enumerable: true, get: () => textStyle(r) }])));

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { colors, fontSizes, spacing } from '@lelelolo/tokens';
+import { colors, spacing, textStyles } from '@lelelolo/tokens';
 import { Button } from './Button';
 import { confirmAction } from './confirm';
 
@@ -30,7 +30,7 @@ export const SignOutButton = ({ onSignOut, everywhere = false }: { onSignOut: ()
   return (
     <View style={{ gap: spacing.sm }}>
       <Button label={busy ? t('common.loading') : label} variant="secondary" onPress={() => { void press(); }} disabled={busy} />
-      {error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.caption }}>{error}</Text> : null}
+      {error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.caption, color: colors.danger }}>{error}</Text> : null}
     </View>
   );
 };

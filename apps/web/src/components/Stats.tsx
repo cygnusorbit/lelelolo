@@ -1,5 +1,5 @@
 'use client';
-import { colors, fontSizes, spacing } from '@lelelolo/tokens';
+import { spacing, textStyles } from '@lelelolo/tokens';
 import { formatBaht } from '@lelelolo/types';
 import { getClient } from '../lib/supabase';
 import { useLoad } from '../lib/useLoad';
@@ -9,8 +9,8 @@ type StatsRow = { vendors_total: number; vendors_pending: number; vendors_approv
 
 const Tile = ({ label, value }: { label: string; value: string }) => (
   <div style={{ minWidth: 140, display: 'flex', flexDirection: 'column', gap: spacing.xs }}>
-    <span style={{ fontSize: fontSizes.headline, fontWeight: 700, color: colors.text }}>{value}</span>
-    <span style={{ fontSize: fontSizes.caption, color: colors.textMuted }}>{label}</span>
+    <span style={{ ...textStyles.h1 }}>{value}</span>
+    <span style={{ ...textStyles.caption }}>{label}</span>
   </div>
 );
 

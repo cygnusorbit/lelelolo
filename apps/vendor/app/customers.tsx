@@ -2,7 +2,7 @@ import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Text } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { colors, fontSizes } from '@lelelolo/tokens';
+import { textStyles } from '@lelelolo/tokens';
 import { daysAgo, formatBaht, type CustomerView } from '@lelelolo/types';
 import { Button, Card, Screen } from '@lelelolo/ui';
 import { useApis } from '../src/state/AuthProvider';
@@ -34,18 +34,18 @@ export default function Customers() {
   const now = Date.now();
   return (
     <Screen scroll>
-      <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{t('cust.hint')}</Text>
-      {error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{error}</Text> : null}
-      {message ? <Text accessibilityLiveRegion="polite" style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{message}</Text> : null}
-      {list === null ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('common.loading')}</Text> : null}
-      {list && list.length === 0 && !error ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('cust.none')}</Text> : null}
+      <Text style={{ ...textStyles.caption }}>{t('cust.hint')}</Text>
+      {error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{error}</Text> : null}
+      {message ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.bodyMuted }}>{message}</Text> : null}
+      {list === null ? <Text style={{ ...textStyles.bodyMuted }}>{t('common.loading')}</Text> : null}
+      {list && list.length === 0 && !error ? <Text style={{ ...textStyles.bodyMuted }}>{t('cust.none')}</Text> : null}
       {(list ?? []).map((c) => {
         const days = daysAgo(c.lastOrderMs, now);
         return (
           <Card key={c.id}>
-            <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700' }}>{c.name === '' ? t('cust.noName') : c.name}</Text>
-            <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('cust.line', { jobs: c.jobs, amount: formatBaht(c.spentMinor) })}</Text>
-            <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{days === 0 ? t('cust.lastToday') : t('cust.lastDays', { n: days })}</Text>
+            <Text style={{ ...textStyles.h2 }}>{c.name === '' ? t('cust.noName') : c.name}</Text>
+            <Text style={{ ...textStyles.bodyMuted }}>{t('cust.line', { jobs: c.jobs, amount: formatBaht(c.spentMinor) })}</Text>
+            <Text style={{ ...textStyles.caption }}>{days === 0 ? t('cust.lastToday') : t('cust.lastDays', { n: days })}</Text>
             <Button label={t('cust.remind')} variant="secondary" onPress={() => { void remind(c.id); }} disabled={!c.canRemind || busyId !== null} />
           </Card>
         );

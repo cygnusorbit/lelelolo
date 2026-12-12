@@ -2,7 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { colors, fontSizes, spacing } from '@lelelolo/tokens';
+import { colors, spacing, textStyles } from '@lelelolo/tokens';
 import { requirementLines, verificationProgress, type DocumentView } from '@lelelolo/types';
 import { Button, Card, Screen } from '@lelelolo/ui';
 import { useApis, useAuth } from '../src/state/AuthProvider';
@@ -40,20 +40,20 @@ export default function Documents() {
     if (!res.canceled && a) await send(label, a.uri, a.mimeType === 'image/png' || a.mimeType === 'image/webp' ? a.mimeType : 'image/jpeg');
   };
 
-  if (!apis) return <Screen><Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('common.loading')}</Text></Screen>;
+  if (!apis) return <Screen><Text style={{ ...textStyles.bodyMuted }}>{t('common.loading')}</Text></Screen>;
   const lines = requirementLines(required, docs);
   const progress = verificationProgress(lines);
   return (
     <Screen scroll>
-      {message ? <Text accessibilityLiveRegion="polite" style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{message}</Text> : null}
-      {lines.length === 0 ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('doc.none')}</Text> : (
-        <Text style={{ color: colors.text, fontSize: fontSizes.body }}>{t('doc.progress', { done: progress.approved, total: progress.total })}</Text>
+      {message ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.bodyMuted }}>{message}</Text> : null}
+      {lines.length === 0 ? <Text style={{ ...textStyles.bodyMuted }}>{t('doc.none')}</Text> : (
+        <Text style={{ ...textStyles.body }}>{t('doc.progress', { done: progress.approved, total: progress.total })}</Text>
       )}
       {lines.map((l) => (
         <Card key={l.label}>
-          <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700' }}>{l.label}</Text>
-          <Text style={{ color: l.status === 'rejected' ? colors.danger : colors.textMuted, fontSize: fontSizes.body }}>{t(`doc.status.${l.status}`)}</Text>
-          {l.status === 'rejected' && l.reason ? <Text style={{ color: colors.danger, fontSize: fontSizes.caption }}>{t('doc.reason', { reason: l.reason })}</Text> : null}
+          <Text style={{ ...textStyles.h2 }}>{l.label}</Text>
+          <Text style={{ ...textStyles.body, color: l.status === 'rejected' ? colors.danger : colors.textMuted }}>{t(`doc.status.${l.status}`)}</Text>
+          {l.status === 'rejected' && l.reason ? <Text style={{ ...textStyles.caption, color: colors.danger }}>{t('doc.reason', { reason: l.reason })}</Text> : null}
           {l.status !== 'approved' ? (
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
               <Button label={t('doc.sendPhoto')} variant="secondary" onPress={() => { void pickPhoto(l.label); }} />

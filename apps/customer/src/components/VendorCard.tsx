@@ -1,6 +1,6 @@
 import { Image, Text, View } from 'react-native';
 import { translate } from '@lelelolo/i18n';
-import { colors, fontSizes, radius, sizes, spacing } from '@lelelolo/tokens';
+import { colors, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
 import { formatDistance } from '@lelelolo/types';
 import { Button } from '@lelelolo/ui';
 import { displayRating, type SearchResult } from '@lelelolo/discovery';
@@ -16,8 +16,8 @@ export const VendorCard = ({ vendor, categoryName, photoUrl, onOrder, onChat }: 
       <View style={{ flexDirection: 'row', gap: spacing.md, alignItems: 'center' }}>
         {photoUrl ? <Image accessibilityIgnoresInvertColors source={{ uri: photoUrl }} style={{ width: sizes.avatarSmall, height: sizes.avatarSmall, borderRadius: radius.pill, backgroundColor: colors.border }} /> : null}
         <View style={{ flex: 1, gap: spacing.xs }}>
-          <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700' }}>{vendor.name}{vendor.verified ? translate('v.verified') : ''}{vendor.founding ? translate('v.founding') : ''}</Text>
-          <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>
+          <Text style={{ ...textStyles.h2 }}>{vendor.name}{vendor.verified ? translate('v.verified') : ''}{vendor.founding ? translate('v.founding') : ''}</Text>
+          <Text style={{ ...textStyles.bodyMuted }}>
             {categoryName} · {formatDistance(vendor.distanceM)} · {rating === null ? translate('v.new') : `★ ${rating} (${vendor.reviewCount})`} · {formatPrice(vendor.minPriceMinor)}
           </Text>
         </View>

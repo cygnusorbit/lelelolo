@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, Image, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, View } from 'react-native';
 import { translate } from '@lelelolo/i18n';
-import { colors, fontSizes, minHitArea, radius, sizes, spacing } from '@lelelolo/tokens';
+import { colors, minHitArea, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
 import { MAX_CHAT_PHOTOS, type MessageView } from '@lelelolo/types';
 import { Button } from './Button';
 
@@ -89,8 +89,8 @@ export const ChatThread = ({ messages, myUserId, onSend, maxLength = 2000, pickP
         keyExtractor={(m) => m.id}
         contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}
         onContentSizeChange={() => listRef.current?.scrollToEnd({ animated: false })}
-        ListFooterComponent={otherTyping ? <Text accessibilityLiveRegion="polite" style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{translate('chat.typing')}</Text> : null}
-        ListEmptyComponent={<Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{translate('chat.empty')}</Text>}
+        ListFooterComponent={otherTyping ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.caption }}>{translate('chat.typing')}</Text> : null}
+        ListEmptyComponent={<Text style={{ ...textStyles.bodyMuted }}>{translate('chat.empty')}</Text>}
         renderItem={({ item }) => {
           const mine = item.senderId === myUserId;
           return (
@@ -100,24 +100,24 @@ export const ChatThread = ({ messages, myUserId, onSend, maxLength = 2000, pickP
                   {item.imagePaths.map((path) => <ChatPhoto key={path} path={path} photoUrl={photoUrl} size={item.imagePaths.length > 1 ? sizes.avatar : sizes.photo} />)}
                 </View>
               ) : null}
-              {item.body.length > 0 ? <Text style={{ color: mine ? colors.onPrimaryInk : colors.text, fontSize: fontSizes.body }}>{item.body}</Text> : null}
-              <Text style={{ color: mine ? colors.onPrimaryInk : colors.textMuted, fontSize: fontSizes.caption, marginTop: spacing.xs }}>
+              {item.body.length > 0 ? <Text style={{ ...textStyles.body, color: mine ? colors.onPrimaryInk : colors.text }}>{item.body}</Text> : null}
+              <Text style={{ ...textStyles.caption, color: mine ? colors.onPrimaryInk : colors.textMuted, marginTop: spacing.xs }}>
                 {item.id === lastMine && seenAtMs !== null && seenAtMs >= item.createdAtMs ? `${timeOf(item.createdAtMs)} · ${translate('chat.seen')}` : timeOf(item.createdAtMs)}
               </Text>
             </View>
           );
         }}
       />
-      {error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.caption, paddingHorizontal: spacing.lg }}>{error}</Text> : null}
+      {error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.caption, color: colors.danger, paddingHorizontal: spacing.lg }}>{error}</Text> : null}
       {tray.length > 0 ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, alignItems: 'center' }}>
           {tray.map((uri) => (
             <Pressable key={uri} accessibilityRole="button" accessibilityLabel={translate('chat.removePhoto')} onPress={() => setTray((list) => list.filter((u) => u !== uri))} hitSlop={spacing.sm}>
               <Image source={{ uri }} style={{ width: sizes.avatar, height: sizes.avatar, borderRadius: radius.sm }} />
-              <Text style={{ position: 'absolute', top: 0, right: spacing.xs, color: colors.onPrimaryInk, fontSize: fontSizes.body, fontWeight: '700' }}>✕</Text>
+              <Text style={{ ...textStyles.h3, color: colors.onPrimaryInk, position: 'absolute', top: 0, right: spacing.xs }}>✕</Text>
             </Pressable>
           ))}
-          <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{translate('chat.addedPhotos', { n: tray.length, max: MAX_CHAT_PHOTOS })}</Text>
+          <Text style={{ ...textStyles.caption }}>{translate('chat.addedPhotos', { n: tray.length, max: MAX_CHAT_PHOTOS })}</Text>
         </View>
       ) : null}
       <View style={{ flexDirection: 'row', gap: spacing.sm, padding: spacing.lg, alignItems: 'flex-end', borderTopWidth: sizes.borderThin, borderColor: colors.border, backgroundColor: colors.background }}>
@@ -130,7 +130,7 @@ export const ChatThread = ({ messages, myUserId, onSend, maxLength = 2000, pickP
           maxLength={maxLength}
           placeholder={translate('chat.typeMessage')}
           placeholderTextColor={colors.textMuted}
-          style={{ flex: 1, minHeight: minHitArea, maxHeight: sizes.avatar, borderWidth: sizes.borderThin, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, color: colors.text, fontSize: fontSizes.body, backgroundColor: colors.background }}
+          style={{ ...textStyles.body, flex: 1, minHeight: minHitArea, maxHeight: sizes.avatar, borderWidth: sizes.borderThin, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, backgroundColor: colors.background }}
         />
         <Button label={busy ? translate('common.sending') : translate('common.send')} onPress={send} disabled={busy || !canSend} />
       </View>

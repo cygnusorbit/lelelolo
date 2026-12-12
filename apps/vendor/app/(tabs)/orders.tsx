@@ -2,7 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { colors, fontSizes, fontWeights, spacing } from '@lelelolo/tokens';
+import { colors, spacing, textStyles } from '@lelelolo/tokens';
 import { sortOrdersForInbox } from '@lelelolo/types';
 import { EmptyState, OrderListItem, Screen } from '@lelelolo/ui';
 import { useOrders } from '../../src/state/AuthProvider';
@@ -18,10 +18,10 @@ export default function Orders() {
   return (
     <Screen scroll>
       {!configured ? <EmptyState title={t('vo.notConnected')} /> : null}
-      {waiting > 0 ? <Text style={{ color: colors.warning, fontSize: fontSizes.body, fontWeight: fontWeights.bold }}>{t('vo.waiting', { n: waiting })}</Text> : null}
-      {error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{error}</Text> : null}
+      {waiting > 0 ? <Text style={{ ...textStyles.h3, color: colors.warning }}>{t('vo.waiting', { n: waiting })}</Text> : null}
+      {error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{error}</Text> : null}
       {orders && orders.length === 0 ? <EmptyState title={t('vo.empty')} help={t('vhome.ordersHelp')} /> : null}
-      {configured && orders === null && !error ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('common.loading')}</Text> : null}
+      {configured && orders === null && !error ? <Text style={{ ...textStyles.bodyMuted }}>{t('common.loading')}</Text> : null}
       <View style={{ gap: spacing.md }}>
         {orders ? sortOrdersForInbox(orders).map((o) => (
           <OrderListItem key={o.id} order={o} title={t('vo.itemTitle')} onPress={() => router.push({ pathname: '/orders/[id]', params: { id: o.id } })} />

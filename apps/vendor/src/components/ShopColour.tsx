@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { colors, fontSizes, minHitArea, radius, sizes, spacing } from '@lelelolo/tokens';
+import { colors, minHitArea, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
 import type { MyPro } from '@lelelolo/types';
 import { Button, Card } from '@lelelolo/ui';
 import { useApis } from '../state/AuthProvider';
@@ -30,7 +30,7 @@ export const ShopColour = () => {
   const status = plan.everyoneFree ? t('plan.status.beta') : plan.pro ? t('plan.status.pro', { date: plan.untilMs === null ? '' : new Date(plan.untilMs).toLocaleDateString() }) : t('plan.status.free');
   return (
     <Card>
-      <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{status}</Text>
+      <Text style={{ ...textStyles.caption }}>{status}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {plan.palette.map((c) => (
           <Pressable key={c} accessibilityRole="button" accessibilityLabel={c} accessibilityState={{ selected: plan.themeColor === c }} onPress={() => { void choose(c); }}
@@ -38,7 +38,7 @@ export const ShopColour = () => {
         ))}
       </View>
       {plan.themeColor ? <Button label={t('plan.none')} variant="secondary" onPress={() => { void choose(null); }} /> : null}
-      {message ? <Text accessibilityLiveRegion="polite" style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{message}</Text> : null}
+      {message ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.caption }}>{message}</Text> : null}
     </Card>
   );
 };

@@ -1,5 +1,5 @@
 import { Text, TextInput, View, type KeyboardTypeOptions } from 'react-native';
-import { colors, fontSizes, minHitArea, radius, sizes, spacing } from '@lelelolo/tokens';
+import { colors, minHitArea, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
 
 export type TextFieldProps = {
   label: string;
@@ -15,7 +15,7 @@ export type TextFieldProps = {
 
 export const TextField = ({ label, value, onChangeText, error, keyboardType, placeholder, maxLength, multiline = false }: TextFieldProps) => (
   <View style={{ gap: spacing.xs }}>
-    <Text style={{ color: colors.text, fontSize: fontSizes.body, fontWeight: '500' }}>{label}</Text>
+    <Text style={{ ...textStyles.h3 }}>{label}</Text>
     <TextInput
       accessibilityLabel={label}
       value={value}
@@ -26,8 +26,8 @@ export const TextField = ({ label, value, onChangeText, error, keyboardType, pla
       maxLength={maxLength}
       multiline={multiline}
       textAlignVertical={multiline ? 'top' : undefined}
-      style={{ minHeight: multiline ? minHitArea * 2 : minHitArea, ...(multiline ? { paddingVertical: spacing.sm } : {}), borderWidth: sizes.borderThin, borderColor: error ? colors.danger : colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, color: colors.text, fontSize: fontSizes.body, backgroundColor: colors.background }}
+      style={{ minHeight: multiline ? minHitArea * 2 : minHitArea, ...(multiline ? { paddingVertical: spacing.sm } : {}), borderWidth: sizes.borderThin, borderColor: error ? colors.danger : colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, ...textStyles.body, backgroundColor: colors.background }}
     />
-    {error ? <Text style={{ color: colors.danger, fontSize: fontSizes.caption }}>{error}</Text> : null}
+    {error ? <Text style={{ ...textStyles.caption, color: colors.danger }}>{error}</Text> : null}
   </View>
 );

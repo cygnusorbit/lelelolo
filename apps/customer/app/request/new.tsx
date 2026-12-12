@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { colors, fontSizes, spacing } from '@lelelolo/tokens';
+import { spacing, textStyles } from '@lelelolo/tokens';
 import { bahtToMinor, paymentLabel, paymentMethods, REQUEST_EXPIRY_MINUTES, type SavedPlace } from '@lelelolo/types';
 import { Button, PlacePicker, Screen, TextField } from '@lelelolo/ui';
 import { analytics } from '../../src/state/analytics';
@@ -36,7 +36,7 @@ export default function NewRequest() {
   }, [apis, status]);
 
   if (status !== 'signed_in') {
-    return <Screen><Text style={{ color: colors.text, fontSize: fontSizes.body }}>{t('c.new.signInToSend')}</Text><Button label={t('common.signIn')} onPress={() => router.replace('/sign-in')} /></Screen>;
+    return <Screen><Text style={{ ...textStyles.body }}>{t('c.new.signInToSend')}</Text><Button label={t('common.signIn')} onPress={() => router.replace('/sign-in')} /></Screen>;
   }
 
   const submit = async () => {
@@ -58,27 +58,27 @@ export default function NewRequest() {
 
   return (
     <Screen scroll>
-      <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>
+      <Text style={{ ...textStyles.bodyMuted }}>
         {t('c.new.intro', { minutes: REQUEST_EXPIRY_MINUTES })}
       </Text>
-      <Text style={{ color: colors.text, fontSize: fontSizes.body, fontWeight: '500' }}>{t('c.new.whatNeed')}</Text>
-      {instant.length === 0 ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('c.new.noService')}</Text> : null}
+      <Text style={{ ...textStyles.h3 }}>{t('c.new.whatNeed')}</Text>
+      {instant.length === 0 ? <Text style={{ ...textStyles.bodyMuted }}>{t('c.new.noService')}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {instant.map((c) => <Button key={c.id} label={c.name} variant={c.id === categoryId ? 'primary' : 'secondary'} onPress={() => setCategoryId(c.id)} />)}
       </View>
       <TextField label={t('c.new.details')} value={note} onChangeText={setNote} maxLength={500} placeholder={t('c.new.detailsHint')} />
       {places.length > 0 ? (
         <>
-          <Text style={{ color: colors.text, fontSize: fontSizes.body, fontWeight: '500' }}>{t('place.where')}</Text>
+          <Text style={{ ...textStyles.h3 }}>{t('place.where')}</Text>
           <PlacePicker places={places} chosen={placeId} onChoose={setPlaceId} />
         </>
       ) : null}
       <TextField label={t('c.new.budget')} value={budget} onChangeText={setBudget} keyboardType="decimal-pad" placeholder="500" />
-      <Text style={{ color: colors.text, fontSize: fontSizes.body, fontWeight: '500' }}>{t('c.new.payWith')}</Text>
+      <Text style={{ ...textStyles.h3 }}>{t('c.new.payWith')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {paymentMethods.map((m) => <Button key={m} label={paymentLabel[m]} variant={m === payment ? 'primary' : 'secondary'} onPress={() => setPayment(m)} />)}
       </View>
-      {error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{error}</Text> : null}
+      {error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{error}</Text> : null}
       <Button label={busy ? t('common.sending') : t('c.new.send')} onPress={() => { void submit(); }} disabled={busy || instant.length === 0} />
     </Screen>
   );

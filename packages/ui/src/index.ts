@@ -1,3 +1,4 @@
+export * from './Typography';
 export * from './ToggleSwitch';
 export * from './LanguageToggle';
 export * from './SignOutButton';

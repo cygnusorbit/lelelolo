@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { parseBrandDraft, parseTerritory, toBrandDraft, type BrandDraft, type BrandProblem } from '@lelelolo/types';
-import { colors, fontSizes, spacing } from '@lelelolo/tokens';
+import { spacing, textStyles } from '@lelelolo/tokens';
 import { Shell } from '../../../components/Shell';
 import { TerritoryMap } from '../../../components/TerritoryMap';
 import { Button, Card, Field, H2, Muted, Notice, Row } from '../../../components/ui';
@@ -88,7 +88,7 @@ export default function FranchiseBrand() {
             <Muted>A square PNG, JPG or WebP picture under 1 MB. It shows next to your name in the apps.</Muted>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {logoUrl ? <img src={logoUrl} alt="Current logo" width={96} height={96} style={{ objectFit: 'contain' }} /> : <Muted>No logo yet.</Muted>}
-            <label style={{ display: 'flex', flexDirection: 'column', gap: spacing.xs, fontSize: fontSizes.body, color: colors.text }}>
+            <label style={{ ...textStyles.body, display: 'flex', flexDirection: 'column', gap: spacing.xs }}>
               <span>Choose a picture</span>
               <input type="file" accept="image/png,image/jpeg,image/webp" disabled={logo.busy} onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }} />
             </label>

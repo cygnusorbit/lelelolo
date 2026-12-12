@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
 import { PanResponder, Text, View } from 'react-native';
 import type { AccessibilityActionEvent } from 'react-native';
-import { colors, fontSizes, fontWeights, minHitArea, radius, sizes } from '@lelelolo/tokens';
+import { colors, minHitArea, radius, sizes, textStyles } from '@lelelolo/tokens';
 
 export type StepSliderProps = {
   steps: readonly number[];
@@ -98,7 +98,7 @@ export const StepSlider = ({ steps, value, onValueChange, formatValue, label, di
         {steps.map((s, i) => (
           <Text
             key={s}
-            style={{ width: LABEL_W, textAlign: 'center', fontSize: fontSizes.caption, color: i === index ? colors.primaryInk : colors.textMuted, fontWeight: i === index ? fontWeights.bold : fontWeights.regular }}
+            style={{ width: LABEL_W, textAlign: 'center', ...(i === index ? textStyles.label : textStyles.caption), color: i === index ? colors.primaryInk : colors.textMuted }}
           >
             {formatValue(s)}
           </Text>

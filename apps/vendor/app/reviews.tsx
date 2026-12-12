@@ -2,7 +2,7 @@ import { Redirect } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { colors, fontSizes, spacing } from '@lelelolo/tokens';
+import { colors, spacing, textStyles } from '@lelelolo/tokens';
 import { MAX_REVIEW_REPLY } from '@lelelolo/types';
 import { Button, EmptyState, ReviewCard, Screen, TextField } from '@lelelolo/ui';
 import { useApis, useAuth, useShopReviews } from '../src/state/AuthProvider';
@@ -29,7 +29,7 @@ export default function Reviews() {
 
   return (
     <Screen scroll>
-      {items === null ? <Text style={{ color: error ? colors.danger : colors.textMuted, fontSize: fontSizes.body }}>{error ?? t('common.loading')}</Text> : null}
+      {items === null ? <Text style={{ ...textStyles.body, color: error ? colors.danger : colors.textMuted }}>{error ?? t('common.loading')}</Text> : null}
       {items !== null && items.length === 0 ? <EmptyState title={t('review.shop.empty')} /> : null}
       {(items ?? []).map((r) => (
         <ReviewCard
@@ -42,7 +42,7 @@ export default function Reviews() {
           )}
         />
       ))}
-      {problem ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{problem}</Text> : null}
+      {problem ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{problem}</Text> : null}
     </Screen>
   );
 }

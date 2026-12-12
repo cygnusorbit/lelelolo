@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { colors, fontSizes, spacing } from '@lelelolo/tokens';
+import { spacing, textStyles } from '@lelelolo/tokens';
 import { REVIEW_TAGS, emptyReviewDraft, type ReviewDraft } from '@lelelolo/types';
 import { ReviewCard, WriteReviewCard } from '@lelelolo/ui';
 import type { ReviewItem } from '@lelelolo/supabase';
@@ -44,12 +44,12 @@ export const OrderReview = ({ orderId }: { orderId: string }) => {
   };
 
   if (!apis) return null;
-  if (mine === undefined) return error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{error}</Text> : null;
+  if (mine === undefined) return error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{error}</Text> : null;
   if (mine) {
     return (
       <View style={{ gap: spacing.sm }}>
-        <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700' }}>{t('review.write.yours')}</Text>
-        {thanks ? <Text accessibilityLiveRegion="polite" style={{ color: colors.success, fontSize: fontSizes.body }}>{t('review.write.thanks')}</Text> : null}
+        <Text style={{ ...textStyles.h2 }}>{t('review.write.yours')}</Text>
+        {thanks ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.success }}>{t('review.write.thanks')}</Text> : null}
         <ReviewCard review={mine} />
       </View>
     );

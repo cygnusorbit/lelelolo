@@ -2,7 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo } from 'react';
 import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { colors, fontSizes, spacing } from '@lelelolo/tokens';
+import { spacing, textStyles } from '@lelelolo/tokens';
 import { sortOrdersForInbox } from '@lelelolo/types';
 import { EmptyState, MenuGroup, MenuRow, OrderListItem, Screen } from '@lelelolo/ui';
 import { useCatalog } from '../../src/data/useCatalog';
@@ -28,9 +28,9 @@ export default function Activity() {
           <MenuRow icon="flash-outline" label={t('orders.myRequests')} onPress={() => router.push('/requests')} />
         </MenuGroup>
       ) : null}
-      {error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{error}</Text> : null}
+      {error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{error}</Text> : null}
       {signedIn && orders && orders.length === 0 ? <EmptyState title={t('orders.empty')} help={t('activity.emptyHelp')} actionLabel={t('activity.find')} onAction={() => router.push('/look-around')} /> : null}
-      {signedIn && orders === null && !error ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('common.loading')}</Text> : null}
+      {signedIn && orders === null && !error ? <Text style={{ ...textStyles.bodyMuted }}>{t('common.loading')}</Text> : null}
       <View style={{ gap: spacing.md }}>
         {signedIn && orders ? sortOrdersForInbox(orders).map((o) => (
           <OrderListItem key={o.id} order={o} title={shopNames.get(o.vendorId) ?? t('orders.itemTitle')} onPress={() => router.push({ pathname: '/orders/[id]', params: { id: o.id } })} />

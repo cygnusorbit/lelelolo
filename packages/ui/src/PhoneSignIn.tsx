@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Linking, Text } from 'react-native';
 import { translate } from '@lelelolo/i18n';
-import { colors, fontSizes } from '@lelelolo/tokens';
+import { textStyles } from '@lelelolo/tokens';
 import { isValidOtp, toE164 } from '@lelelolo/types';
 import { Button } from './Button';
 import { TextField } from './TextField';
@@ -24,7 +24,7 @@ export const PhoneSignIn = ({ phoneAuth, role, termsUrl = null, privacyUrl = nul
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  if (!phoneAuth) return <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{translate('signin.notSetUp')}</Text>;
+  if (!phoneAuth) return <Text style={{ ...textStyles.bodyMuted }}>{translate('signin.notSetUp')}</Text>;
 
   const send = async () => {
     const e164 = toE164(phone);
@@ -47,13 +47,13 @@ export const PhoneSignIn = ({ phoneAuth, role, termsUrl = null, privacyUrl = nul
     <>
       <TextField label={translate('signin.phoneNumber')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="081 234 5678" error={error} />
       <Button label={busy ? translate('common.sending') : translate('signin.sendCode')} onPress={send} disabled={busy} />
-      <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{translate('signin.agree')}</Text>
+      <Text style={{ ...textStyles.caption }}>{translate('signin.agree')}</Text>
       {termsUrl ? <Button label={translate('onb.terms.read')} variant="secondary" onPress={() => { void Linking.openURL(termsUrl); }} /> : null}
       {privacyUrl ? <Button label={translate('onb.terms.readPrivacy')} variant="secondary" onPress={() => { void Linking.openURL(privacyUrl); }} /> : null}
     </>
   ) : (
     <>
-      <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{translate('signin.codeSentTo', { phone: sentTo })}</Text>
+      <Text style={{ ...textStyles.bodyMuted }}>{translate('signin.codeSentTo', { phone: sentTo })}</Text>
       <TextField label={translate('signin.sixDigitLabel')} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} error={error} />
       <Button label={busy ? translate('signin.checking') : translate('signin.verify')} onPress={verify} disabled={busy} />
       <Button label={translate('signin.useDifferent')} variant="secondary" onPress={() => { setSentTo(null); setCode(''); setError(null); }} />

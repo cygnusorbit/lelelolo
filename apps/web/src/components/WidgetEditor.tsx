@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { fontSizes, fontWeights, radius, sizes, spacing, colors } from '@lelelolo/tokens';
+import { radius, sizes, spacing, colors, textStyles } from '@lelelolo/tokens';
 import type { HomeApp } from '@lelelolo/types';
 import { getClient } from '../lib/supabase';
 import { useAction, useLoad } from '../lib/useLoad';
@@ -62,10 +62,10 @@ const WidgetList = ({ app, franchiseId, scopeLabel }: { app: HomeApp; franchiseI
       <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: spacing.sm }}>
         {items.map((w, i) => (
           <li key={w.key} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, padding: spacing.md, background: colors.background, border: `${sizes.borderThin}px solid ${colors.border}`, borderRadius: radius.md }}>
-            <span aria-hidden style={{ width: sizes.badge, color: colors.textMuted, fontSize: fontSizes.caption, textAlign: 'center' }}>{i + 1}</span>
+            <span aria-hidden style={{ ...textStyles.caption, width: sizes.badge, textAlign: 'center' }}>{i + 1}</span>
             <span style={{ flex: 1, minWidth: sizes.railCard, display: 'flex', flexDirection: 'column', gap: spacing.xs }}>
-              <span style={{ fontSize: fontSizes.body, fontWeight: fontWeights.medium, color: colors.text }}>{NAMES[w.key]?.name ?? w.key}</span>
-              <span style={{ fontSize: fontSizes.caption, color: colors.textMuted }}>{NAMES[w.key]?.help ?? ''}</span>
+              <span style={{ ...textStyles.h3 }}>{NAMES[w.key]?.name ?? w.key}</span>
+              <span style={{ ...textStyles.caption }}>{NAMES[w.key]?.help ?? ''}</span>
             </span>
             <Switch label={`${w.enabled ? 'Shown' : 'Hidden'}: ${NAMES[w.key]?.name ?? w.key}`} value={w.enabled} onChange={(next) => setItems((cur) => cur.map((x) => (x.key === w.key ? { ...x, enabled: next } : x)))} />
             <Row>

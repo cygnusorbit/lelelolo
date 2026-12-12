@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { PublicShopSchema, formatBaht, type PublicShop } from '@lelelolo/types';
 import { getClient } from '../../../lib/supabase';
-import { radius, spacing } from '@lelelolo/tokens';
+import { radius, spacing, fontWeights } from '@lelelolo/tokens';
 import { readableOn } from '@lelelolo/types';
 import { H1, H2, Muted, Row, Stack, Card, Notice } from '../../../components/ui';
 
@@ -42,7 +42,7 @@ export default function ShopPage() {
   return (
     <Stack>
       {shop.banner_path ? <img alt="" src={imageUrl(shop.banner_path)} style={{ width: '100%', maxHeight: 220, objectFit: 'cover', borderRadius: radius.md }} /> : null}
-      {shop.theme_color ? <div style={{ background: shop.theme_color, color: readableOn(shop.theme_color), padding: spacing.md, borderRadius: radius.md, fontWeight: 700 }}>{shop.shop_name}</div> : null}
+      {shop.theme_color ? <div style={{ background: shop.theme_color, color: readableOn(shop.theme_color), padding: spacing.md, borderRadius: radius.md, fontWeight: fontWeights.bold }}>{shop.shop_name}</div> : null}
       <Row>
         {shop.logo_path ? <img alt="" src={imageUrl(shop.logo_path)} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: radius.pill }} /> : null}
         <H1>{shop.shop_name}</H1>

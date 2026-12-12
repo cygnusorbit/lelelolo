@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { useLocale, useT } from '@lelelolo/i18n';
-import { colors, fontSizes, radius, sizes, spacing } from '@lelelolo/tokens';
+import { colors, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
 import {
   bookableStarts, bookingDurationMinutes, formatBaht, formatDay, formatLocalTime, paymentLabel, paymentMethods, upcomingDays, utcOffsetMinutes,
   localMidnightMs, fulfilLabel, fulfilments, isUuid, sortBySection, type Fulfilment, type OfferFront, type SectionView, type TimeRange,
@@ -123,38 +123,38 @@ export default function OrderScreen() {
   };
 
   if (!isUuid(vendorId)) {
-    return <Screen><Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('c.place.sample')}</Text></Screen>;
+    return <Screen><Text style={{ ...textStyles.bodyMuted }}>{t('c.place.sample')}</Text></Screen>;
   }
   if (status === 'unconfigured') {
-    return <Screen><Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('c.place.unconfigured')}</Text></Screen>;
+    return <Screen><Text style={{ ...textStyles.bodyMuted }}>{t('c.place.unconfigured')}</Text></Screen>;
   }
   if (status === 'signed_out') {
-    return <Screen><Text style={{ color: colors.text, fontSize: fontSizes.body }}>{t('c.place.signInToOrder')}</Text><Button label={t('common.signIn')} onPress={() => router.push('/sign-in')} /></Screen>;
+    return <Screen><Text style={{ ...textStyles.body }}>{t('c.place.signInToOrder')}</Text><Button label={t('common.signIn')} onPress={() => router.push('/sign-in')} /></Screen>;
   }
 
-  const heading = (t: string) => <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700', marginTop: spacing.md }}>{t}</Text>;
+  const heading = (t: string) => <Text style={{ ...textStyles.h2, marginTop: spacing.md }}>{t}</Text>;
 
   return (
     <Screen title={t('c.place.title', { name: info?.shopName ?? name ?? t('c.place.providerFallback') })} scroll>
-      {loadError ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{loadError}</Text> : null}
+      {loadError ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{loadError}</Text> : null}
       {themeColor ? (
         <View accessibilityRole="header" style={{ backgroundColor: themeColor, padding: spacing.md, borderRadius: radius.md }}>
-          <Text style={{ color: readableOn(themeColor), fontSize: fontSizes.title, fontWeight: '700' }}>{info?.shopName ?? name ?? ''}</Text>
+          <Text style={{ ...textStyles.h2, color: readableOn(themeColor) }}>{info?.shopName ?? name ?? ''}</Text>
         </View>
       ) : null}
       {apis && publicInfo?.bannerPath ? <Image accessibilityIgnoresInvertColors source={{ uri: apis.shopFront.imageUrl(publicInfo.bannerPath) }} style={{ width: '100%', height: sizes.promoCard, borderRadius: radius.md, backgroundColor: colors.border }} /> : null}
       {apis && publicInfo && (publicInfo.logoPath || publicInfo.verified || publicInfo.founding) ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
           {publicInfo.logoPath ? <Image accessibilityIgnoresInvertColors source={{ uri: apis.shopFront.imageUrl(publicInfo.logoPath) }} style={{ width: sizes.avatarSmall, height: sizes.avatarSmall, borderRadius: radius.pill, backgroundColor: colors.border }} /> : null}
-          {publicInfo.verified ? <Text style={{ color: colors.primaryInk, fontSize: fontSizes.body, fontWeight: '700' }}>{t('shop.verifiedBadge')}</Text> : null}
-          {publicInfo.founding ? <Text style={{ color: colors.primaryInk, fontSize: fontSizes.body, fontWeight: '700' }}>{t('shop.foundingBadge')}</Text> : null}
+          {publicInfo.verified ? <Text style={{ ...textStyles.h3, color: colors.primaryInk }}>{t('shop.verifiedBadge')}</Text> : null}
+          {publicInfo.founding ? <Text style={{ ...textStyles.h3, color: colors.primaryInk }}>{t('shop.foundingBadge')}</Text> : null}
         </View>
       ) : null}
       {publicInfo && pickDisclaimer(locale, publicInfo.disclaimerEn, publicInfo.disclaimerTh) ? (
-        <Card><Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{pickDisclaimer(locale, publicInfo.disclaimerEn, publicInfo.disclaimerTh)}</Text></Card>
+        <Card><Text style={{ ...textStyles.caption }}>{pickDisclaimer(locale, publicInfo.disclaimerEn, publicInfo.disclaimerTh)}</Text></Card>
       ) : null}
-      {offers === null && !loadError ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('common.loading')}</Text> : null}
-      {offers && offers.length === 0 ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('c.place.noServices')}</Text> : null}
+      {offers === null && !loadError ? <Text style={{ ...textStyles.bodyMuted }}>{t('common.loading')}</Text> : null}
+      {offers && offers.length === 0 ? <Text style={{ ...textStyles.bodyMuted }}>{t('c.place.noServices')}</Text> : null}
 
       {offers && status === 'signed_in' ? (
         <>
@@ -168,13 +168,13 @@ export default function OrderScreen() {
       {offers && offers.length > 0 ? heading(t('c.place.chooseServices')) : null}
       {shown.map((o, i) => (
         <Card key={o.id}>
-          {sections.find((s) => s.id === o.sectionId) && (i === 0 || shown[i - 1]?.sectionId !== o.sectionId) ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{sections.find((s) => s.id === o.sectionId)?.title}</Text> : null}
-          <Text style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700' }}>{o.title}</Text>
-          {o.soldOut ? <Text style={{ color: colors.danger, fontSize: fontSizes.body }}>{t('shop.soldOut')}</Text> : o.stock !== null && o.stock <= 5 ? <Text style={{ color: colors.warning, fontSize: fontSizes.caption }}>{t('shop.left', { n: o.stock })}</Text> : null}
-          <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('c.place.priceDuration', { price: formatBaht(o.priceMinor), minutes: o.durationMinutes ?? 60 })}</Text>
+          {sections.find((s) => s.id === o.sectionId) && (i === 0 || shown[i - 1]?.sectionId !== o.sectionId) ? <Text style={{ ...textStyles.caption }}>{sections.find((s) => s.id === o.sectionId)?.title}</Text> : null}
+          <Text style={{ ...textStyles.h2 }}>{o.title}</Text>
+          {o.soldOut ? <Text style={{ ...textStyles.error }}>{t('shop.soldOut')}</Text> : o.stock !== null && o.stock <= 5 ? <Text style={{ ...textStyles.caption, color: colors.warning }}>{t('shop.left', { n: o.stock })}</Text> : null}
+          <Text style={{ ...textStyles.bodyMuted }}>{t('c.place.priceDuration', { price: formatBaht(o.priceMinor), minutes: o.durationMinutes ?? 60 })}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
             <View style={{ width: spacing.xxl * 2 }}><Button label="−" variant="secondary" onPress={() => setQuantity(o.id, (qty[o.id] ?? 0) - 1)} /></View>
-            <Text accessibilityLabel={t('c.place.quantity', { n: qty[o.id] ?? 0 })} style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700', minWidth: spacing.xl, textAlign: 'center' }}>{qty[o.id] ?? 0}</Text>
+            <Text accessibilityLabel={t('c.place.quantity', { n: qty[o.id] ?? 0 })} style={{ ...textStyles.h2, minWidth: spacing.xl, textAlign: 'center' }}>{qty[o.id] ?? 0}</Text>
             <View style={{ width: spacing.xxl * 2 }}><Button label="+" variant="secondary" disabled={o.soldOut} onPress={() => setQuantity(o.id, (qty[o.id] ?? 0) + 1)} /></View>
           </View>
         </Card>
@@ -189,13 +189,13 @@ export default function OrderScreen() {
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
                 {days.map((d, i) => <Button key={`${d.year}-${d.month}-${d.day}`} label={formatDay(d)} variant={i === dayIndex ? 'primary' : 'secondary'} onPress={() => { setDayIndex(i); setStartMs(null); }} />)}
               </View>
-              <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{t('c.place.takesAbout', { minutes: durationMinutes })}</Text>
-              {starts.length === 0 ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('c.place.noFreeTimes')}</Text> : null}
+              <Text style={{ ...textStyles.caption }}>{t('c.place.takesAbout', { minutes: durationMinutes })}</Text>
+              {starts.length === 0 ? <Text style={{ ...textStyles.bodyMuted }}>{t('c.place.noFreeTimes')}</Text> : null}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
                 {starts.map((s) => <Button key={s} label={formatLocalTime(s, offset)} variant={s === startMs ? 'primary' : 'secondary'} onPress={() => setStartMs(s)} />)}
               </View>
             </>
-          ) : <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('c.place.noTimeBooked')}</Text>}
+          ) : <Text style={{ ...textStyles.bodyMuted }}>{t('c.place.noTimeBooked')}</Text>}
 
           {heading(t('shop.fulfil.title'))}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
@@ -210,18 +210,18 @@ export default function OrderScreen() {
 
           {heading(t('c.place.location'))}
           <ToggleSwitch label={t('c.place.shareLocation')} value={shareLocation && source === 'gps'} onValueChange={setShareLocation} disabled={source !== 'gps'} />
-          <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>
+          <Text style={{ ...textStyles.caption }}>
             {source === 'gps' ? t('c.place.roughArea') : t('c.place.locationOff')}
           </Text>
 
           <Card>
-            <Text style={{ color: colors.text, fontSize: fontSizes.headline, fontWeight: '700' }}>{t('order.total', { amount: formatBaht(total) })}</Text>
-            <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{t('c.place.priceLocked')}</Text>
+            <Text style={{ ...textStyles.h1 }}>{t('order.total', { amount: formatBaht(total) })}</Text>
+            <Text style={{ ...textStyles.caption }}>{t('c.place.priceLocked')}</Text>
           </Card>
         </>
       ) : null}
 
-      {error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{error}</Text> : null}
+      {error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{error}</Text> : null}
       <Button label={placing ? t('c.place.placing') : t('c.place.placeOrder')} onPress={place} disabled={!canPlace} />
       <VendorReviews vendorId={vendorId} />
     </Screen>

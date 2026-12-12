@@ -5,7 +5,7 @@ import {
   CampaignRowSchema, CampaignSettingsSchema, FunnelSchema, QueuedMessageSchema, UploadResultSchema, batchPeople, inviteLink, parseCampaignDraft, parsePeople, queueToCsv, stagePercent, sumUploads,
   type CampaignChannel, type CampaignRow, type CampaignSettings, type Funnel, type QueuedMessage, type UploadResult,
 } from '@lelelolo/types';
-import { colors, fontSizes, sizes, spacing } from '@lelelolo/tokens';
+import { colors, sizes, spacing, textStyles } from '@lelelolo/tokens';
 import { getClient } from '../lib/supabase';
 import { useFranchisePick } from '../lib/useFranchisePick';
 import { useAction, useLoad } from '../lib/useLoad';
@@ -57,7 +57,7 @@ const Poster = ({ link, label }: { link: string; label: string }) => {
   return (
     <Row>
       {qr ? <img src={qr} alt={`QR code for ${label}`} width={sizes.photo} height={sizes.photo} /> : null}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.xs, fontSize: fontSizes.body, color: colors.text }}>
+      <div style={{ ...textStyles.body, display: 'flex', flexDirection: 'column', gap: spacing.xs }}>
         <strong>{label}</strong>
         <span style={{ wordBreak: 'break-all' }}>{link}</span>
         {qr ? <a href={qr} download={`lelelolo-${label.replace(/[^A-Za-z0-9]+/g, '-')}.svg`}>Download QR code</a> : null}
@@ -202,7 +202,7 @@ export const Campaigns = ({ master }: { master: boolean }) => {
           <>
             <Select label="Campaign" value={targetId} onChange={setTarget} options={open.map((c) => ({ value: c.id, label: `${c.name} (${CHANNEL_NAME[c.channel] ?? c.channel})` }))} />
             <Field label="Where did these people agree to be contacted?" value={consentSource} onChange={setConsentSource} maxLength={100} placeholder="Trade group sign-up sheet, March 2026" />
-            <label style={{ display: 'flex', flexDirection: 'column', gap: spacing.xs, fontSize: fontSizes.body, color: colors.text }}>
+            <label style={{ ...textStyles.body, display: 'flex', flexDirection: 'column', gap: spacing.xs }}>
               <span>One person per line: name, contact (a CSV file works too)</span>
               <textarea rows={6} value={pasted} onChange={(e) => setPasted(e.target.value)} style={{ font: 'inherit', padding: spacing.sm, border: `${sizes.borderThin}px solid ${colors.border}`, borderRadius: 8 }} />
               <input type="file" accept=".csv,.txt,text/csv,text/plain" onChange={(e) => { void readFile(e.target.files?.[0]); e.target.value = ''; }} />

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Linking, Modal, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useT } from '@lelelolo/i18n';
-import { colors, fontSizes, fontWeights, spacing } from '@lelelolo/tokens';
+import { colors, spacing, textStyles } from '@lelelolo/tokens';
 import { Button } from './Button';
 import { Card } from './Card';
 import { LanguageToggle } from './LanguageToggle';
@@ -48,9 +48,9 @@ export const OnboardingFlow = ({ askLocation, askNotifications, termsUrl, privac
   return (
     <Modal visible animationType="fade" onRequestClose={() => undefined}>
       <ScrollView style={{ backgroundColor: colors.background }} contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: spacing.lg, paddingTop: insets.top + spacing.lg, paddingBottom: insets.bottom + spacing.lg, gap: spacing.lg }}>
-        <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{t('onb.step', { n: index + 1, total: STEPS.length })}</Text>
-        <Text accessibilityRole="header" style={{ color: colors.text, fontSize: fontSizes.headline, fontWeight: fontWeights.bold }}>{t(`onb.${step}.title`)}</Text>
-        <Text style={{ color: colors.text, fontSize: fontSizes.body }}>{t(`onb.${step}.body`)}</Text>
+        <Text style={{ ...textStyles.caption }}>{t('onb.step', { n: index + 1, total: STEPS.length })}</Text>
+        <Text accessibilityRole="header" style={{ ...textStyles.h1 }}>{t(`onb.${step}.title`)}</Text>
+        <Text style={{ ...textStyles.body }}>{t(`onb.${step}.body`)}</Text>
 
         {step === 'language' ? <Card><LanguageToggle /></Card> : null}
 
@@ -58,13 +58,13 @@ export const OnboardingFlow = ({ askLocation, askNotifications, termsUrl, privac
           <Card>
             <ToggleSwitch label={t('onb.terms.accept')} value={accepted} onValueChange={setAccepted} />
             <ToggleSwitch label={t('plat.analytics')} value={analytics} onValueChange={setAnalytics} />
-            <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{t('onb.terms.analyticsNote')}</Text>
+            <Text style={{ ...textStyles.caption }}>{t('onb.terms.analyticsNote')}</Text>
             {termsUrl ? <Button label={t('onb.terms.read')} variant="secondary" onPress={() => { void Linking.openURL(termsUrl); }} /> : null}
             {privacyUrl ? <Button label={t('onb.terms.readPrivacy')} variant="secondary" onPress={() => { void Linking.openURL(privacyUrl); }} /> : null}
           </Card>
         ) : null}
 
-        {result ? <Text accessibilityLiveRegion="polite" style={{ color: colors.text, fontSize: fontSizes.body }}>{result}</Text> : null}
+        {result ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.body }}>{result}</Text> : null}
 
         {step === 'language' ? <Button label={t('onb.continue')} onPress={next} /> : null}
         {step === 'location' ? (

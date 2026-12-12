@@ -275,3 +275,12 @@ Needs migrations 0036 and 0037 and the two cron jobs from supabase/setup/dispatc
 9. [ ] Master can still approve providers and create campaigns for that franchise; customers and orders for that franchise are unaffected throughout.
 10. [ ] "Excuse this franchise" makes everything come back at once and shows Excused; removing the excuse puts the stage back.
 11. [ ] Pay the invoice (or fix the card): the stage goes to Fine immediately and the branding returns.
+
+## Phase 27A (one text standard)
+
+1. [ ] Open the customer app on Home, Look Around, an order, Account and Notifications. Screen titles look the same everywhere; section titles look the same everywhere; secondary grey text is the same grey and size on every screen.
+2. [ ] Open the provider app on Shopfront, Earnings and an order. The section titles match the customer app's section titles.
+3. [ ] Unread items in Notifications and Messages are clearly bolder than read ones.
+4. [ ] Buttons: label text is bold-ish (semibold) and readable on both the brand colour and the white button.
+5. [ ] Website: open Overview, Appearance, Plans and the menu. Page title, card titles, field labels, table headings and menu links look consistent; the menu's current page is still highlighted.
+6. [ ] Change the brand colours on Appearance: text colours follow (the roles read the live colours).

@@ -3,7 +3,7 @@ import * as Location from 'expo-location';
 import { useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { colors, fontSizes, radius, sizes, spacing } from '@lelelolo/tokens';
+import { colors, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
 import { Button, LanguageToggle, Screen, SignOutButton, TextField } from '@lelelolo/ui';
 import { useApis, useCategories } from '../src/state/AuthProvider';
 import { useSignOut } from '../src/state/PushRegistration';
@@ -43,21 +43,21 @@ export default function Profile() {
   return (
     <Screen scroll>
       <TextField label={t('vp.shopName')} value={state.shopName} onChangeText={(name) => dispatch({ type: 'set_name', name })} maxLength={60} />
-      <Text style={{ color: colors.text, fontSize: fontSizes.body, fontWeight: '500' }}>{t('vp.category')}</Text>
+      <Text style={{ ...textStyles.h3 }}>{t('vp.category')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {categories.map((c) => (
           <Button key={c.id} label={c.name} variant={state.categoryId === c.id ? 'primary' : 'secondary'} onPress={() => dispatch({ type: 'set_category', categoryId: c.id })} />
         ))}
       </View>
-      {source === 'sample' ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{t('vp.sampleCategories')}</Text> : null}
-      <Text style={{ color: colors.text, fontSize: fontSizes.body, fontWeight: '500' }}>{t('vp.shopLocation')}</Text>
-      <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{state.location ? t('vp.locationSet', { lat: state.location.lat.toFixed(4), lng: state.location.lng.toFixed(4) }) : t('vp.notSet')}</Text>
+      {source === 'sample' ? <Text style={{ ...textStyles.caption }}>{t('vp.sampleCategories')}</Text> : null}
+      <Text style={{ ...textStyles.h3 }}>{t('vp.shopLocation')}</Text>
+      <Text style={{ ...textStyles.caption }}>{state.location ? t('vp.locationSet', { lat: state.location.lat.toFixed(4), lng: state.location.lng.toFixed(4) }) : t('vp.notSet')}</Text>
       <Button label={state.location ? t('vp.updateLocation') : t('vp.useLocation')} variant="secondary" onPress={fillLocation} />
-      {locationMessage ? <Text accessibilityLiveRegion="polite" style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{locationMessage}</Text> : null}
-      <Text style={{ color: colors.text, fontSize: fontSizes.body, fontWeight: '500' }}>{t('vp.profilePhoto')}</Text>
+      {locationMessage ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.caption }}>{locationMessage}</Text> : null}
+      <Text style={{ ...textStyles.h3 }}>{t('vp.profilePhoto')}</Text>
       {photoShown ? <Image accessibilityLabel={t('vp.yourPhoto')} source={{ uri: photoShown }} style={{ width: sizes.avatar, height: sizes.avatar, borderRadius: radius.md }} /> : null}
       <Button label={photoShown ? t('vp.changePhoto') : t('vp.addPhoto')} variant="secondary" onPress={pickPhoto} />
-      {photoError ? <Text style={{ color: colors.danger, fontSize: fontSizes.caption }}>{photoError}</Text> : null}
+      {photoError ? <Text style={{ ...textStyles.caption, color: colors.danger }}>{photoError}</Text> : null}
       <LanguageToggle />
       <SignOutButton onSignOut={async () => { await sync.setOnline(false).catch(() => null); return signOut(); }} />
     </Screen>

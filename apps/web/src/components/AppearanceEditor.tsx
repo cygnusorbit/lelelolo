@@ -1,9 +1,6 @@
 'use client';
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
-import {
-  colors as siteColors, contrastProblems, contrastRatio, defaultPalette, derivedColors, fontSizes, fontWeights, inkFor, normalizeHex, PALETTE_KEYS, radius, sizes, spacing,
-  type Palette, type PaletteKey,
-} from '@lelelolo/tokens';
+import { colors as siteColors, contrastProblems, contrastRatio, defaultPalette, derivedColors, fontSizes, fontWeights, inkFor, normalizeHex, PALETTE_KEYS, radius, sizes, spacing, type Palette, type PaletteKey, textStyles } from '@lelelolo/tokens';
 import { getClient } from '../lib/supabase';
 import { useAction, useLoad } from '../lib/useLoad';
 import { Button, Card, H2, Muted, Notice, Row, Stack } from './ui';
@@ -32,17 +29,17 @@ const PhonePreview = ({ p }: { p: Palette }) => {
   return (
     <div aria-label="Preview of the app with these colours" role="img" style={{ width: sizes.phonePreview, border: `${sizes.borderThick}px solid ${siteColors.text}`, borderRadius: radius.xl, overflow: 'hidden', background: p.background, flexShrink: 0 }}>
       <div style={{ background: p.primary, padding: `${spacing.xl}px ${spacing.lg}px ${spacing.xxl}px`, display: 'flex', flexDirection: 'column', gap: spacing.sm }}>
-        <span style={{ color: p.primaryText, fontSize: fontSizes.headline, fontWeight: fontWeights.bold }}>Good morning</span>
+        <span style={{ ...textStyles.h1, color: p.primaryText }}>Good morning</span>
         <span style={{ background: p.background, color: p.textMuted, borderRadius: radius.pill, padding: `${spacing.sm}px ${spacing.lg}px`, fontSize: fontSizes.body }}>Search for a service or shop</span>
       </div>
       <div style={{ marginTop: -spacing.lg, background: p.background, borderRadius: `${radius.xl}px ${radius.xl}px 0 0`, padding: spacing.lg, display: 'flex', flexDirection: 'column', gap: spacing.md }}>
-        <span style={{ color: p.text, fontWeight: fontWeights.bold, fontSize: fontSizes.title }}>Services</span>
+        <span style={{ ...textStyles.h2, color: p.text }}>Services</span>
         <div style={{ display: 'flex', justifyContent: 'space-between' }}>
           {['P', 'C', 'E', 'D'].map((x) => <span key={x} style={tile}>{x}</span>)}
         </div>
         <div style={{ background: p.surface, border: `${sizes.borderThin}px solid ${p.border}`, borderRadius: radius.lg, padding: spacing.md, display: 'flex', flexDirection: 'column', gap: spacing.xs }}>
           <span style={{ color: p.text, fontWeight: fontWeights.bold }}>Shop A</span>
-          <span style={{ color: p.textMuted, fontSize: fontSizes.caption }}>Plumbing · 1.2 km · ★ 4.8</span>
+          <span style={{ ...textStyles.caption, color: p.textMuted }}>Plumbing · 1.2 km · ★ 4.8</span>
           <span style={{ background: p.primary, color: p.primaryText, borderRadius: radius.md, padding: `${spacing.sm}px`, textAlign: 'center', fontWeight: fontWeights.bold }}>Order</span>
         </div>
       </div>
@@ -66,8 +63,8 @@ const ColourField = ({ k, value, onChange }: { k: PaletteKey; value: string; onC
         style={{ width: sizes.searchBar, height: sizes.searchBar, padding: 0, border: `${sizes.borderThin}px solid ${siteColors.border}`, borderRadius: radius.md, background: siteColors.background, cursor: 'pointer' }}
       />
       <label htmlFor={id} style={{ display: 'flex', flexDirection: 'column', gap: spacing.xs, flex: 1 }}>
-        <span style={{ fontSize: fontSizes.body, fontWeight: fontWeights.medium, color: siteColors.text }}>{LABEL[k].name}</span>
-        <span style={{ fontSize: fontSizes.caption, color: siteColors.textMuted }}>{LABEL[k].help}</span>
+        <span style={{ ...textStyles.h3, color: siteColors.text }}>{LABEL[k].name}</span>
+        <span style={{ ...textStyles.caption, color: siteColors.textMuted }}>{LABEL[k].help}</span>
         <input
           id={id} value={value} maxLength={7} spellCheck={false} onChange={(e) => onChange(e.target.value)} aria-invalid={valid === null}
           style={{ minHeight: sizes.searchBar - spacing.sm, padding: `0 ${spacing.md}px`, borderRadius: radius.md, border: `${sizes.borderThin}px solid ${valid ? siteColors.border : siteColors.danger}`, fontSize: fontSizes.body, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace', color: siteColors.text, background: siteColors.background, boxSizing: 'border-box', width: '100%' }}
