@@ -220,3 +220,16 @@ Needs migration 0032, the Master account, a customer phone and a provider phone.
 5. [ ] Master, /admin/beta: set a last open day, targets and a reward, save; numbers show against the targets. The apps show the end date and the reward (for a Founding vendor).
 6. [ ] Approve a new provider while the beta is open: they get the Founding vendor badge (Look Around card, shop screen, website shop page) and the Account note says so. Close the beta (or set a past last open day): labels disappear, the next approved provider has no badge, and existing Founding vendors keep theirs.
 7. [ ] With a PostHog key set and analytics switched on, events arrive (sign_in, request_now, order_placed, onboarding_done) with no names, phone numbers or message text. With the switch off, nothing arrives.
+
+## Phase 25A Stripe Billing for Pro, test mode (to run by hand; not run yet)
+Needs migration 0033, the two Edge Functions deployed with the Stripe TEST keys (see docs/RELEASE_RUNBOOK.md), a Stripe test product with a monthly Price, the Stripe CLI (or a dashboard webhook) pointing at stripe-webhook, a provider phone and the Master.
+1. [ ] Provider, Account, Plan and billing: says Pro is free for everyone during the beta, with no buttons.
+2. [ ] Master, Pro and plans: turn off "Everyone has Pro" and save. In the Billing card, enter the price (299), THB and the Stripe Price id, switch billing on, save. Switching on with no Price id, or while Everyone has Pro is on, shows a plain-words message.
+3. [ ] Provider with no Pro date: Plan and billing shows Free, the price and Get Pro. Tap it: the Stripe test page opens in the browser. Pay with the test card 4242 4242 4242 4242.
+4. [ ] Come back to the app: Plan and billing shows Pro until a date about a month away, with Manage plan; a "Pro is on" notification arrived; the Pro tools (earnings chart, customers) work.
+5. [ ] Manage plan opens the Stripe portal. Cancel there: the screen says the subscription ends on that date and will not renew; Pro stays until that date.
+6. [ ] Send the same event again from Stripe (resend in the dashboard): nothing changes and no second notification.
+7. [ ] Use a test card that fails on renewal (Stripe test clock, or 4000 0000 0000 0341): the provider gets "Your Pro payment did not go through" and keeps Pro until the paid date.
+8. [ ] A provider with a hand-set Pro date a year away pays: the date stays a year away (never shortened).
+9. [ ] A provider who signed up with an affiliate code pays: the affiliate gets one commission for the invoice (Master, affiliates), using the fee plan chosen in the Billing card.
+10. [ ] Switch billing off: Get Pro disappears for providers without Pro; providers who already paid keep Pro until their date.

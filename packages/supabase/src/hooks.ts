@@ -15,6 +15,7 @@ import { createVerificationApi, type VerificationApi } from './verification';
 import { createEarningsApi, type EarningsApi } from './earnings';
 import { createAlertsApi, type AlertsApi } from './alerts';
 import { createBetaApi, type BetaApi } from './beta';
+import { createBillingApi, type BillingApi } from './billing';
 import { createRewardsApi, type RewardsApi } from './rewards';
 import { createAppearanceApi, type AppearanceApi } from './appearance';
 import { createAffiliateApi, type AffiliateApi } from './affiliate';
@@ -22,7 +23,7 @@ import { createAccountApi, type AccountApi } from './account';
 import { createCampaignApi, type CampaignApi } from './campaigns';
 import { createReviewsApi, REVIEW_PAGE_SIZE, type ReviewItem, type ReviewQuery, type ReviewsApi } from './reviews';
 
-export type Apis = { orders: OrdersApi; chat: ChatApi; shop: ShopApi; requests: RequestsApi; photos: PhotosApi; tracking: TrackingApi; reviews: ReviewsApi; platform: PlatformApi; trust: TrustApi; shopFront: ShopFrontApi; rewards: RewardsApi; appearance: AppearanceApi; affiliate: AffiliateApi; account: AccountApi; campaigns: CampaignApi; verification: VerificationApi; earnings: EarningsApi; alerts: AlertsApi; beta: BetaApi };
+export type Apis = { orders: OrdersApi; chat: ChatApi; shop: ShopApi; requests: RequestsApi; photos: PhotosApi; tracking: TrackingApi; reviews: ReviewsApi; platform: PlatformApi; trust: TrustApi; shopFront: ShopFrontApi; rewards: RewardsApi; appearance: AppearanceApi; affiliate: AffiliateApi; account: AccountApi; campaigns: CampaignApi; verification: VerificationApi; earnings: EarningsApi; alerts: AlertsApi; beta: BetaApi; billing: BillingApi };
 
 const REQUEST_POLL_MS = 4000;
 const OPEN_REQUESTS_POLL_MS = 8000;
@@ -31,7 +32,7 @@ const OPEN_REQUESTS_POLL_MS = 8000;
 export const createDataHooks = (getClient: () => SupabaseClient | null, getUserId: () => string | null) => {
   const useApis = (): Apis | null => {
     const client = getClient();
-    return useMemo(() => (client ? { orders: createOrdersApi(client), chat: createChatApi(client), shop: createShopApi(client), requests: createRequestsApi(client), photos: createPhotosApi(client), tracking: createTrackingApi(client), reviews: createReviewsApi(client), platform: createPlatformApi(client), trust: createTrustApi(client), shopFront: createShopFrontApi(client), rewards: createRewardsApi(client), appearance: createAppearanceApi(client), affiliate: createAffiliateApi(client), account: createAccountApi(client, getUserId), campaigns: createCampaignApi(client), verification: createVerificationApi(client), earnings: createEarningsApi(client), alerts: createAlertsApi(client), beta: createBetaApi(client, getUserId) } : null), [client]);
+    return useMemo(() => (client ? { orders: createOrdersApi(client), chat: createChatApi(client), shop: createShopApi(client), requests: createRequestsApi(client), photos: createPhotosApi(client), tracking: createTrackingApi(client), reviews: createReviewsApi(client), platform: createPlatformApi(client), trust: createTrustApi(client), shopFront: createShopFrontApi(client), rewards: createRewardsApi(client), appearance: createAppearanceApi(client), affiliate: createAffiliateApi(client), account: createAccountApi(client, getUserId), campaigns: createCampaignApi(client), verification: createVerificationApi(client), earnings: createEarningsApi(client), alerts: createAlertsApi(client), beta: createBetaApi(client, getUserId), billing: createBillingApi(client) } : null), [client]);
   };
 
   /** A shop's public reviews with its numbers. Changing sort or filters starts again from the first page; late answers from an older choice are ignored. */

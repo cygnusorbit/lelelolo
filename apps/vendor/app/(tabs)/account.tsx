@@ -38,6 +38,7 @@ export default function Account() {
         <MenuRow icon="person-outline" label={t('vh.shopProfile')} onPress={() => router.push('/profile')} />
         <MenuRow icon="storefront-outline" label={t('shop.front.title')} onPress={() => router.push('/shopfront')} />
         <MenuRow icon="cash-outline" label={t('earn.title')} onPress={() => router.push('/earnings')} />
+        <MenuRow icon="card-outline" label={t('bill.title')} detail={t('bill.menuDetail')} onPress={() => router.push('/billing')} />
         <MenuRow icon="people-outline" label={t('cust.title')} onPress={() => router.push('/customers')} />
         <MenuRow icon="shield-checkmark-outline" label={t('doc.title')} onPress={() => router.push('/documents')} />
         <MenuRow icon="pricetags-outline" label={t('vh.services')} onPress={() => router.push('/catalog')} />

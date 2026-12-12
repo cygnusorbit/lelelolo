@@ -79,6 +79,7 @@ export const makeDb = async (): Promise<PGlite> => {
   await db.exec(migration('0030_chat_upgrades.sql'));
   await db.exec(migration('0031_customer_alerts.sql'));
   await db.exec(migration('0032_beta_founding.sql'));
+  await db.exec(migration('0033_billing.sql'));
   await db.exec(`
     insert into franchises (id, name, is_master) values ('${ID.fA}','Franchise A',false),('${ID.fB}','Franchise B',false);
     insert into profiles (id, role, franchise_id, display_name, phone) values

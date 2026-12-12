@@ -1,6 +1,6 @@
 LELELOLO - nearby services marketplace
 ======================================
-Version: 0.0.10
+Version: 0.0.9
 Design doc: docs/MASTER_PLAN.md (master copy; the claude.ai Project doc design/nearby-services-marketplace-design.md is a synced copy)
 Live status: docs/STATUS.md. Claude Code loads CLAUDE.md + both docs automatically each session. Check with: npm run docs:check
 Stack: Expo (customer + vendor apps), Supabase (Postgres, RLS), Next.js website (admin and franchise dashboard), TypeScript monorepo (npm workspaces + Turborepo).
@@ -41,6 +41,9 @@ RULES
   - Update this changelog BEFORE every git push.
 
 CHANGELOG
+  == Unreleased (goes into the next major push) ==
+  2026-12-12  Phase 25A (migration 0033): Stripe Billing for the Pro plan, in test mode and switched off until the Master turns it on (Pro and plans, Billing card: price, currency, the Stripe Price id, optional fee plan for affiliate commission; it cannot be switched on while Everyone has Pro is on). Providers get Account, Plan and billing: during the beta it says Pro is free; once billing is on they can get Pro or manage it on Stripe's own secure page (the app never sees a card). A payment moves the provider's Pro date forward and never shortens a later date set by hand; a cancelled plan keeps the days already paid; a failed payment sends a notice. Each Stripe event is handled once and in order, and a paid invoice records the affiliate commission once. Two new Edge Functions (billing-checkout and stripe-webhook) need the Stripe test keys set as Supabase secrets and a webhook in Stripe (see RELEASE_RUNBOOK). Live keys are refused unless STRIPE_ALLOW_LIVE=1.
+  2026-12-12  Phase 25A: Stripe Billing for Pro in test mode (migration 0033, billing-checkout and stripe-webhook functions, Plan and billing screen, Master billing card)
   == 0.0.10 (released 2026-12-12) ==
   2026-12-11  Fix: the shared Screen added a status-bar gap even under a navigation header, so pages such as Sign in had a double top margin. Screen now clears the status bar only when told (safeTop, used by Look Around, which has no header). The Look Around filters panel is a Modal and had no safe area at all (its first label sat under the clock); it now has its own safe-area provider.
   2026-12-11  Fix (found by running the customer app in the Simulator): the order screen showed a card titled "Completion confirmed" asking for a code and a "Job done" button on an order that was already done and never confirmed. The card is now titled "Confirm the job is done" until confirmed and is hidden on a finished order with nothing left to confirm.

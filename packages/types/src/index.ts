@@ -27,3 +27,4 @@ export * from './earnings';
 export * from './alerts';
 export * from './beta';
 export * from './onboarding';
+export * from './billing';

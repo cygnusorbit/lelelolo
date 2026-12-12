@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import { ProSettingsRowSchema, parsePalette } from '@lelelolo/types';
 import { Shell } from '../../../components/Shell';
+import { BillingSettingsCard } from '../../../components/BillingSettingsCard';
 import { ProRoster } from '../../../components/ProRoster';
 import { Area, Button, Card, Field, H2, Muted, Notice, Row, Switch } from '../../../components/ui';
 import { getClient } from '../../../lib/supabase';
@@ -50,6 +51,7 @@ export default function Plans() {
         {problem ? <Notice kind="error">{problem}</Notice> : null}
         <Row><Button label="Save Pro settings" onClick={() => { void save(); }} disabled={busy} /></Row>
       </Card>
+      <BillingSettingsCard />
       <ProRoster />
     </Shell>
   );

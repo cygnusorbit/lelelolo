@@ -44,6 +44,7 @@ const Screens = () => {
           <Stack.Screen name="rewards" options={{ title: t('rewards.title') }} />
           <Stack.Screen name="edit-profile" options={{ title: t('acct.editProfile') }} />
           <Stack.Screen name="earnings" options={{ title: t('earn.title') }} />
+          <Stack.Screen name="billing" options={{ title: t('bill.title') }} />
           <Stack.Screen name="customers" options={{ title: t('cust.title') }} />
           <Stack.Screen name="documents" options={{ title: t('doc.title') }} />
           <Stack.Screen name="safety" options={{ title: t('safety.title') }} />

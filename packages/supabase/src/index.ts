@@ -26,5 +26,6 @@ export * from './verification';
 export * from './alerts';
 export * from './beta';
 export * from './analytics';
+export * from './billing';
 export * from './earnings';
 export * from './onboardingHook';
