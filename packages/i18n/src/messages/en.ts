@@ -973,6 +973,7 @@ export const en = {
   'err.billingEveryonePro': 'Turn off "Everyone has Pro" before switching billing on.',
   'err.billingProviders': 'Only providers have a plan.',
   'err.billingUnavailable': 'Paid plans are not available right now.',
+  'err.billingFranchise': 'Only the franchise team can see the franchise plan.',
   'err.billingState': 'Your plan has changed. Go back and open Plan and billing again.',
   'bill.title': 'Plan and billing',
   'bill.planFree': 'Free plan',

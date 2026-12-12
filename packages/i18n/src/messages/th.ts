@@ -971,6 +971,7 @@ export const th: Record<TranslationKey, string> = {
   'err.billingEveryonePro': 'ปิด "ทุกคนใช้ Pro ฟรี" ก่อนเปิดการเรียกเก็บเงิน',
   'err.billingProviders': 'เฉพาะผู้ให้บริการเท่านั้นที่มีแผน',
   'err.billingUnavailable': 'ตอนนี้ยังไม่เปิดขายแผนแบบเสียเงิน',
+  'err.billingFranchise': 'เฉพาะทีมแฟรนไชส์เท่านั้นที่ดูแผนแฟรนไชส์ได้',
   'err.billingState': 'แผนของคุณมีการเปลี่ยนแปลง กลับไปเปิด แผนและการเรียกเก็บเงิน อีกครั้ง',
   'bill.title': 'แผนและการเรียกเก็บเงิน',
   'bill.planFree': 'แผนฟรี',

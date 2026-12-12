@@ -233,3 +233,29 @@ Needs migration 0033, the two Edge Functions deployed with the Stripe TEST keys 
 8. [ ] A provider with a hand-set Pro date a year away pays: the date stays a year away (never shortened).
 9. [ ] A provider who signed up with an affiliate code pays: the affiliate gets one commission for the invoice (Master, affiliates), using the fee plan chosen in the Billing card.
 10. [ ] Switch billing off: Get Pro disappears for providers without Pro; providers who already paid keep Pro until their date.
+
+## Phase 25B Franchise billing, billing report, failed payments, refunds, test mode (to run by hand; not run yet)
+Needs migration 0034, `billing-checkout`, `billing-refund` and `stripe-webhook` deployed (see docs/RELEASE_RUNBOOK.md), the webhook also sending charge.refunded, a Stripe test product with a monthly Price for each franchise plan, a franchise staff login and the Master.
+1. [ ] Master, Pro and plans, Franchise plans: enter the Standard and White-label price and Price id, save. A wrong Price id shows a plain message.
+2. [ ] Franchise staff, Plan and billing: shows the plan name and "free for now" while billing is off. With billing on and a price set: price and Pay for the plan appear.
+3. [ ] Pay with test card 4242 4242 4242 4242: back on the page it says Paid until a date about a month away, with Manage plan; the staff got a "Your franchise plan is on" notice; the franchise plan itself did not change.
+4. [ ] Cancel in the portal: it says the subscription ends on that date and will not renew.
+5. [ ] A franchise staff member of another franchise (or a provider) cannot open someone else's plan: the page only ever shows their own.
+6. [ ] Master, Billing report: recurring revenue equals providers times the Pro price plus franchises times their plan price; a subscription set to cancel is counted under "Set to cancel", not in revenue.
+7. [ ] Failed payment (test card 4000 0000 0000 0341 on renewal, or a Stripe test clock): a row appears under "Payments that did not go through" with the number of tries, the provider or franchise staff got a notice, and the row disappears when the invoice is paid.
+8. [ ] Refund part of a payment (Latest payments, Refund, an amount): Stripe shows the refund, the report shows the refunded amount, cash for 30 days goes down, and the affiliate commission stays.
+9. [ ] Refund the rest: the row says Fully refunded and a pending affiliate commission for that payment is cancelled (Master, affiliates). A commission already paid out is left as it is and the message says so.
+10. [ ] Refund from the Stripe dashboard instead: after the charge.refunded event the report shows the same refunded amount (never counted twice).
+11. [ ] A refund does not change the provider's Pro date.
+12. [ ] A provider or staff login cannot call billing-refund (it answers that only the Master can refund).
+
+## Phase 25C Set plan prices from the website, test mode (to run by hand; not run yet)
+Needs migration 0035, the `billing-set-price` function deployed and STRIPE_SECRET_KEY set (see docs/RELEASE_RUNBOOK.md). Currency must already be saved in the Pro and plans card.
+1. [ ] Master, Pro and plans: type 12 in the Pro price, press "Set Pro price in Stripe". A success message appears; the Price id field shows a NEW price_... id and the price shows 12.
+2. [ ] In the Stripe dashboard (test mode) the Pro product now has a second monthly price of 12.00 in the settings currency. The old price is still there.
+3. [ ] Repeat for Standard and White-label.
+4. [ ] A provider who already subscribed keeps the old amount on the next invoice; a new subscriber is charged the new amount.
+5. [ ] Type nothing or letters and press the button: a plain message asks for a number, nothing is sent.
+6. [ ] With STRIPE_SECRET_KEY missing the button answers that billing is not set up and nothing changes.
+7. [ ] A provider or franchise staff login calling billing-set-price gets "only the Master can set prices".
+8. [ ] The currency and the billing on/off switch are unchanged after setting a price.

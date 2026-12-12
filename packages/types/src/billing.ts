@@ -16,8 +16,28 @@ export const toMyBilling = (r: z.infer<typeof MyBillingSchema>): MyBilling => ({
 export const BillingSettingsSchema = z.object({
   billing_on: z.boolean(), pro_price_minor: z.number().nullable(), currency: z.string(), stripe_price_id: z.string().nullable(), fee_plan_id: z.string().nullable(),
   everyone_pro: z.boolean(), active_subscribers: z.number(),
+  std_price_minor: z.number().nullable(), std_price_id: z.string().nullable(), wl_price_minor: z.number().nullable(), wl_price_id: z.string().nullable(),
+  franchise_subscribers: z.number(),
 });
 export type BillingSettings = z.infer<typeof BillingSettingsSchema>;
+
+/** What franchise staff see about their franchise's plan. `canBuy` is true only when billing is on, a price is set for the plan and nothing is paid yet. */
+export const MyFranchiseBillingSchema = z.object({
+  plan: z.enum(['standard', 'white_label']), franchise: z.string(), can_buy: z.boolean(), price_minor: z.number().nullable(), currency: z.string(),
+  status: z.string().nullable(), cancel_at_period_end: z.boolean(), paid_until: z.string().nullable(), has_subscription: z.boolean(),
+});
+export type MyFranchiseBilling = z.infer<typeof MyFranchiseBillingSchema>;
+
+/** The Master's billing report: recurring revenue, cash after refunds, open failed payments and the latest payments. */
+const ReportLineSchema = z.object({ invoice: z.string(), kind: z.enum(['provider', 'franchise']), who: z.string().nullable(), amount_minor: z.number(), currency: z.string() });
+export const BillingReportSchema = z.object({
+  currency: z.string(), billing_on: z.boolean(), mrr_minor: z.number(), provider_subscribers: z.number(), standard_franchises: z.number(), white_label_franchises: z.number(),
+  cancelling: z.number(), pro_by_hand: z.number(), everyone_pro: z.boolean(), revenue_30d_minor: z.number(), refunded_30d_minor: z.number(),
+  failures: z.array(ReportLineSchema.extend({ attempts: z.number(), last_failed_at: z.string() })),
+  invoices: z.array(ReportLineSchema.extend({ refunded_minor: z.number(), paid_at: z.string() })),
+});
+export type BillingReport = z.infer<typeof BillingReportSchema>;
+export const refundableMinor = (line: { amount_minor: number; refunded_minor: number }): number => Math.max(0, line.amount_minor - line.refunded_minor);
 
 /** "฿299" style for baht, "299.00 USD" for any other currency. The price is kept in minor units (satang, cents). */
 export const formatPlanPrice = (minor: number, currency: string): string =>
