@@ -22,3 +22,4 @@ export * from './TrackingViews';
 export * from './confirm';
 export * from './BetaViews';
 export * from './OnboardingFlow';
+export * from './LanguageViews';

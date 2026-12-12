@@ -308,3 +308,10 @@ Before you start: `npm install` in the repo root, apply migration 0038 on TEST (
 14. [ ] Customer Home with no providers nearby: the message "No providers near you yet" is small grey centred text, not bold and not in a box.
 15. [ ] Cards (provider card, home rail card, order list item) are white with a thin grey border and round corners (about 16). Main buttons are tall (56), fully round, and the label is 16 semibold.
 16. [ ] The search bar on Home is a white pill 40 tall. At text size 130% nothing is cut off on the cards or buttons.
+
+## Phase 28A (language like Grab)
+17. [ ] Account has a Language row (globe icon, shows English or ไทย, chevron) after Settings, in both apps. Settings no longer has the Thai switch.
+18. [ ] iPhone, after a new native build: tapping Language, then App language, opens Settings > lelelolo > Language. Pick Thai, return: the app is in Thai. Pick English: back to English.
+19. [ ] Android: the Language page shows the Thai switch and it works.
+20. [ ] First start still shows the language step. A signed-out Account has the Language row.
+

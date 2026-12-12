@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { allMessages, createTranslator, isLocale, loadSavedLocale, LOCALE_KEY, pickLocale, saveLocale, type TranslationKey } from './index';
+import { allMessages, createTranslator, isLocale, languageName, loadPhoneLocale, loadSavedLocale, LOCALE_KEY, pickLocale, resolveLocale, saveLocale, savePhoneLocale, type TranslationKey } from './index';
 
 const keys = Object.keys(allMessages.en) as TranslationKey[];
 const placeholders = (text: string) => [...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => m[1]).sort();
@@ -53,5 +53,28 @@ describe('language choice', () => {
     const broken = { getItem: vi.fn(async () => { throw new Error('disk'); }), setItem: vi.fn(async () => { throw new Error('disk'); }) };
     expect(await loadSavedLocale(broken)).toBeNull();
     await expect(saveLocale(broken, 'en')).resolves.toBeUndefined();
+  });
+});
+
+describe('which language the app opens in', () => {
+  it('the phone wins when its language changed since the last start', () => {
+    expect(resolveLocale({ saved: 'en', lastPhone: 'en', phone: 'th' })).toBe('th');
+    expect(resolveLocale({ saved: 'th', lastPhone: 'th', phone: 'en' })).toBe('en');
+  });
+  it('otherwise the saved choice, then the phone', () => {
+    expect(resolveLocale({ saved: 'th', lastPhone: 'en', phone: 'en' })).toBe('th');
+    expect(resolveLocale({ saved: null, lastPhone: 'en', phone: 'en' })).toBe('en');
+    expect(resolveLocale({ saved: null, lastPhone: null, phone: 'th' })).toBe('th');
+  });
+  it('the first start after the rule was added keeps an earlier saved choice', () => {
+    expect(resolveLocale({ saved: 'th', lastPhone: null, phone: 'en' })).toBe('th');
+  });
+  it('remembers the phone language and names languages in themselves', async () => {
+    const mem = new Map<string, string>();
+    const storage = { getItem: async (k: string) => mem.get(k) ?? null, setItem: async (k: string, v: string) => { mem.set(k, v); }, removeItem: async (k: string) => { mem.delete(k); } };
+    expect(await loadPhoneLocale(storage)).toBeNull();
+    await savePhoneLocale(storage, 'th');
+    expect(await loadPhoneLocale(storage)).toBe('th');
+    expect([languageName('en'), languageName('th')]).toEqual(['English', 'ไทย']);
   });
 });

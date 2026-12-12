@@ -39,6 +39,7 @@ const Screens = () => {
           <Stack.Screen name="chat/[id]" options={{ title: t('c.title.chat') }} />
           <Stack.Screen name="reviews" options={{ title: t('review.title') }} />
           <Stack.Screen name="settings" options={{ title: t('plat.settings') }} />
+          <Stack.Screen name="language" options={{ title: t('plat.language') }} />
           <Stack.Screen name="shopfront" options={{ title: t('shop.front.title') }} />
           <Stack.Screen name="notifications" options={{ title: t('plat.notifications') }} />
           <Stack.Screen name="affiliate" options={{ title: t('aff.title') }} />

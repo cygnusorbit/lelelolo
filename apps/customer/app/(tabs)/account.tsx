@@ -1,8 +1,8 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { useT } from '@lelelolo/i18n';
+import { languageName, useLocale, useT } from '@lelelolo/i18n';
 import { paymentLabel, type Brand, type MyProfile } from '@lelelolo/types';
-import { BetaNote, BrandBadge, EmptyState, LanguageToggle, MenuGroup, MenuRow, ProfileHeader, Screen, SignOutButton } from '@lelelolo/ui';
+import { BetaNote, BrandBadge, EmptyState, MenuGroup, MenuRow, ProfileHeader, Screen, SignOutButton } from '@lelelolo/ui';
 import { useSignOut } from '../../src/state/PushRegistration';
 import { useApis, useAuth, useBetaInfo, useNotifications } from '../../src/state/session';
 
@@ -10,6 +10,7 @@ import { useApis, useAuth, useBetaInfo, useNotifications } from '../../src/state
 export default function Account() {
   const router = useRouter();
   const t = useT();
+  const { locale } = useLocale();
   const apis = useApis();
   const { status } = useAuth();
   const signOut = useSignOut();
@@ -32,8 +33,8 @@ export default function Account() {
         <EmptyState title={t('account.guest')} help={t('home.signInPrompt')} actionLabel={t('common.signIn')} onAction={() => router.push('/sign-in')} />
         <MenuGroup>
           <MenuRow icon="help-circle-outline" label={t('help.title')} onPress={() => router.push('/help')} />
+          <MenuRow icon="globe-outline" label={t('plat.language')} detail={languageName(locale)} onPress={() => router.push('/language')} />
         </MenuGroup>
-        <LanguageToggle />
       </Screen>
     );
   }
@@ -58,8 +59,8 @@ export default function Account() {
         <MenuRow icon="help-circle-outline" label={t('help.title')} onPress={() => router.push('/help')} />
         <MenuRow icon="shield-checkmark-outline" label={t('safety.title')} onPress={() => router.push('/safety')} />
         <MenuRow icon="settings-outline" label={t('plat.settings')} detail={t('account.settingsDetail')} onPress={() => router.push('/settings')} />
+        <MenuRow icon="globe-outline" label={t('plat.language')} detail={languageName(locale)} onPress={() => router.push('/language')} />
       </MenuGroup>
-      <LanguageToggle />
       <SignOutButton onSignOut={signOut} />
     </Screen>
   );

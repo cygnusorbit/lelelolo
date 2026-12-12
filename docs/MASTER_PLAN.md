@@ -347,3 +347,8 @@ Not yet verified: anything on a real iPhone (camera, location accuracy, push not
 - Boxes: cards white with a 1 px border, radius 16 and padding 16; big cards, sheets and heroes radius 24; main button 56 tall, pill, full width; small button 32; search bar 40; chip 36; list row about 52; tag radius 6; screen padding 16.
 - A message alone (nothing yet, nothing near you) is plain grey 14 text, centred, never a heading or card.
 
+## 17. Language (follows Grab, 2026-12-12)
+- Account menu has a Language row. It opens a Language page. On iPhone its App language row opens the phone's own Settings page for the app; the app opens in the language chosen there (English or Thai). On Android the Thai switch is on the page until per-app language is added.
+- If the phone's language changed since the last start the phone wins; otherwise the person's saved choice; otherwise the phone's language.
+- Planned, not built (28B): AI Translate for vendor-typed text (shop names, offers, descriptions), a customer toggle with a note that translations may not be perfect.
+

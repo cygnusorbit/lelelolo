@@ -1,8 +1,8 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { useT } from '@lelelolo/i18n';
+import { languageName, useLocale, useT } from '@lelelolo/i18n';
 import type { Brand, MyProfile } from '@lelelolo/types';
-import { BetaNote, BrandBadge, LanguageToggle, MenuGroup, MenuRow, ProfileHeader, Screen, SectionHeader, SignOutButton } from '@lelelolo/ui';
+import { BetaNote, BrandBadge, MenuGroup, MenuRow, ProfileHeader, Screen, SectionHeader, SignOutButton } from '@lelelolo/ui';
 import { useApis, useAuth, useBetaInfo, useNotifications } from '../../src/state/AuthProvider';
 import { useSignOut } from '../../src/state/PushRegistration';
 
@@ -10,6 +10,7 @@ import { useSignOut } from '../../src/state/PushRegistration';
 export default function Account() {
   const router = useRouter();
   const t = useT();
+  const { locale } = useLocale();
   const { status } = useAuth();
   const signOut = useSignOut();
   const apis = useApis();
@@ -55,8 +56,8 @@ export default function Account() {
         <MenuRow icon="help-circle-outline" label={t('help.title')} onPress={() => router.push('/help')} />
         <MenuRow icon="shield-checkmark-outline" label={t('safety.title')} onPress={() => router.push('/safety')} />
         <MenuRow icon="settings-outline" label={t('plat.settings')} detail={t('account.settingsDetail')} onPress={() => router.push('/settings')} />
+        <MenuRow icon="globe-outline" label={t('plat.language')} detail={languageName(locale)} onPress={() => router.push('/language')} />
       </MenuGroup>
-      <LanguageToggle />
       {signedIn ? <SignOutButton onSignOut={signOut} /> : null}
     </Screen>
   );

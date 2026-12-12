@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
-import { Button, LanguageToggle, Screen, SignOutButton, TextField } from '@lelelolo/ui';
+import { Button, Screen, SignOutButton, TextField } from '@lelelolo/ui';
 import { useApis, useCategories } from '../src/state/AuthProvider';
 import { useSignOut } from '../src/state/PushRegistration';
 import { useVendor } from '../src/state/VendorProvider';
@@ -58,7 +58,6 @@ export default function Profile() {
       {photoShown ? <Image accessibilityLabel={t('vp.yourPhoto')} source={{ uri: photoShown }} style={{ width: sizes.avatar, height: sizes.avatar, borderRadius: radius.md }} /> : null}
       <Button label={photoShown ? t('vp.changePhoto') : t('vp.addPhoto')} variant="secondary" onPress={pickPhoto} />
       {photoError ? <Text style={{ ...nativeText.caption, color: colors.danger }}>{photoError}</Text> : null}
-      <LanguageToggle />
       <SignOutButton onSignOut={async () => { await sync.setOnline(false).catch(() => null); return signOut(); }} />
     </Screen>
   );

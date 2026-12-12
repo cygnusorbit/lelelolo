@@ -4,6 +4,8 @@ import { isLocale, type Locale } from './locale';
 export type KeyValueStorage = { getItem: (key: string) => Promise<string | null>; setItem: (key: string, value: string) => Promise<unknown> };
 
 export const LOCALE_KEY = 'lelelolo.locale';
+/** The phone's language the last time the app started, to notice a change made in the phone's own Settings. */
+export const PHONE_LOCALE_KEY = 'lelelolo.phoneLocale';
 
 /** The language the person chose last time, or null when they never chose or storage failed. */
 export const loadSavedLocale = async (storage: KeyValueStorage): Promise<Locale | null> => {
@@ -14,6 +16,17 @@ export const loadSavedLocale = async (storage: KeyValueStorage): Promise<Locale 
 };
 
 /** Remembers the choice. A failure only means it is not remembered next time. */
+export const loadPhoneLocale = async (storage: KeyValueStorage): Promise<Locale | null> => {
+  try {
+    const saved = await storage.getItem(PHONE_LOCALE_KEY);
+    return isLocale(saved) ? saved : null;
+  } catch { return null; }
+};
+
+export const savePhoneLocale = async (storage: KeyValueStorage, locale: Locale): Promise<void> => {
+  try { await storage.setItem(PHONE_LOCALE_KEY, locale); } catch { /* checked again next start */ }
+};
+
 export const saveLocale = async (storage: KeyValueStorage, locale: Locale): Promise<void> => {
   try { await storage.setItem(LOCALE_KEY, locale); } catch { /* not remembered this time */ }
 };

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { setActiveTranslator } from './active';
-import { phoneLocale, type Locale } from './locale';
-import { loadSavedLocale, saveLocale, type KeyValueStorage } from './storage';
+import { phoneLocale, resolveLocale, type Locale } from './locale';
+import { loadPhoneLocale, loadSavedLocale, saveLocale, savePhoneLocale, type KeyValueStorage } from './storage';
 import { createTranslator, type Translate } from './translator';
 
 type I18nValue = { locale: Locale; t: Translate; setLocale: (next: Locale) => void };
@@ -10,7 +10,8 @@ const english = createTranslator('en');
 const I18nContext = createContext<I18nValue>({ locale: 'en', t: english, setLocale: () => undefined });
 
 /**
- * Put once at the very top of each app. The language is the one the person chose last time, otherwise the phone's own language.
+ * Put once at the very top of each app. The language is the phone's own language when that changed since the last start (the person picked it in the phone's Settings),
+ * otherwise the one the person chose last time, otherwise the phone's own language.
  * Pass `initialLocale` only in tests.
  */
 export const I18nProvider = ({ storage, initialLocale, children }: { storage: KeyValueStorage; initialLocale?: Locale; children: ReactNode }) => {
@@ -18,7 +19,14 @@ export const I18nProvider = ({ storage, initialLocale, children }: { storage: Ke
 
   useEffect(() => {
     let cancelled = false;
-    loadSavedLocale(storage).then((saved) => { if (!cancelled && saved) setLocaleState(saved); });
+    const phone = phoneLocale();
+    Promise.all([loadSavedLocale(storage), loadPhoneLocale(storage)]).then(([saved, lastPhone]) => {
+      if (cancelled) return;
+      const next = resolveLocale({ saved, lastPhone, phone });
+      setLocaleState(next);
+      if (next !== saved) void saveLocale(storage, next);
+      if (lastPhone !== phone) void savePhoneLocale(storage, phone);
+    });
     return () => { cancelled = true; };
   }, [storage]);
 

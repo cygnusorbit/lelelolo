@@ -104,6 +104,15 @@ Not built or only partly built. Keep this list current: tick an item off here wh
 
 **Built and working (for comparison):** Look Around (map, grid, filters, live counts), shop front with sections, cart, coupons, favourites and public web page; ordering and time-slot booking with price lock; Request now with offers and widening radius; tracking; proof photos with GPS; completion code; reviews and ratings; reschedule, no-show strikes, disputes; rewards with XP, levels and holds; provider and handyman invites; most wanted; moderation; account deletion and data export; Thai and English; push; admin colours and home widgets.
 
+## Phase 28A (2026-12-12): language like Grab
+- Source: Grab screenshots (profile menu General group has Language; the Language page has App language, which opens the phone's Settings page for the app).
+- Account menus (customer and vendor) have a Language row after Settings (route `language`, `LanguageSettings` in packages/ui `LanguageViews.tsx`). iPhone: App language row opens the phone's app settings (`Linking.openSettings`). Other platforms: the Thai switch (`LanguageToggle`).
+- `app.json` of both apps declares `CFBundleLocalizations` en and th so the phone lists them. Needs a new native build (not a JS update) to show up.
+- Rule in `packages/i18n` (`resolveLocale`): if the phone's language changed since the last start, it wins; else the saved choice; else the phone's. The last phone language is saved under `lelelolo.phoneLocale`.
+- Switch removed from Settings (both apps) and the vendor Profile; kept on the first-start screen and signed-out Account.
+- Not done: Android per-app language (needs `expo-localization` plugin and an npm install), 28B AI Translate for vendor text (waiting for the user's decision).
+- Verified: typecheck of i18n, ui, customer, vendor; i18n tests (12); both Expo exports. Not verified: on a real iPhone.
+
 ## Grab standard (2026-12-12): text and boxes follow the Grab app
 - Source: the user's Grab screenshots (1170x2532, measured at 390x844 points). Decisions approved: Inter default font with bold headings, our admin-editable palette colours kept (only sizes and weights follow Grab), cards white with 1 px border.
 - Text (packages/tokens `TEXT_ROLE_SPEC`, eleven roles): h1 24 bold, h2 18 bold, h3 16 semibold (card title, button label), row 16 regular (menu row, new), body and bodyMuted 14 regular, label 12 semibold, caption 12 regular grey, error/success/warning 14.

@@ -22,7 +22,11 @@
       ]
     ],
     "ios": {
-      "bundleIdentifier": "com.lelelolo.customer"
+      "bundleIdentifier": "com.lelelolo.customer",
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "en",
+        "CFBundleLocalizations": ["en", "th"]
+      }
     },
     "android": {
       "package": "com.lelelolo.customer"
