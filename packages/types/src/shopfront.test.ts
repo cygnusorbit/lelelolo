@@ -5,6 +5,12 @@ const ID = '123e4567-e89b-12d3-a456-426614174001';
 const ID2 = '123e4567-e89b-12d3-a456-426614174002';
 
 describe('shop front helpers', () => {
+  it('reads the public shop with or without the new logo, banner and verified fields', () => {
+    const base = { id: ID, shop_name: 'Fix', description: null, address: null, comes_to_you: true, online: false, schedule: [], profile_photo_path: null, rating: null, sections: [], offers: [] };
+    expect(PublicShopSchema.parse(base).verified).toBeUndefined();
+    const full = PublicShopSchema.parse({ ...base, logo_path: 'a/l.jpg', banner_path: null, verified: true });
+    expect(full).toMatchObject({ logo_path: 'a/l.jpg', banner_path: null, verified: true });
+  });
   it('sold out means switched off or no stock left; uncounted items never run out', () => {
     expect(isSoldOut(true, null)).toBe(false);
     expect(isSoldOut(true, 2)).toBe(false);

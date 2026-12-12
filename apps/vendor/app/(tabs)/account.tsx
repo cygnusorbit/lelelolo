@@ -1,9 +1,9 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useT } from '@lelelolo/i18n';
-import type { MyProfile } from '@lelelolo/types';
-import { LanguageToggle, MenuGroup, MenuRow, ProfileHeader, Screen, SectionHeader, SignOutButton } from '@lelelolo/ui';
-import { useApis, useAuth, useNotifications } from '../../src/state/AuthProvider';
+import type { Brand, MyProfile } from '@lelelolo/types';
+import { BetaNote, BrandBadge, LanguageToggle, MenuGroup, MenuRow, ProfileHeader, Screen, SectionHeader, SignOutButton } from '@lelelolo/ui';
+import { useApis, useAuth, useBetaInfo, useNotifications } from '../../src/state/AuthProvider';
 import { useSignOut } from '../../src/state/PushRegistration';
 
 /** Account tab: your own details, everything about the shop (profile, shop front, services, hours, reviews), rewards, help, safety, settings, language, sign out. */
@@ -14,22 +14,32 @@ export default function Account() {
   const signOut = useSignOut();
   const apis = useApis();
   const { unread, reload } = useNotifications();
+  const beta = useBetaInfo();
+  const [founding, setFounding] = useState(false);
   const [profile, setProfile] = useState<MyProfile | null>(null);
+  const [brand, setBrand] = useState<(Brand & { logoUrl: string | null }) | null>(null);
   const signedIn = status === 'signed_in';
   useFocusEffect(useCallback(() => {
     if (!signedIn) return undefined;
     let alive = true;
     void reload();
     if (apis) void apis.account.profile().then((r) => { if (alive && r.ok) setProfile(r.data); });
+    if (apis) void apis.account.brand().then((r) => { if (alive && r.ok) setBrand(r.data); });
+    if (apis) void apis.beta.amFounding().then((r) => { if (alive && r.ok) setFounding(r.data); });
     return () => { alive = false; };
   }, [signedIn, apis, reload]));
   return (
     <Screen scroll>
       {signedIn ? <ProfileHeader profile={profile} onEdit={() => router.push('/edit-profile')} /> : null}
+      {signedIn ? <BrandBadge brand={brand} /> : null}
+      {signedIn ? <BetaNote info={beta} founding={founding} /> : null}
       <SectionHeader title={t('account.shop')} />
       <MenuGroup>
         <MenuRow icon="person-outline" label={t('vh.shopProfile')} onPress={() => router.push('/profile')} />
         <MenuRow icon="storefront-outline" label={t('shop.front.title')} onPress={() => router.push('/shopfront')} />
+        <MenuRow icon="cash-outline" label={t('earn.title')} onPress={() => router.push('/earnings')} />
+        <MenuRow icon="people-outline" label={t('cust.title')} onPress={() => router.push('/customers')} />
+        <MenuRow icon="shield-checkmark-outline" label={t('doc.title')} onPress={() => router.push('/documents')} />
         <MenuRow icon="pricetags-outline" label={t('vh.services')} onPress={() => router.push('/catalog')} />
         <MenuRow icon="time-outline" label={t('vh.hours')} onPress={() => router.push('/schedule')} />
         <MenuRow icon="star-outline" label={t('review.title')} onPress={() => router.push('/reviews')} />

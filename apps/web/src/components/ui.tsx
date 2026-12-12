@@ -40,6 +40,13 @@ export const Field = ({ label, value, onChange, placeholder, type = 'text', inpu
   </label>
 );
 
+export const Area = ({ label, value, onChange, placeholder, maxLength, rows = 4 }: { label: string; value: string; onChange: (v: string) => void; placeholder?: string; maxLength?: number; rows?: number }) => (
+  <label style={{ display: 'flex', flexDirection: 'column', gap: spacing.xs, flex: 1, minWidth: 240 }}>
+    <span style={{ ...base, fontWeight: 500 }}>{label}</span>
+    <textarea style={{ ...inputStyle, padding: spacing.md, fontFamily: 'inherit' }} rows={rows} value={value} maxLength={maxLength} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+  </label>
+);
+
 export const Select = ({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: readonly { value: string; label: string }[] }) => (
   <label style={{ display: 'flex', flexDirection: 'column', gap: spacing.xs, flex: 1, minWidth: 160 }}>
     <span style={{ ...base, fontWeight: 500 }}>{label}</span>

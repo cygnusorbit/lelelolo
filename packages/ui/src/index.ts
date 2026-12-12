@@ -19,3 +19,5 @@ export * from './AffiliateViews';
 export * from './AccountViews';
 export * from './TrackingViews';
 export * from './confirm';
+export * from './BetaViews';
+export * from './OnboardingFlow';

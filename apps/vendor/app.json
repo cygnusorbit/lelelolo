@@ -3,7 +3,7 @@
     "name": "Lelelolo Partner",
     "slug": "lelelolo-partner",
     "scheme": "lelelolo-partner",
-    "version": "0.0.9",
+    "version": "0.0.10",
     "orientation": "portrait",
     "plugins": [
       "expo-router",

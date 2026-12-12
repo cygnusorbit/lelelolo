@@ -9,6 +9,9 @@ import { RewardPopupHost, ThemeProvider } from '@lelelolo/ui';
 import { AuthProvider, client, useApis, useAuth } from '../src/state/AuthProvider';
 import { VendorProvider } from '../src/state/VendorProvider';
 import { PushRegistration } from '../src/state/PushRegistration';
+import { InviteClaimer } from '../src/state/InviteClaimer';
+import { FeedbackHost } from '../src/components/FeedbackHost';
+import { OnboardingGate } from '../src/components/OnboardingGate';
 
 /** Loads the admin's colours (platform, or the provider's white-label franchise). null when Supabase is not configured: the defaults stay. */
 const loadPalette = client ? paletteLoader(client) : null;
@@ -40,8 +43,12 @@ const Screens = () => {
           <Stack.Screen name="affiliate" options={{ title: t('aff.title') }} />
           <Stack.Screen name="rewards" options={{ title: t('rewards.title') }} />
           <Stack.Screen name="edit-profile" options={{ title: t('acct.editProfile') }} />
+          <Stack.Screen name="earnings" options={{ title: t('earn.title') }} />
+          <Stack.Screen name="customers" options={{ title: t('cust.title') }} />
+          <Stack.Screen name="documents" options={{ title: t('doc.title') }} />
           <Stack.Screen name="safety" options={{ title: t('safety.title') }} />
           <Stack.Screen name="help" options={{ title: t('help.title') }} />
+          <Stack.Screen name="invite/[token]" options={{ title: t('invite.partner.title') }} />
         </Stack>
   );
 };
@@ -53,9 +60,12 @@ export default function RootLayout() {
         <AuthProvider>
           <VendorProvider>
             <PushRegistration />
+            <InviteClaimer />
             <StatusBar style="auto" />
             <Screens />
             <RewardWatcher />
+            <FeedbackHost />
+            <OnboardingGate />
           </VendorProvider>
         </AuthProvider>
       </ThemeProvider>

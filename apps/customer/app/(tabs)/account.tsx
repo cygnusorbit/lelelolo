@@ -1,10 +1,10 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useT } from '@lelelolo/i18n';
-import { paymentLabel, type MyProfile } from '@lelelolo/types';
-import { EmptyState, LanguageToggle, MenuGroup, MenuRow, ProfileHeader, Screen, SignOutButton } from '@lelelolo/ui';
+import { paymentLabel, type Brand, type MyProfile } from '@lelelolo/types';
+import { BetaNote, BrandBadge, EmptyState, LanguageToggle, MenuGroup, MenuRow, ProfileHeader, Screen, SignOutButton } from '@lelelolo/ui';
 import { useSignOut } from '../../src/state/PushRegistration';
-import { useApis, useAuth, useNotifications } from '../../src/state/session';
+import { useApis, useAuth, useBetaInfo, useNotifications } from '../../src/state/session';
 
 /** Account tab, laid out like Grab's: profile card, then Favourites / Saved places / Payment, rewards and activity, help, safety and settings. */
 export default function Account() {
@@ -14,13 +14,16 @@ export default function Account() {
   const { status } = useAuth();
   const signOut = useSignOut();
   const { unread, reload } = useNotifications();
+  const beta = useBetaInfo();
   const [profile, setProfile] = useState<MyProfile | null>(null);
+  const [brand, setBrand] = useState<(Brand & { logoUrl: string | null }) | null>(null);
   const signedIn = status === 'signed_in';
   useFocusEffect(useCallback(() => {
     if (!signedIn || !apis) return undefined;
     let alive = true;
     void reload();
     void apis.account.profile().then((r) => { if (alive && r.ok) setProfile(r.data); });
+    void apis.account.brand().then((r) => { if (alive && r.ok) setBrand(r.data); });
     return () => { alive = false; };
   }, [signedIn, apis, reload]));
   if (!signedIn) {
@@ -37,9 +40,12 @@ export default function Account() {
   return (
     <Screen scroll>
       <ProfileHeader profile={profile} onEdit={() => router.push('/edit-profile')} />
+      <BrandBadge brand={brand} />
+      <BetaNote info={beta} />
       <MenuGroup>
         <MenuRow icon="heart-outline" label={t('fav.title')} onPress={() => router.push('/favourites')} />
         <MenuRow icon="location-outline" label={t('place.title')} detail={t('place.detail')} onPress={() => router.push('/places')} />
+        <MenuRow icon="notifications-outline" label={t('palert.title')} onPress={() => router.push('/place-alerts')} />
         <MenuRow icon="card-outline" label={t('acct.payment')} detail={profile?.preferredPayment ? paymentLabel[profile.preferredPayment] : t('acct.noPreference')} onPress={() => router.push('/edit-profile')} />
       </MenuGroup>
       <MenuGroup>

@@ -16,6 +16,10 @@ export const notificationTarget = (app: PushApp, data: unknown): string | null =
   if (conversation) return `/chat/${conversation}`;
   const order = idOf(d['orderId']);
   if (order) return `/orders/${order}`;
+  const shop = idOf(d['shopId']);
+  if (shop) return app === 'customer' ? `/order/${shop}` : null; // a rebook reminder opens the shop's order screen on the customer's phone
+  const vendor = idOf(d['vendorId']);
+  if (vendor) return app === 'customer' ? `/order/${vendor}` : null; // "a shop you follow" and "a new provider near you" alerts open that shop
   const request = idOf(d['requestId']);
   if (!request) return null;
   return app === 'customer' ? `/request/${request}` : '/requests';

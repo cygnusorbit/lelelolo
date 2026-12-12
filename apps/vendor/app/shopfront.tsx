@@ -4,6 +4,8 @@ import { useT } from '@lelelolo/i18n';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
 import { emptyCouponDraft, formatBaht, sortBySection, type CouponDraft, type CouponView, type OfferFront, type SectionView } from '@lelelolo/types';
 import { Button, Card, Screen, TextField, ToggleSwitch, confirmAction } from '@lelelolo/ui';
+import { ShopColour } from '../src/components/ShopColour';
+import { ShopImages } from '../src/components/ShopImages';
 import { useApis, useAuth } from '../src/state/AuthProvider';
 
 const Heading = ({ text }: { text: string }) => <Text accessibilityRole="header" style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: '700' }}>{text}</Text>;
@@ -75,6 +77,11 @@ export default function ShopFront() {
     <Screen scroll>
       {error ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{error}</Text> : null}
       {info ? <Text accessibilityLiveRegion="polite" style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{info}</Text> : null}
+
+      <Heading text={t('shop.images')} />
+      <ShopImages />
+      <Heading text={t('plan.title')} />
+      <ShopColour />
 
       <Heading text={t('shop.about')} />
       <Card>

@@ -1,6 +1,7 @@
 import Constants from 'expo-constants';
 import { useMemo } from 'react';
 import { asPlatformActions } from '@lelelolo/supabase';
+import { analytics } from '../src/state/analytics';
 import { AppVersion, LanguageToggle, Screen, SettingsPanel, SignOutButton } from '@lelelolo/ui';
 import { useSignOut, useSignOutEverywhere } from '../src/state/PushRegistration';
 import { useApis, useAuth } from '../src/state/session';
@@ -11,7 +12,12 @@ export default function Settings() {
   const { status } = useAuth();
   const signOut = useSignOut();
   const signOutEverywhere = useSignOutEverywhere();
-  const actions = useMemo(() => (apis ? asPlatformActions(apis.platform) : null), [apis]);
+  const actions = useMemo(() => {
+    if (!apis) return null;
+    const base = asPlatformActions(apis.platform);
+    // The analytics choice takes effect on this phone straight away, not only after the server saved it.
+    return { ...base, setConsents: async (value: boolean) => { const r = await base.setConsents(value); if (r.ok) analytics.setConsent(value); return r; } };
+  }, [apis]);
   const signedIn = status === 'signed_in';
   return (
     <Screen scroll>

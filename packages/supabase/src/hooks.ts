@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { translate } from '@lelelolo/i18n';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { emptyRatingStats, seedCategories, unreadCount, type NotificationView, type CategoryInfo, type RatingStats, type MessageView, type OpenRequestView, type OrderView, type RequestOfferView, type RequestView, type HomeApp, type InboxItem, type WidgetSetting } from '@lelelolo/types';
-import { createChatApi, type ChatApi } from './chat';
+import { emptyRatingStats, seedCategories, unreadCount, type NotificationView, type CategoryInfo, type RatingStats, MAX_CHAT_PHOTOS, noBeta, type BetaInfo, type MessageView, type OpenRequestView, type OrderView, type RequestOfferView, type RequestView, type HomeApp, type InboxItem, type WidgetSetting } from '@lelelolo/types';
+import { createChatApi, type ChatApi, type ChatLive } from './chat';
 import { createShopApi, type ShopApi } from './shop';
 import { createOrdersApi, type OrderDetail, type OrdersApi } from './orders';
 import { createRequestsApi, type RequestsApi } from './requests';
@@ -11,13 +11,18 @@ import { createTrackingApi, type LiveLocation, type TrackingApi } from './tracki
 import { createPlatformApi, type PlatformApi } from './platform';
 import { createTrustApi, type TrustApi } from './trust';
 import { createShopFrontApi, type ShopFrontApi } from './shopfront';
+import { createVerificationApi, type VerificationApi } from './verification';
+import { createEarningsApi, type EarningsApi } from './earnings';
+import { createAlertsApi, type AlertsApi } from './alerts';
+import { createBetaApi, type BetaApi } from './beta';
 import { createRewardsApi, type RewardsApi } from './rewards';
 import { createAppearanceApi, type AppearanceApi } from './appearance';
 import { createAffiliateApi, type AffiliateApi } from './affiliate';
 import { createAccountApi, type AccountApi } from './account';
+import { createCampaignApi, type CampaignApi } from './campaigns';
 import { createReviewsApi, REVIEW_PAGE_SIZE, type ReviewItem, type ReviewQuery, type ReviewsApi } from './reviews';
 
-export type Apis = { orders: OrdersApi; chat: ChatApi; shop: ShopApi; requests: RequestsApi; photos: PhotosApi; tracking: TrackingApi; reviews: ReviewsApi; platform: PlatformApi; trust: TrustApi; shopFront: ShopFrontApi; rewards: RewardsApi; appearance: AppearanceApi; affiliate: AffiliateApi; account: AccountApi };
+export type Apis = { orders: OrdersApi; chat: ChatApi; shop: ShopApi; requests: RequestsApi; photos: PhotosApi; tracking: TrackingApi; reviews: ReviewsApi; platform: PlatformApi; trust: TrustApi; shopFront: ShopFrontApi; rewards: RewardsApi; appearance: AppearanceApi; affiliate: AffiliateApi; account: AccountApi; campaigns: CampaignApi; verification: VerificationApi; earnings: EarningsApi; alerts: AlertsApi; beta: BetaApi };
 
 const REQUEST_POLL_MS = 4000;
 const OPEN_REQUESTS_POLL_MS = 8000;
@@ -26,7 +31,7 @@ const OPEN_REQUESTS_POLL_MS = 8000;
 export const createDataHooks = (getClient: () => SupabaseClient | null, getUserId: () => string | null) => {
   const useApis = (): Apis | null => {
     const client = getClient();
-    return useMemo(() => (client ? { orders: createOrdersApi(client), chat: createChatApi(client), shop: createShopApi(client), requests: createRequestsApi(client), photos: createPhotosApi(client), tracking: createTrackingApi(client), reviews: createReviewsApi(client), platform: createPlatformApi(client), trust: createTrustApi(client), shopFront: createShopFrontApi(client), rewards: createRewardsApi(client), appearance: createAppearanceApi(client), affiliate: createAffiliateApi(client), account: createAccountApi(client, getUserId) } : null), [client]);
+    return useMemo(() => (client ? { orders: createOrdersApi(client), chat: createChatApi(client), shop: createShopApi(client), requests: createRequestsApi(client), photos: createPhotosApi(client), tracking: createTrackingApi(client), reviews: createReviewsApi(client), platform: createPlatformApi(client), trust: createTrustApi(client), shopFront: createShopFrontApi(client), rewards: createRewardsApi(client), appearance: createAppearanceApi(client), affiliate: createAffiliateApi(client), account: createAccountApi(client, getUserId), campaigns: createCampaignApi(client), verification: createVerificationApi(client), earnings: createEarningsApi(client), alerts: createAlertsApi(client), beta: createBetaApi(client, getUserId) } : null), [client]);
   };
 
   /** A shop's public reviews with its numbers. Changing sort or filters starts again from the first page; late answers from an older choice are ignored. */
@@ -132,12 +137,30 @@ export const createDataHooks = (getClient: () => SupabaseClient | null, getUserI
     return { detail, conversationId, error, reload };
   };
 
+  /** Whether the beta is open, when it ends and the Founding vendor reward, loaded once. Until it arrives the beta is treated as closed. */
+  const useBetaInfo = (): BetaInfo => {
+    const apis = useApis();
+    const [info, setInfo] = useState<BetaInfo>(noBeta);
+    useEffect(() => {
+      if (!apis) return;
+      let alive = true;
+      void apis.beta.info().then((r) => { if (alive && r.ok) setInfo(r.data); });
+      return () => { alive = false; };
+    }, [apis]);
+    return info;
+  };
+
   /** Messages of one chat: loads history, adds new ones live, and sends as me. */
   const useChat = (conversationId: string) => {
     const apis = useApis();
     const userId = getUserId();
     const [messages, setMessages] = useState<MessageView[]>([]);
     const [error, setError] = useState<string | null>(null);
+    /** When the other person last read this chat, and whether they are typing now. */
+    const [seenAtMs, setSeenAtMs] = useState<number | null>(null);
+    const [otherTyping, setOtherTyping] = useState(false);
+    const live = useRef<ChatLive | null>(null);
+    const typingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const seen = useRef(new Set<string>());
     const add = useCallback((m: MessageView) => {
       if (seen.current.has(m.id)) return;
@@ -149,14 +172,34 @@ export const createDataHooks = (getClient: () => SupabaseClient | null, getUserI
       let alive = true;
       seen.current = new Set();
       setMessages([]);
-      const stop = apis.chat.subscribe(conversationId, add);
+      setSeenAtMs(null); setOtherTyping(false);
+      const refreshSeen = () => { void apis.chat.seenAt(conversationId).then((r) => { if (alive && r.ok) setSeenAtMs(r.data); }); };
+      const channel = userId ? apis.chat.live(conversationId, userId, { onTyping: (typing) => { if (alive) setOtherTyping(typing); }, onSeen: refreshSeen }) : null;
+      live.current = channel;
+      // A new message from the other person is read at once while this chat is open: mark it and tell them.
+      const onMessage = (m: MessageView) => {
+        add(m);
+        if (userId && m.senderId !== userId) { void apis.chat.markRead(conversationId, userId).then(() => channel?.announceSeen()); }
+        refreshSeen();
+      };
+      const stop = apis.chat.subscribe(conversationId, onMessage);
       void apis.chat.listMessages(conversationId).then((r) => {
         if (!alive) return;
         if (r.ok) r.data.forEach(add); else setError(r.message);
       });
-      if (userId) void apis.chat.markRead(conversationId, userId);
-      return () => { alive = false; stop(); };
+      refreshSeen();
+      if (userId) void apis.chat.markRead(conversationId, userId).then(() => channel?.announceSeen());
+      return () => {
+        alive = false; stop(); live.current = null; channel?.stop();
+        if (typingTimer.current) clearTimeout(typingTimer.current);
+      };
     }, [apis, conversationId, userId, add]);
+    /** Call on every keystroke: shares "typing" with the other person and clears it a few seconds after the last key. */
+    const typing = useCallback((on: boolean) => {
+      live.current?.setTyping(on);
+      if (typingTimer.current) clearTimeout(typingTimer.current);
+      if (on) typingTimer.current = setTimeout(() => live.current?.setTyping(false), 4000);
+    }, []);
     /** Resolves to an error message, or null when sent. */
     const send = useCallback(async (text: string): Promise<string | null> => {
       if (!apis || !userId) return translate('err.signInFirst');
@@ -175,9 +218,24 @@ export const createDataHooks = (getClient: () => SupabaseClient | null, getUserI
       add(r.data);
       return null;
     }, [apis, userId, conversationId, add]);
+    /** Uploads up to four photos from this device and sends them as one message with an optional caption. Resolves to an error message, or null when sent. */
+    const sendPhotos = useCallback(async (uris: readonly string[], caption: string): Promise<string | null> => {
+      if (!apis || !userId) return translate('err.signInFirst');
+      if (uris.length > MAX_CHAT_PHOTOS) return translate('chat.maxPhotos', { n: MAX_CHAT_PHOTOS });
+      const paths: string[] = [];
+      for (const uri of uris) {
+        const up = await apis.photos.uploadChatPhoto(conversationId, uri);
+        if (!up.ok) return up.message;
+        paths.push(up.data);
+      }
+      const r = await apis.chat.sendImages(conversationId, userId, paths, caption);
+      if (!r.ok) return r.message;
+      add(r.data);
+      return null;
+    }, [apis, userId, conversationId, add]);
     /** Turns a stored photo path into a link the picture can load from. */
     const photoUrl = useCallback(async (path: string): Promise<string | null> => (apis ? apis.photos.chatPhotoUrl(path) : null), [apis]);
-    return { messages, send, sendPhoto, photoUrl, error, userId };
+    return { messages, send, sendPhoto, sendPhotos, photoUrl, error, userId, seenAtMs, otherTyping, typing };
   };
 
   /** Categories from Supabase, or the built-in starting list when it is not configured or cannot be reached. */
@@ -308,5 +366,5 @@ export const createDataHooks = (getClient: () => SupabaseClient | null, getUserI
     return settings;
   };
 
-  return { useApis, useNotifications, useVendorReviews, useShopReviews, useOrders, useOrderDetail, useChat, useCategories, useRequest, useMyRequests, useOpenRequests, useVendorLocation, useOrderPhotos, useInbox, useHomeWidgets };
+  return { useApis, useNotifications, useVendorReviews, useShopReviews, useOrders, useOrderDetail, useChat, useBetaInfo, useCategories, useRequest, useMyRequests, useOpenRequests, useVendorLocation, useOrderPhotos, useInbox, useHomeWidgets };
 };

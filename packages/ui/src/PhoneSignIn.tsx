@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
+import { Linking, Text } from 'react-native';
 import { translate } from '@lelelolo/i18n';
 import { colors, fontSizes } from '@lelelolo/tokens';
 import { isValidOtp, toE164 } from '@lelelolo/types';
@@ -11,10 +11,13 @@ export type PhoneSignInProps = {
   /** null while Supabase is not configured: the form then explains instead of failing. */
   phoneAuth: { sendCode: (phoneE164: string, role?: 'customer' | 'vendor') => Promise<Result>; verifyCode: (phoneE164: string, code: string) => Promise<Result> } | null;
   role: 'customer' | 'vendor';
+  /** Addresses of the terms and privacy pages on the website. Left out when this build has no website address. */
+  termsUrl?: string | null;
+  privacyUrl?: string | null;
 };
 
 /** Two-step phone sign-in (number, then 6-digit code). On success the app's auth listener moves the person on. */
-export const PhoneSignIn = ({ phoneAuth, role }: PhoneSignInProps) => {
+export const PhoneSignIn = ({ phoneAuth, role, termsUrl = null, privacyUrl = null }: PhoneSignInProps) => {
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [sentTo, setSentTo] = useState<string | null>(null);
@@ -44,6 +47,9 @@ export const PhoneSignIn = ({ phoneAuth, role }: PhoneSignInProps) => {
     <>
       <TextField label={translate('signin.phoneNumber')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="081 234 5678" error={error} />
       <Button label={busy ? translate('common.sending') : translate('signin.sendCode')} onPress={send} disabled={busy} />
+      <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{translate('signin.agree')}</Text>
+      {termsUrl ? <Button label={translate('onb.terms.read')} variant="secondary" onPress={() => { void Linking.openURL(termsUrl); }} /> : null}
+      {privacyUrl ? <Button label={translate('onb.terms.readPrivacy')} variant="secondary" onPress={() => { void Linking.openURL(privacyUrl); }} /> : null}
     </>
   ) : (
     <>

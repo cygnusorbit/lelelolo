@@ -1,9 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import {
-  AccountSettingsRowSchema, EmergencyContactRowSchema, ProfileRowSchema, PromoRowSchema, SavedPlaceRowSchema,
-  toAccountSettings, toMyProfile, toPromoView, toSavedPlace,
-  type AccountSettings, type EmergencyContact, type MyProfile, type PlaceDraft, type ProfileDraft, type PromoView, type SavedPlace,
+  AccountSettingsRowSchema, BrandRowSchema, EmergencyContactRowSchema, ProfileRowSchema, PromoRowSchema, SavedPlaceRowSchema,
+  RouteResultSchema, routingPosition, toAccountSettings, toBrand, toMyProfile, toPromoView, toSavedPlace,
+  type AccountSettings, type Brand, type EmergencyContact, type MyProfile, type PlaceDraft, type ProfileDraft, type PromoView, type RouteResult, type SavedPlace,
 } from '@lelelolo/types';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
@@ -65,6 +65,26 @@ export const createAccountApi = (client: SupabaseClient, getUserId: () => string
       if (error) return failed(error);
       const parsed = z.array(PromoRowSchema).safeParse(data);
       return parsed.success ? ok(parsed.data.map(toPromoView)) : unexpected();
+    },
+
+    /** The caller's franchise brand, or null while their franchise is on the Standard plan (the apps then show the platform's own brand). */
+    async brand(): Promise<ApiResult<(Brand & { logoUrl: string | null }) | null>> {
+      const { data, error } = await client.rpc('get_brand');
+      if (error) return failed(error);
+      const parsed = z.array(BrandRowSchema).safeParse(data);
+      if (!parsed.success) return unexpected();
+      const row = parsed.data[0];
+      if (!row) return ok(null);
+      const brand = toBrand(row);
+      return ok({ ...brand, logoUrl: brand.logoPath ? client.storage.from('franchise-logos').getPublicUrl(brand.logoPath).data.publicUrl : null });
+    },
+    /** Moves the customer to the franchise that covers where they are. Only a rounded position is sent, and the server does not store it. */
+    async routeMe(here: { lat: number; lng: number }): Promise<ApiResult<RouteResult>> {
+      const p = routingPosition(here);
+      const { data, error } = await client.rpc('route_me', { p_lat: p.lat, p_lng: p.lng });
+      if (error) return failed(error);
+      const parsed = RouteResultSchema.safeParse(data);
+      return parsed.success ? ok(parsed.data) : unexpected();
     },
   };
 };

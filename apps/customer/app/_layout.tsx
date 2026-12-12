@@ -8,6 +8,8 @@ import { colors, fontWeights } from '@lelelolo/tokens';
 import { RewardPopupHost, ThemeProvider } from '@lelelolo/ui';
 import { AuthProvider, client, useApis, useAuth } from '../src/state/session';
 import { PushRegistration } from '../src/state/PushRegistration';
+import { FeedbackHost } from '../src/components/FeedbackHost';
+import { OnboardingGate } from '../src/components/OnboardingGate';
 
 /** Loads the admin's colours (platform, or the user's white-label franchise). null when Supabase is not configured: the defaults stay. */
 const loadPalette = client ? paletteLoader(client) : null;
@@ -40,6 +42,7 @@ const Screens = () => {
         <Stack.Screen name="edit-profile" options={{ title: t('acct.editProfile') }} />
         <Stack.Screen name="places" options={{ title: t('place.title') }} />
         <Stack.Screen name="favourites" options={{ title: t('fav.title') }} />
+        <Stack.Screen name="place-alerts" options={{ title: t('palert.title') }} />
         <Stack.Screen name="safety" options={{ title: t('safety.title') }} />
         <Stack.Screen name="help" options={{ title: t('help.title') }} />
       </Stack>
@@ -55,6 +58,8 @@ export default function RootLayout() {
           <StatusBar style="auto" />
           <Screens />
           <RewardWatcher />
+          <FeedbackHost />
+          <OnboardingGate />
         </AuthProvider>
       </ThemeProvider>
     </I18nProvider>

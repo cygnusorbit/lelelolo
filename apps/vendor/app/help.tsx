@@ -8,5 +8,6 @@ export default function Help() {
   const apis = useApis();
   const actions = useMemo(() => (apis ? asPlatformActions(apis.platform) : null), [apis]);
   const loadSettings = useCallback(async () => (apis ? apis.account.settings() : { ok: false as const, message: '' }), [apis]);
-  return <Screen scroll>{actions ? <HelpCentre actions={actions} screen="vendor-help" loadSettings={loadSettings} /> : null}</Screen>;
+  const loadBrand = useCallback(async () => (apis ? apis.account.brand() : { ok: false as const, message: '' }), [apis]);
+  return <Screen scroll>{actions ? <HelpCentre actions={actions} loadBrand={loadBrand} screen="vendor-help" loadSettings={loadSettings} /> : null}</Screen>;
 }

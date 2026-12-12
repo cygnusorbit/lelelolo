@@ -56,6 +56,7 @@ export const PublicShopSchema = z.object({
   id: z.string().uuid(), shop_name: z.string(), description: z.string().nullable(), address: z.string().nullable(), comes_to_you: z.boolean(), online: z.boolean(),
   schedule: z.array(z.object({ weekday: z.number().int(), start: z.string(), end: z.string() })),
   profile_photo_path: z.string().nullable(),
+  logo_path: z.string().nullable().optional(), banner_path: z.string().nullable().optional(), verified: z.boolean().optional(), founding: z.boolean().optional(), theme_color: z.string().nullable().optional(),
   rating: z.object({ average: z.number().nullable(), count: z.number().int() }).nullable(),
   sections: z.array(z.object({ id: z.string().uuid(), title: z.string() })),
   offers: z.array(z.object({ id: z.string().uuid(), title: z.string(), price_minor: z.number().int(), section_id: z.string().uuid().nullable(), sold_out: z.boolean() })),

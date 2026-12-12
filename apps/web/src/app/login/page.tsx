@@ -39,6 +39,7 @@ export default function Login() {
       <Card>
         <H1>Sign in</H1>
         <Muted>Lelelolo admin · Beta</Muted>
+        <Muted>By signing in you agree to the <a href="/terms">terms</a> and the <a href="/privacy">privacy policy</a>.</Muted>
         {sent === null ? (
           <Stack>
             <Field label="Phone number" value={phone} onChange={setPhone} type="tel" inputMode="tel" placeholder="081 234 5678" />

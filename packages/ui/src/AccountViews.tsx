@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, ScrollView, Share, Text, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Image, Linking, Platform, Pressable, ScrollView, Share, Text, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, fontSizes, fontWeights, minHitArea, radius, sizes, spacing } from '@lelelolo/tokens';
 import {
-  dialable, formatBaht, initialOf, paymentLabel, paymentMethods, placeKindLabel, placeKinds, placeProblem, profileProblem, sortPlaces, sosMessage,
-  type AccountSettings, type EmergencyContact, type FeedbackKind, type MyProfile, type PaymentMethodValue, type PlaceDraft, type PlaceKind,
+  dialable, formatBaht, lineChatUrl, initialOf, paymentLabel, paymentMethods, placeKindLabel, placeKinds, placeProblem, profileProblem, sortPlaces, sosMessage,
+  type AccountSettings, type Brand, type EmergencyContact, type FeedbackKind, type MyProfile, type PaymentMethodValue, type PlaceDraft, type PlaceKind,
   type PlatformActions, type ProfileDraft, type PromoView, type SavedPlace,
 } from '@lelelolo/types';
 import { AppIcon, type IconName } from './AppIcon';
@@ -66,6 +66,20 @@ export const ProfileHeader = ({ profile, onEdit }: { profile: MyProfile | null; 
       </View>
       <AppIcon name="chevron-forward" color={colors.textMuted} />
     </Pressable>
+  );
+};
+
+/** White-label franchises: "<name>, powered by lelelolo" with the franchise logo. Nothing is shown for a Standard franchise or while loading. */
+export const BrandBadge = ({ brand }: { brand: (Brand & { logoUrl: string | null }) | null }) => {
+  const t = useT();
+  const name = brand?.displayName ?? null;
+  if (!brand || !name) return null;
+  const label = t('brand.poweredBy', { name });
+  return (
+    <View accessible accessibilityLabel={label} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg }}>
+      {brand.logoUrl ? <Image accessibilityLabel={t('brand.logoLabel', { name })} source={{ uri: brand.logoUrl }} resizeMode="contain" style={{ width: sizes.tileIcon, height: sizes.tileIcon, borderRadius: radius.sm }} /> : null}
+      <Text style={{ flex: 1, color: colors.textMuted, fontSize: fontSizes.caption }}>{label}</Text>
+    </View>
   );
 };
 
@@ -403,9 +417,11 @@ const FAQ_COUNT = 6;
 const faqKeys = Array.from({ length: FAQ_COUNT }, (_, i) => i + 1);
 
 /** Questions and answers (tap to open), how to reach the team, and the message form (moved here from Settings). */
-export const HelpCentre = ({ actions, screen, loadSettings }: { actions: PlatformActions; screen: string; loadSettings: () => Promise<ResultOf<AccountSettings>> }) => {
+export const HelpCentre = ({ actions, screen, loadSettings, loadBrand }: { actions: PlatformActions; screen: string; loadSettings: () => Promise<ResultOf<AccountSettings>>; loadBrand?: () => Promise<ResultOf<Brand | null>> }) => {
   const t = useT();
   const { data: settings } = useLoaded(loadSettings);
+  const { data: brand } = useLoaded(loadBrand ?? null);
+  const lineHandle = brand?.lineHandle ?? null;
   const [open, setOpen] = useState<number | null>(null);
   const [kind, setKind] = useState<FeedbackKind>('support');
   const [message, setMessage] = useState('');
@@ -427,12 +443,13 @@ export const HelpCentre = ({ actions, screen, loadSettings }: { actions: Platfor
         ))}
       </MenuGroup>
 
-      {settings && (settings.supportPhone || settings.supportEmail) ? (
+      {settings && (settings.supportPhone || settings.supportEmail) || lineHandle ? (
         <>
           <Text accessibilityRole="header" style={{ color: colors.text, fontSize: fontSizes.title, fontWeight: fontWeights.bold }}>{t('help.contact')}</Text>
           <MenuGroup>
-            {settings.supportPhone ? <MenuRow icon="call-outline" label={t('help.call')} detail={settings.supportPhone} onPress={() => { void openLink(`tel:${dialable(settings.supportPhone ?? '')}`, t('safety.cannotCall'), job.setError); }} /> : null}
-            {settings.supportEmail ? <MenuRow icon="mail-outline" label={t('help.email')} detail={settings.supportEmail} onPress={() => { void openLink(`mailto:${settings.supportEmail ?? ''}`, t('help.cannotEmail'), job.setError); }} /> : null}
+            {settings?.supportPhone ? <MenuRow icon="call-outline" label={t('help.call')} detail={settings.supportPhone} onPress={() => { void openLink(`tel:${dialable(settings.supportPhone ?? '')}`, t('safety.cannotCall'), job.setError); }} /> : null}
+            {settings?.supportEmail ? <MenuRow icon="mail-outline" label={t('help.email')} detail={settings.supportEmail} onPress={() => { void openLink(`mailto:${settings.supportEmail ?? ''}`, t('help.cannotEmail'), job.setError); }} /> : null}
+            {lineHandle ? <MenuRow icon="chatbubble-ellipses-outline" label={t('help.line')} detail={`@${lineHandle}`} onPress={() => { void openLink(lineChatUrl(lineHandle), t('help.cannotLine'), job.setError); }} /> : null}
           </MenuGroup>
         </>
       ) : null}

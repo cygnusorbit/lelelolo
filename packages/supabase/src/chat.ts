@@ -1,11 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { translate } from '@lelelolo/i18n';
 import { z } from 'zod';
-import { InboxRowSchema, MessageRowSchema, toInboxItem, toMessageView, type InboxItem, type MessageView } from '@lelelolo/types';
+import { InboxRowSchema, MAX_CHAT_PHOTOS, MessageRowSchema, toInboxItem, toMessageView, type InboxItem, type MessageView } from '@lelelolo/types';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
 export const MAX_MESSAGE_LENGTH = 2000; // same limit as messages_body_len in 0003
 
+export type ChatLive = { setTyping: (typing: boolean) => void; announceSeen: () => void; stop: () => void };
 const ConversationRow = z.object({ id: z.string().uuid(), order_id: z.string().uuid().nullable() });
 export type ConversationView = { id: string; orderId: string | null };
 
@@ -63,6 +64,51 @@ export const createChatApi = (client: SupabaseClient) => ({
     if (error) return failed(error);
     const row = MessageRowSchema.safeParse(data);
     return row.success ? ok(toMessageView(row.data)) : unexpected();
+  },
+
+  /** Sends up to four photos that are already uploaded to the chat folder, with an optional caption. */
+  async sendImages(conversationId: string, senderId: string, paths: readonly string[], caption = ''): Promise<ApiResult<MessageView>> {
+    if (paths.length === 0) return { ok: false, message: translate('err.typeMessage') };
+    if (paths.length > MAX_CHAT_PHOTOS) return { ok: false, message: translate('chat.maxPhotos', { n: MAX_CHAT_PHOTOS }) };
+    const text = caption.trim();
+    if (text.length > MAX_MESSAGE_LENGTH) return { ok: false, message: translate('chat.tooLong', { n: MAX_MESSAGE_LENGTH }) };
+    const { data, error } = await client.from('messages').insert({ conversation_id: conversationId, sender_id: senderId, body: text, image_paths: [...paths] }).select('*').single();
+    if (error) return failed(error);
+    const row = MessageRowSchema.safeParse(data);
+    return row.success ? ok(toMessageView(row.data)) : unexpected();
+  },
+
+  /** When the other person last read this chat (milliseconds), or null if they have not. */
+  async seenAt(conversationId: string): Promise<ApiResult<number | null>> {
+    const { data, error } = await client.rpc('chat_seen', { p_conversation: conversationId });
+    if (error) return failed(error);
+    const parsed = z.string().nullable().safeParse(data);
+    if (!parsed.success) return unexpected();
+    const at = parsed.data === null ? null : Date.parse(parsed.data);
+    return ok(at === null || Number.isNaN(at) ? null : at);
+  },
+
+  /**
+   * The live side of a chat, with nothing stored: whether the other person is typing and a nudge when they have read the chat.
+   * `setTyping` shares my own typing state, `announceSeen` tells the other person to refresh "Seen". Call `stop` to leave.
+   */
+  live(conversationId: string, userId: string, handlers: { onTyping: (typing: boolean) => void; onSeen: () => void }): ChatLive {
+    const channel = client.channel(`chat-live-${conversationId}`, { config: { presence: { key: userId }, broadcast: { self: false } } });
+    let ready = false;
+    channel
+      .on('presence', { event: 'sync' }, () => {
+        const state = channel.presenceState<{ typing?: boolean }>();
+        handlers.onTyping(Object.entries(state).some(([key, metas]) => key !== userId && metas.some((m) => m.typing === true)));
+      })
+      .on('broadcast', { event: 'seen' }, () => handlers.onSeen())
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') { ready = true; void channel.track({ typing: false }); }
+      });
+    return {
+      setTyping: (typing) => { if (ready) void channel.track({ typing }); },
+      announceSeen: () => { if (ready) void channel.send({ type: 'broadcast', event: 'seen', payload: {} }); },
+      stop: () => { ready = false; void client.removeChannel(channel); },
+    };
   },
 
   async markRead(conversationId: string, userId: string): Promise<void> {

@@ -9,6 +9,8 @@ export type VendorListing = {
   published: boolean;
   approved: boolean;
   verified: boolean;
+  /** Joined during the beta: shows the Founding vendor tag. */
+  founding?: boolean;
   ratingAverage: number | null;
   reviewCount: number;
   minPriceMinor: number | null;
@@ -16,6 +18,8 @@ export type VendorListing = {
   schedule: readonly ScheduleSlot[];
   /** The shop's profile photo (path in the public vendor-photos bucket), when it has one. */
   photoPath?: string | null;
+  /** Percent (0 to 50) a Pro provider ranks higher: "nearest" counts their distance as that much shorter, and they win ties in "top rated". The radius still uses the true distance. */
+  boostPercent?: number;
 };
 
 export type Bounds = { north: number; south: number; east: number; west: number };
@@ -63,13 +67,15 @@ const matchesNonCategory = (v: VendorListing, f: SearchFilters): SearchResult | 
   return { ...v, distanceM };
 };
 
+const rankDistance = (v: SearchResult): number => v.distanceM * (1 - Math.min(Math.max(v.boostPercent ?? 0, 0), 50) / 100);
+
 const compare = (sort: SortKey) => (a: SearchResult, b: SearchResult): number => {
   const tie = a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
-  if (sort === 'nearest') return a.distanceM - b.distanceM || tie;
+  if (sort === 'nearest') return rankDistance(a) - rankDistance(b) || a.distanceM - b.distanceM || tie;
   if (sort === 'top_rated') {
     const ra = displayRating(a) ?? -1;
     const rb = displayRating(b) ?? -1;
-    return rb - ra || b.reviewCount - a.reviewCount || tie;
+    return rb - ra || (b.boostPercent ?? 0) - (a.boostPercent ?? 0) || b.reviewCount - a.reviewCount || tie;
   }
   const pa = a.minPriceMinor ?? Number.POSITIVE_INFINITY;
   const pb = b.minPriceMinor ?? Number.POSITIVE_INFINITY;

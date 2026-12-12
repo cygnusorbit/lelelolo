@@ -40,6 +40,8 @@ export const createPlatformApi = (client: SupabaseClient) => {
       return parsed.success ? ok({ analytics: parsed.data?.analytics ?? false }) : unexpected();
     },
     setConsents: (analytics: boolean): Promise<ApiResult<null>> => call('set_consents', { p_analytics: analytics, p_accept_terms: false }),
+    /** Saves that the person accepted the terms, together with their analytics choice. Used once, when the first-run choices reach the server. */
+    acceptTerms: (analytics: boolean): Promise<ApiResult<null>> => call('set_consents', { p_analytics: analytics, p_accept_terms: true }),
 
     async listBlocks(): Promise<ApiResult<{ id: string }[]>> {
       const { data, error } = await client.from('user_blocks').select('blocked_id').order('created_at');

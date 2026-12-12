@@ -145,7 +145,7 @@ export const fontWeights = { regular: '400', medium: '500', semibold: '600', bol
 export const minHitArea = 44;
 export const sizes = {
   avatar: 96, pin: 44, toggleTrackWidth: 48, toggleTrackHeight: 28, toggleKnob: 22, sliderThumb: 24, sliderTrack: 4, labelColumn: 64, photo: 200, borderThin: 1, borderThick: 2,
-  tabIcon: 24, icon: 20, tile: 56, tileIcon: 26, tileColumn: 76, railCard: 220, badge: 20, searchBar: 48, rowIcon: 36, phonePreview: 280,
+  tabIcon: 24, icon: 20, tile: 56, tileIcon: 26, tileColumn: 76, railCard: 220, badge: 20, searchBar: 48, rowIcon: 36, phonePreview: 280, mapPoint: 24,
   avatarSmall: 64, cardPhoto: 96, promoCard: 132, sosButton: 128,
 } as const;
 

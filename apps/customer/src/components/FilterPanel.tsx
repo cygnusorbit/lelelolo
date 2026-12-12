@@ -5,7 +5,7 @@ import { colors, fontSizes, spacing } from '@lelelolo/tokens';
 import { Button, StepSlider, ToggleSwitch } from '@lelelolo/ui';
 import type { SortKey } from '@lelelolo/discovery';
 import type { CategoryInfo } from '../data/seed';
-import { RADIUS_STEPS_M } from '../state/useLookAround';
+import { PRICE_STEPS_BAHT, RADIUS_STEPS_M, RATING_STEPS } from '../state/useLookAround';
 
 type Props = {
   categories: readonly CategoryInfo[];
@@ -15,6 +15,9 @@ type Props = {
   availableNow: boolean;
   verifiedOnly: boolean;
   sort: SortKey;
+  minRating: number | undefined;
+  kind: 'service' | 'product' | undefined;
+  priceMaxBaht: number | undefined;
   onToggleCategory: (id: string) => void;
   onSelectAll: () => void;
   onClear: () => void;
@@ -22,6 +25,10 @@ type Props = {
   onAvailableNow: (v: boolean) => void;
   onVerifiedOnly: (v: boolean) => void;
   onSort: (s: SortKey) => void;
+  onMinRating: (r: number | undefined) => void;
+  onKind: (k: 'service' | 'product' | undefined) => void;
+  onPriceMax: (baht: number | undefined) => void;
+  onResetFilters: () => void;
   onClose: () => void;
 };
 
@@ -58,6 +65,26 @@ export const FilterPanel = (p: Props) => {
     <ToggleSwitch label={t('f.availableNow')} value={p.availableNow} onValueChange={p.onAvailableNow} />
     <ToggleSwitch label={t('f.verifiedOnly')} value={p.verifiedOnly} onValueChange={p.onVerifiedOnly} />
 
+    <Heading>{t('f.type')}</Heading>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+      <Button label={t('f.typeAll')} variant={p.kind === undefined ? 'primary' : 'secondary'} onPress={() => p.onKind(undefined)} />
+      <Button label={t('f.typeServices')} variant={p.kind === 'service' ? 'primary' : 'secondary'} onPress={() => p.onKind('service')} />
+      <Button label={t('f.typeProducts')} variant={p.kind === 'product' ? 'primary' : 'secondary'} onPress={() => p.onKind('product')} />
+    </View>
+
+    <Heading>{t('f.price')}</Heading>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+      <Button label={t('f.any')} variant={p.priceMaxBaht === undefined ? 'primary' : 'secondary'} onPress={() => p.onPriceMax(undefined)} />
+      {PRICE_STEPS_BAHT.map((b) => <Button key={b} label={t('f.priceUpTo', { n: b })} variant={p.priceMaxBaht === b ? 'primary' : 'secondary'} onPress={() => p.onPriceMax(b)} />)}
+    </View>
+
+    <Heading>{t('f.rating')}</Heading>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+      <Button label={t('f.any')} variant={p.minRating === undefined ? 'primary' : 'secondary'} onPress={() => p.onMinRating(undefined)} />
+      {RATING_STEPS.map((r) => <Button key={r} label={t('f.ratingAtLeast', { n: r })} variant={p.minRating === r ? 'primary' : 'secondary'} onPress={() => p.onMinRating(r)} />)}
+    </View>
+    <Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{t('f.ratingHint')}</Text>
+
     <Heading>{t('f.sortBy')}</Heading>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
       {SORTS.map((s) => (
@@ -65,7 +92,10 @@ export const FilterPanel = (p: Props) => {
       ))}
     </View>
 
-    <View style={{ marginTop: spacing.xl }}><Button label={t('f.showResults')} onPress={p.onClose} /></View>
+    <View style={{ marginTop: spacing.xl, gap: spacing.sm }}>
+      <Button label={t('f.resetFilters')} variant="secondary" onPress={p.onResetFilters} />
+      <Button label={t('f.showResults')} onPress={p.onClose} />
+    </View>
   </ScrollView>
   </SafeAreaView></SafeAreaProvider>
   );

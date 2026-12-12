@@ -15,4 +15,14 @@ describe('listingsFromRows', () => {
   it('skips providers that have no category or no location', () => {
     expect(listingsFromRows([row(1, { category_id: null }), row(2, { lat: null }), row(3, { lng: null }), row(4)], []).map((l) => l.id)).toEqual([id(4)]);
   });
+  it('reads the verified flag and the kinds of offers', () => {
+    const [a, b, c] = listingsFromRows(
+      [row(1, { verified: true }), row(2), row(3)],
+      [{ vendor_id: id(1), price_minor: 1, type: 'product' }, { vendor_id: id(1), price_minor: 2, type: 'service' }, { vendor_id: id(2), price_minor: 3, type: 'voucher' }],
+    );
+    expect(a).toMatchObject({ verified: true });
+    expect([...(a?.kinds ?? [])].sort()).toEqual(['product', 'service']);
+    expect(b).toMatchObject({ verified: false, kinds: ['service'] });
+    expect(c?.kinds).toEqual(['service']);
+  });
 });

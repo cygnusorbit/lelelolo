@@ -38,6 +38,7 @@ export default function LookAround() {
     loggedGap.current = gapCategory;
     void apis.rewards.logUnmetDemand(gapCategory, null);
   }, [apis, status, catalogSource, gapCategory]);
+  const photoUrl = (path: string): string | null => (apis ? apis.shop.publicPhotoUrl(path) : null);
   const goOrder = (id: string) => {
     if (status !== 'signed_in') { router.push('/sign-in'); return; }
     const name = la.results.find((r) => r.id === id)?.name;
@@ -61,14 +62,14 @@ export default function LookAround() {
       <View style={{ flex: 1, marginHorizontal: -spacing.lg }}>
         {mode === 'map' ? (
           <MapBoundary onUseGrid={() => setMode('grid')}>
-            <VendorMap center={center} results={la.results} categories={categories} selectedId={selectedId} onSelect={setSelectedId} onBoundsChange={la.setBounds} />
+            <VendorMap center={center} results={la.results} categories={categories} selectedId={selectedId} photoUrl={photoUrl} onSelect={setSelectedId} onBoundsChange={la.setBounds} />
           </MapBoundary>
         ) : (
-          <VendorGrid results={la.results} categories={categories} onOrder={goOrder} onChat={(id) => { void goChat(id); }} />
+          <VendorGrid results={la.results} categories={categories} photoUrl={photoUrl} onOrder={goOrder} onChat={(id) => { void goChat(id); }} />
         )}
         {mode === 'map' && selected ? (
           <View style={{ position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: spacing.lg }}>
-            <VendorCard vendor={selected} categoryName={categories.find((c) => c.id === selected.categoryId)?.name ?? ''} onOrder={() => goOrder(selected.id)} onChat={() => { void goChat(selected.id); }} />
+            <VendorCard vendor={selected} categoryName={categories.find((c) => c.id === selected.categoryId)?.name ?? ''} photoUrl={selected.photoPath ? photoUrl(selected.photoPath) : null} onOrder={() => goOrder(selected.id)} onChat={() => { void goChat(selected.id); }} />
           </View>
         ) : null}
       </View>
@@ -76,8 +77,10 @@ export default function LookAround() {
         <FilterPanel
           categories={categories} counts={la.counts} selected={la.filters.categoryIds} radiusM={la.filters.radiusM}
           availableNow={la.filters.availableNow} verifiedOnly={la.filters.verifiedOnly} sort={la.filters.sort}
+          minRating={la.filters.minRating} kind={la.filters.kind} priceMaxBaht={la.priceMaxBaht}
           onToggleCategory={la.toggle} onSelectAll={() => la.selectAll(categories.map((c) => c.id))} onClear={la.clear}
           onRadius={la.setRadiusM} onAvailableNow={la.setAvailableNow} onVerifiedOnly={la.setVerifiedOnly} onSort={la.setSort}
+          onMinRating={la.setMinRating} onKind={la.setKind} onPriceMax={la.setPriceMaxBaht} onResetFilters={la.clearFilters}
           onClose={() => setFiltersOpen(false)}
         />
       </Modal>

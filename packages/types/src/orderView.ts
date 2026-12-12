@@ -35,7 +35,7 @@ export const ExtraRowSchema = z.object({
   status: z.enum(extraStatuses), created_at: z.string(),
 });
 export const MessageRowSchema = z.object({
-  id: z.string().uuid(), conversation_id: z.string().uuid(), sender_id: z.string().uuid(), body: z.string(), created_at: z.string(), image_path: z.string().nullable().optional(),
+  id: z.string().uuid(), conversation_id: z.string().uuid(), sender_id: z.string().uuid(), body: z.string(), created_at: z.string(), image_path: z.string().nullable().optional(), image_paths: z.array(z.string()).nullable().optional(),
 });
 
 /** Proof, before and after photos of an order. `path` lives in the private order-photos bucket. */
@@ -58,7 +58,9 @@ export type OrderView = {
 };
 export type OrderItemView = { id: string; orderId: string; title: string; priceMinor: number; quantity: number };
 export type ExtraView = { id: string; orderId: string; description: string; amountMinor: number; status: (typeof extraStatuses)[number]; createdAtMs: number };
-export type MessageView = { id: string; conversationId: string; senderId: string; body: string; imagePath: string | null; createdAtMs: number };
+/** The most photos one chat message can carry (the same limit is in the database, migration 0030). */
+export const MAX_CHAT_PHOTOS = 4;
+export type MessageView = { id: string; conversationId: string; senderId: string; body: string; imagePath: string | null; imagePaths: string[]; createdAtMs: number };
 
 const ms = (iso: string): number => Date.parse(iso);
 const msOrNull = (iso: string | null): number | null => (iso === null ? null : ms(iso));
@@ -77,7 +79,7 @@ export const toOrderView = (row: z.infer<typeof OrderRowSchema>): OrderView => (
 });
 export const toItemView = (row: z.infer<typeof OrderItemRowSchema>): OrderItemView => ({ id: row.id, orderId: row.order_id, title: row.title, priceMinor: row.price_minor, quantity: row.quantity });
 export const toExtraView = (row: z.infer<typeof ExtraRowSchema>): ExtraView => ({ id: row.id, orderId: row.order_id, description: row.description, amountMinor: row.amount_minor, status: row.status, createdAtMs: ms(row.created_at) });
-export const toMessageView = (row: z.infer<typeof MessageRowSchema>): MessageView => ({ id: row.id, conversationId: row.conversation_id, senderId: row.sender_id, body: row.body, imagePath: row.image_path ?? null, createdAtMs: ms(row.created_at) });
+export const toMessageView = (row: z.infer<typeof MessageRowSchema>): MessageView => ({ id: row.id, conversationId: row.conversation_id, senderId: row.sender_id, body: row.body, imagePath: row.image_path ?? null, imagePaths: row.image_paths && row.image_paths.length > 0 ? row.image_paths : row.image_path ? [row.image_path] : [], createdAtMs: ms(row.created_at) });
 
 // ----- Wording -----
 export const statusLabel: Readonly<Record<OrderStatus, string>> = labelMap({
@@ -226,6 +228,12 @@ export const friendlyOrderError = (message: string): string => {
     [/codes can only be used before/i, 'err.codeTooLate'],
     [/too many invites/i, 'err.tooManyInvites'],
     [/email address looks wrong/i, 'err.email'],
+    [/^territory: /i, 'err.territoryShape'],
+    [/web address is already used/i, 'err.subdomainUsed'],
+    [/web address is not allowed/i, 'err.subdomainBad'],
+    [/LINE account looks wrong/i, 'err.lineBad'],
+    [/display name is too long|invite message is too long/i, 'err.brandTooLong'],
+    [/logo path is not allowed/i, 'err.logoPath'],
     [/name is too long|contact name is missing/i, 'err.nameBad'],
     [/phone number looks wrong/i, 'err.phoneBad'],
     [/give the place a name/i, 'place.err.name'],
@@ -233,17 +241,52 @@ export const friendlyOrderError = (message: string): string => {
     [/already have a home place/i, 'place.err.homeTaken'],
     [/already have a work place/i, 'place.err.workTaken'],
     [/saved places limit reached|emergency contacts limit reached/i, 'err.listFull'],
-    [/place not found|contact not found|promo not found|alert not found/i, 'err.targetGone'],
+    [/place not found|contact not found|promo not found|alert not found|franchise not found/i, 'err.targetGone'],
     [/alert already closed/i, 'err.alertClosed'],
     [/choose the category this promo opens/i, 'err.promoCategory'],
     [/the end must be after the start/i, 'err.endBeforeStart'],
     [/emergency numbers must be/i, 'err.emergencyNumber'],
     [/limit out of range/i, 'err.limitRange'],
     [/search distances|widening|reminder minutes/i, 'err.dispatchRange'],
+    [/campaign not found/i, 'err.targetGone'],
+    [/invite not found/i, 'err.inviteGone'],
+    [/invite already used/i, 'err.inviteUsed'],
+    [/only providers can use an invite/i, 'err.inviteProviders'],
+    [/say where these people agreed/i, 'err.consentMissing'],
+    [/too many people at once|5000 people at most/i, 'err.tooManyPeople'],
+    [/campaign is closed/i, 'err.campaignClosed'],
+    [/channel is not allowed|language is not allowed|campaign name is missing|poster name is missing|list of people is not valid/i, 'err.campaignInvalid'],
+    [/contact looks wrong/i, 'err.contactBad'],
+    [/campaign numbers out of range/i, 'err.campaignRange'],
+    [/web address for invite links is not valid/i, 'err.linkBase'],
+    [/document names must be|require 8 documents|disclaimer is too long|privacy level is not allowed/i, 'err.categoryInvalid'],
+    [/category not found/i, 'err.targetGone'],
+    [/only providers can send documents|only vendors can set a shop image/i, 'err.providersOnly'],
+    [/this document is not required/i, 'err.docNotRequired'],
+    [/document not found/i, 'err.targetGone'],
+    [/document was already reviewed/i, 'err.docReviewed'],
+    [/say why the document was rejected/i, 'err.docReason'],
+    [/image kind is not allowed/i, 'err.imageKind'],
+    [/this is a Pro feature/i, 'err.proFeature'],
+    [/not your customer yet/i, 'err.notCustomer'],
+    [/reminded this person recently/i, 'err.remindedRecently'],
+    [/this person cannot be reminded/i, 'err.cannotRemind'],
+    [/that colour is not allowed/i, 'err.colourNotAllowed'],
+    [/only providers (can see|can send|can set|have)/i, 'err.providersOnly'],
+    [/this is not your chat/i, 'err.notYourChat'],
+    [/only the Master can (change the beta settings|see the beta numbers)/i, 'err.betaSettings'],
+    [/the reward text is too long|targets cannot be negative/i, 'err.betaValues'],
+    [/add this shop to your favourites first/i, 'err.favouriteFirst'],
+    [/place not found|category not found/i, 'err.alertTarget'],
+    [/the distance must be between/i, 'err.alertDistance'],
+    [/up to 10 place alerts/i, 'err.alertLimit'],
+    [/Pro end date must be|boost must be 0 to 50|colours look like|give 1 to 12 colours|choose whether everyone is Pro/i, 'err.proSettings'],
     [/^not allowed$/i, 'err.noAccess'],
   ];
   const missing = /shop is not ready: add your (.+)/i.exec(message);
   if (missing?.[1]) return translate('err.shopMissing', { what: missingItem(missing[1]) });
+  const overlap = /territory overlaps the territory of (.+)/i.exec(message);
+  if (overlap?.[1]) return translate('err.territoryOverlap', { name: overlap[1] });
   const hit = rules.find(([re]) => re.test(message));
   return translate(hit ? hit[1] : 'err.generic');
 };

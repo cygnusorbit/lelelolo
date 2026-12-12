@@ -116,7 +116,7 @@ describe('shop front and sections', () => {
 describe('public shop page', () => {
   it('shows approved shops to anyone and only the public fields', async () => {
     const shop = (await as<{ s: Record<string, unknown> }>(db, 'anon', `select public.public_shop('${ID.vendorA}') as s`))[0]!.s;
-    expect(Object.keys(shop).sort()).toEqual(['address', 'comes_to_you', 'description', 'id', 'offers', 'online', 'profile_photo_path', 'rating', 'schedule', 'sections', 'shop_name']);
+    expect(Object.keys(shop).sort()).toEqual(['address', 'banner_path', 'comes_to_you', 'description', 'founding', 'id', 'logo_path', 'offers', 'online', 'profile_photo_path', 'rating', 'schedule', 'sections', 'shop_name', 'theme_color', 'verified']);
     expect(shop.shop_name).toBe('Shop A');
   });
   it('shows an offline shop too, but never an unapproved one', async () => {

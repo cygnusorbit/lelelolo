@@ -9,6 +9,12 @@ describe('notificationTarget', () => {
   it('opens the chat for a message, the order for order news, and the request for an offer (customer only)', () => {
     expect(notificationTarget('customer', { conversationId: A, orderId: B })).toBe(`/chat/${A}`);
     expect(notificationTarget('vendor', { orderId: B })).toBe(`/orders/${B}`);
+    expect(notificationTarget('customer', { shopId: A, kind: 'promotions' })).toBe(`/order/${A}`);
+    expect(notificationTarget('vendor', { shopId: A })).toBeNull();
+    expect(notificationTarget('customer', { shopId: '../x' })).toBeNull();
+    expect(notificationTarget('customer', { vendorId: A, kind: 'alerts' })).toBe(`/order/${A}`);
+    expect(notificationTarget('vendor', { vendorId: A })).toBeNull();
+    expect(notificationTarget('customer', { vendorId: `${A}/x` })).toBeNull();
     expect(notificationTarget('customer', { requestId: A })).toBe(`/request/${A}`);
     expect(notificationTarget('vendor', { requestId: A })).toBe('/requests');
     expect(notificationTarget('vendor', { requestId: 'x; drop table' })).toBeNull();

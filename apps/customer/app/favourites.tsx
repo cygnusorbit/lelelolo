@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Text } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, fontSizes } from '@lelelolo/tokens';
+import type { FavouriteView } from '@lelelolo/types';
 import { EmptyState, MenuGroup, MenuRow, Screen } from '@lelelolo/ui';
 import { useCatalog } from '../src/data/useCatalog';
 import { categoryIcon } from '../src/home/categoryIcon';
@@ -15,7 +16,7 @@ export default function Favourites() {
   const apis = useApis();
   const { status } = useAuth();
   const catalog = useCatalog();
-  const [ids, setIds] = useState<{ vendorId: string; notify: boolean }[] | null>(null);
+  const [ids, setIds] = useState<FavouriteView[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   useFocusEffect(useCallback(() => {
     if (!apis || status !== 'signed_in') return undefined;
@@ -42,7 +43,7 @@ export default function Favourites() {
                 key={f.vendorId}
                 icon={categoryIcon(category)}
                 label={f.shop.name}
-                detail={f.notify ? `${category} · ${t('fav.notifyOn')}` : category}
+                detail={f.alerts.online || f.alerts.offer || f.alerts.coupon ? `${category} · ${t('fav.notifyOn')}` : category}
                 onPress={() => router.push({ pathname: '/order/[vendorId]', params: { vendorId: f.vendorId, name: f.shop.name } })}
               />
             );

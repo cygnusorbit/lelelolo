@@ -9,6 +9,7 @@ import { AppIcon, Banner, Button, EmptyState, OrderListItem, ProgressCard, Promo
 import { useCatalog, type Catalog } from '../data/useCatalog';
 import { useApis, useAuth, useOrders } from '../state/session';
 import { useLookAround } from '../state/useLookAround';
+import { useRouteByPosition } from '../state/useRouteByPosition';
 import { useSearchCenter } from '../state/useSearchCenter';
 import { formatPrice } from '../components/VendorCard';
 import { categoryIcon } from './categoryIcon';
@@ -25,9 +26,10 @@ export const useHomeData = (): HomeData => {
   const apis = useApis();
   const { status } = useAuth();
   const catalog = useCatalog();
-  const { center } = useSearchCenter();
+  const { center, source } = useSearchCenter();
   const la = useLookAround(catalog.vendors, center);
   const signedIn = status === 'signed_in';
+  useRouteByPosition(signedIn, source, center);
   const progress = useProgress(signedIn);
   const names = useMemo(() => new Map(catalog.categories.map((c) => [c.id, c.name])), [catalog.categories]);
   return {

@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import MapView, { Marker, type Region } from 'react-native-maps';
 import { translate } from '@lelelolo/i18n';
 import { colors, fontSizes, minHitArea, radius, sizes, spacing } from '@lelelolo/tokens';
@@ -12,6 +12,7 @@ type Props = {
   results: readonly SearchResult[];
   categories: readonly CategoryInfo[];
   selectedId: string | null;
+  photoUrl?: (path: string) => string | null;
   onSelect: (id: string | null) => void;
   onBoundsChange: (b: Bounds | undefined) => void;
 };
@@ -22,15 +23,27 @@ const regionToBounds = (r: Region): Bounds => ({
   east: r.longitude + r.longitudeDelta / 2, west: r.longitude - r.longitudeDelta / 2,
 });
 
-const Pin = ({ label, badge, active }: { label: string; badge?: string; active?: boolean }) => (
+/** A map pin that can show the shop's profile photo. A map marker is drawn once as a picture, so it keeps tracking its view only until the photo has loaded (or failed). */
+const PhotoMarker = ({ coordinate, onPress, label, badge, active, photo }: { coordinate: { latitude: number; longitude: number }; onPress: () => void; label: string; badge?: string; active?: boolean; photo: string | null }) => {
+  const [settled, setSettled] = useState(photo === null);
+  return (
+    <Marker coordinate={coordinate} onPress={onPress} tracksViewChanges={!settled}>
+      <Pin label={label} badge={badge} active={active} photo={photo} onSettled={() => setSettled(true)} />
+    </Marker>
+  );
+};
+
+const Pin = ({ label, badge, active, photo, onSettled }: { label: string; badge?: string; active?: boolean; photo?: string | null; onSettled?: () => void }) => (
   <View style={{ width: sizes.pin, height: sizes.pin, borderRadius: radius.pill, backgroundColor: active ? colors.primary : colors.surface, borderWidth: sizes.borderThick, borderColor: colors.primary, alignItems: 'center', justifyContent: 'center' }}>
-    <Text style={{ color: active ? colors.primaryText : colors.primaryInk, fontWeight: '700', fontSize: fontSizes.body }}>{label}</Text>
+    {photo ? (
+      <Image accessibilityIgnoresInvertColors source={{ uri: photo }} onLoad={onSettled} onError={onSettled} style={{ width: sizes.pin - sizes.borderThick * 2, height: sizes.pin - sizes.borderThick * 2, borderRadius: radius.pill }} />
+    ) : <Text style={{ color: active ? colors.primaryText : colors.primaryInk, fontWeight: '700', fontSize: fontSizes.body }}>{label}</Text>}
     {badge ? <Text style={{ position: 'absolute', bottom: -spacing.md, fontSize: fontSizes.caption, color: colors.textMuted }}>{badge}</Text> : null}
   </View>
 );
 
 /** Pins cluster when zoomed out; "Search this area" appears after the map is panned (design: Look Around). */
-export const VendorMap = ({ center, results, categories, selectedId, onSelect, onBoundsChange }: Props) => {
+export const VendorMap = ({ center, results, categories, selectedId, photoUrl, onSelect, onBoundsChange }: Props) => {
   const mapRef = useRef<MapView>(null);
   const [region, setRegion] = useState<Region>({ latitude: center.lat, longitude: center.lng, latitudeDelta: 0.12, longitudeDelta: 0.12 });
   const [panned, setPanned] = useState(false);
@@ -59,9 +72,8 @@ export const VendorMap = ({ center, results, categories, selectedId, onSelect, o
           }
           const cat = categories.find((x) => x.id === first.categoryId)?.name ?? '';
           return (
-            <Marker key={first.id} coordinate={{ latitude: first.location.lat, longitude: first.location.lng }} onPress={() => onSelect(first.id)}>
-              <Pin label={first.name.charAt(0)} badge={cat.slice(0, 3)} active={first.id === selectedId} />
-            </Marker>
+            <PhotoMarker key={first.id} coordinate={{ latitude: first.location.lat, longitude: first.location.lng }} onPress={() => onSelect(first.id)}
+              label={first.name.charAt(0)} badge={cat.slice(0, 3)} active={first.id === selectedId} photo={first.photoPath && photoUrl ? photoUrl(first.photoPath) : null} />
           );
         })}
       </MapView>

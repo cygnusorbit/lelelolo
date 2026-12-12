@@ -1,21 +1,47 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import {
-  CouponRowSchema, OfferFrontRowSchema, PublicShopSchema, SectionRowSchema, couponProblem, toCouponView, toOfferFront, toSectionView,
+  CouponRowSchema, OfferFrontRowSchema, PublicInfoRowSchema, toShopPublicInfo, type ShopPublicInfo, PublicShopSchema, SectionRowSchema, couponProblem, toCouponView, toOfferFront, toSectionView,
+  FavouriteRowSchema, toFavouriteView, type FavouriteAlerts, type FavouriteView,
   type CouponDraft, type CouponView, type OfferFront, type PublicShop, type SectionView,
 } from '@lelelolo/types';
 import { translate } from '@lelelolo/i18n';
+import { MAX_PHOTO_BYTES, readWithFetch, type ReadFile } from './photos';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
 const OFFER_COLUMNS = 'id, title, price_minor, duration_minutes, section_id, stock, available';
 
 /** The shop front: description and address, sections, stock, coupons, favourites and the public page data. */
-export const createShopFrontApi = (client: SupabaseClient) => {
+export const SHOP_IMAGE_BUCKET = 'vendor-photos';
+export type ShopImageKind = 'logo' | 'banner';
+
+export const createShopFrontApi = (client: SupabaseClient, readFile: ReadFile = readWithFetch) => {
   const call = async (fn: string, args: Record<string, unknown>): Promise<ApiResult<null>> => {
     const { error } = await client.rpc(fn, args);
     return error ? failed(error) : ok(null);
   };
   return {
+    /** Verified flag, logo, banner and the category disclaimer of one shop: what a customer sees before ordering. */
+    async publicInfo(vendorId: string): Promise<ApiResult<ShopPublicInfo>> {
+      const { data, error } = await client.from('vendors').select('verified, founding_at, logo_path, banner_path, categories(disclaimer_en, disclaimer_th)').eq('id', vendorId).maybeSingle();
+      if (error) return failed(error);
+      const parsed = PublicInfoRowSchema.safeParse(data);
+      return parsed.success ? ok(toShopPublicInfo(parsed.data)) : unexpected();
+    },
+    imageUrl: (path: string): string => client.storage.from(SHOP_IMAGE_BUCKET).getPublicUrl(path).data.publicUrl,
+    /** Uploads a logo or banner into the provider's own folder and records it. Resolves to the stored path. */
+    async uploadImage(userId: string, kind: ShopImageKind, uri: string): Promise<ApiResult<string>> {
+      let bytes: ArrayBuffer;
+      try { bytes = await readFile(uri); } catch { return { ok: false, message: translate('photo.readFailedPick') }; }
+      if (bytes.byteLength === 0) return { ok: false, message: translate('photo.empty') };
+      if (bytes.byteLength > MAX_PHOTO_BYTES) return { ok: false, message: translate('photo.tooLarge') };
+      const path = `${userId}/${kind}-${Date.now()}.jpg`;
+      const up = await client.storage.from(SHOP_IMAGE_BUCKET).upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
+      if (up.error) return { ok: false, message: translate('photo.uploadFailed') };
+      const { error } = await client.rpc('set_vendor_image', { p_kind: kind, p_path: path });
+      return error ? failed(error) : ok(path);
+    },
+    clearImage: (kind: ShopImageKind): Promise<ApiResult<null>> => call('set_vendor_image', { p_kind: kind, p_path: null }),
     updateFront: (description: string, address: string, comesToYou: boolean): Promise<ApiResult<null>> =>
       call('update_shop_front', { p_description: description, p_address: address, p_comes_to_you: comesToYou }),
     async getFront(vendorId: string): Promise<ApiResult<{ description: string; address: string; comesToYou: boolean }>> {
@@ -65,12 +91,15 @@ export const createShopFrontApi = (client: SupabaseClient) => {
     },
 
     setFavourite: (vendorId: string, on: boolean, notify = false): Promise<ApiResult<null>> => call('set_favourite', { p_vendor: vendorId, p_on: on, p_notify: notify }),
-    async listFavourites(): Promise<ApiResult<{ vendorId: string; notify: boolean }[]>> {
-      const { data, error } = await client.from('favourites').select('vendor_id, notify');
+    async listFavourites(): Promise<ApiResult<FavouriteView[]>> {
+      const { data, error } = await client.from('favourites').select('vendor_id, notify, notify_offer, notify_coupon');
       if (error) return failed(error);
-      const parsed = z.array(z.object({ vendor_id: z.string().uuid(), notify: z.boolean() })).safeParse(data);
-      return parsed.success ? ok(parsed.data.map((r) => ({ vendorId: r.vendor_id, notify: r.notify }))) : unexpected();
+      const parsed = z.array(FavouriteRowSchema).safeParse(data);
+      return parsed.success ? ok(parsed.data.map(toFavouriteView)) : unexpected();
     },
+    /** Which news a follower wants about a favourite shop: it opens, a new offer, a new coupon. */
+    setFavouriteAlerts: (vendorId: string, alerts: FavouriteAlerts): Promise<ApiResult<null>> =>
+      call('set_favourite_alerts', { p_vendor: vendorId, p_online: alerts.online, p_offer: alerts.offer, p_coupon: alerts.coupon }),
 
     async publicShop(vendorId: string): Promise<ApiResult<PublicShop | null>> {
       const { data, error } = await client.rpc('public_shop', { p_vendor: vendorId });

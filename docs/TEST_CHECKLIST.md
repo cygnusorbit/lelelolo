@@ -146,3 +146,77 @@ Needs two phones (customer and provider, the provider app on a physical phone wi
 7. [ ] Booked job: customer books a slot about 20 minutes ahead, provider accepts: "Time to leave soon" arrives for the provider once. Do not tap On my way: after the start time plus 10 minutes the customer gets "Your provider may be late" and the provider gets "You are running late". Tapping On my way before that stops the warning.
 8. [ ] Customer reschedules a booking: the reminders start again for the new time.
 
+## Phase 23 Chat upgrades and customer alerts (to run by hand; not run yet)
+Needs migrations 0030 and 0031, a customer phone and a provider phone with push allowed, a follower account, and the Master or a provider you can approve and publish.
+1. [ ] Open the same chat on both phones. Type on one: the other shows "typing…" under the messages and it goes away a few seconds after the last key or when you send.
+2. [ ] Send a message from the customer with the provider's chat open: it shows "Seen" under it within a moment. With the provider's chat closed, there is no "Seen" until they open it.
+3. [ ] Tap Photo up to 4 times: thumbnails appear with a count. Tap one to remove it. A fifth tap says you can send up to 4. Type a caption and Send: both sides see one bubble with the photos and the caption. Photos only (no caption) also sends.
+4. [ ] An old chat with a single photo still shows it, and the Messages inbox still says it has a photo.
+5. [ ] Customer follows a shop (shop page): three switches appear (opens, new offer, new coupon), all off. Switch each on. Unfollow and follow again: they are off again.
+6. [ ] Provider goes offline then online: the follower with "opens" on gets a push naming the shop; tapping it opens the shop. Doing it again within 6 hours sends nothing.
+7. [ ] Provider adds a new offer and creates a coupon: the follower gets one alert for each kind switched on, with no price or code in the text. A follower with a kind off gets none. After 3 alerts from the same shop in a day, the next ones are not sent.
+8. [ ] Customer, Account, New providers near my places: with a saved place, pick 3 km and switch on one type of provider. Approve and publish a new provider of that type within 3 km (use the Master): the customer gets one push naming the shop and the place. A second new provider the same day sends nothing. One of another type, or 20 km away, sends nothing.
+9. [ ] Switch the alert off: a new matching provider sends nothing. With no saved place, the screen says to save one first.
+10. [ ] Turn Alerts off in notification settings: no phone push for any of the above, but the in-app notifications list still shows them.
+
+## Phase 22 Earnings, customers and Pro (to run by hand; not run yet)
+Needs migrations 0028 and 0029, a provider with at least two finished jobs for two different customers (one with an extra charge and a coupon if you can), a customer phone with push allowed, the Master and franchise staff.
+1. [ ] Provider app, Account, Earnings: Today, Last 7 days, Last 30 days and All time show the price paid after any coupon plus approved extras. A cancelled job is not counted (it appears only as the cancelled count). The note says the amounts are before platform fees.
+2. [ ] The chart shows one bar per day for 30 days; a day with nothing has a short grey stub. Best sellers lists the top services by quantity.
+3. [ ] Open a shop in the customer app, and its web page in a browser: Earnings, Shop visits goes up by 1 for each (reopening in the same app session or browser tab does not add more). Opening your own shop does not count.
+4. [ ] Account, My customers: both customers are listed with their finished jobs and total. Tap Remind to rebook for one: the customer's phone gets a notification (Thai or English by their language); tapping it opens that shop. The button is now off for that person. Trying again from another phone or the app says you reminded this person recently.
+5. [ ] On the customer phone turn off Promotions in notification settings, then remind the other customer: no phone notification, but the customer sees it in the in-app list.
+6. [ ] Shop front, Shop colour: pick a colour. The customer app shop screen shows a header strip in it with readable text; the web shop page too. Choose No colour: both go back.
+7. [ ] Master, Pro and plans: turn Everyone has Pro off, set the boost to 30, add or remove a colour, Save. A bad colour such as "red" is refused in plain words.
+8. [ ] As that provider (no Pro date): Earnings still shows the four totals but a note replaces the chart; My customers and Remind show "This is a Pro feature"; picking a colour is refused. The old colour disappears from the customer shop screen.
+9. [ ] As franchise staff, Providers and Pro: give the provider Pro until a date next month. The provider gets a notification and all Pro tools work again. A date in the past, or 4 years away, is refused. Staff of another franchise cannot see or change this provider.
+10. [ ] With the boost on and two similar shops (one Pro): sorted by Nearest, the Pro shop ranks above one a bit closer (not beyond 30 percent); the distance shown is still the real one. Turn the boost to 0: the order goes back. Turn Everyone has Pro back on: no ranking change.
+11. [ ] Turn Everyone has Pro back on at the end so the beta stays open.
+
+## Phase 21 Shop look, verification and filters (to run by hand; not run yet)
+Needs migrations 0026 and 0027, a provider with an approved shop, a customer, franchise staff and the Master.
+1. [ ] Provider app, Account, Shop front: add a banner and a logo. Both show. Remove each: they disappear.
+2. [ ] Customer app opens that shop: banner and logo show above the services. On the website /shop/<id> the same.
+3. [ ] Master, Categories, Verification rules: pick the provider's category, enter "Licence" and "Insurance" (one per line), a Thai and an English disclaimer, Save. One name of 1 character is refused in plain words; nine names are refused.
+4. [ ] Customer app: the shop screen shows the disclaimer (in Thai when the app is Thai). No Verified badge yet.
+5. [ ] Provider app, Account, Verification: shows 0 of 2 with Send a photo for each. Send one: it shows Waiting for review.
+6. [ ] Franchise staff, Verification: the document is listed; Open file shows the picture. Reject with an empty reason: the button is off. Reject with "Blurry": the provider gets a notification and sees the reason.
+7. [ ] Provider sends a new photo; staff approve it, then the second document. The customer app and website show Verified.
+8. [ ] Master removes "Insurance" from the category: the shop stays verified. Adds "Tax ID": the badge goes away.
+9. [ ] Staff of another franchise cannot see this franchise's documents; a customer cannot open the Verification page.
+10. [ ] Customer, Look Around, Filters: Products only, Up to 500, 4+ stars, Verified only each change the list; Reset filters brings everything back. Pins show the profile photo (a letter when there is none).
+11. [ ] Set the category to Private: the public web page hides description and address.
+
+## Phase 20A Invitation campaigns (to run by hand; not run yet)
+Needs migration 0025, dispatch_cron.sql run once, a franchise A with staff, a phone with the provider app.
+1. [ ] Website as Master, Invitation campaigns, Platform settings: set the link address (for example your website's address). A bad address is refused in plain words.
+2. [ ] As A's staff create an SMS campaign in Thai. Add three lines "name, 081..." with a consent source and the switch on. The result shows 3 added. Add the same lines again: all counted as already in this campaign. A line with letters is counted as not usable.
+3. [ ] Try Add to campaign with the consent switch off: it refuses. Leave the consent source empty: it refuses.
+4. [ ] Ready to send shows 3 messages, each with the person's name, the link and a stop line. Download file works. Select two, Mark as sent: the campaign line shows 2 invited.
+5. [ ] Open one message's link in a private browser window: the page shows the invitation. Tap Stop these messages: it says we will not message again. Add that number to a new campaign: counted as asked not to be contacted.
+6. [ ] On a phone with the partner app, open lelelolo-partner://invite/<code> (from the link on a phone, or by typing it in Safari). The app says the invitation is saved. Sign in, set up the shop: the campaign line shows 1 signed up.
+7. [ ] Approve that provider on the website: two new messages appear in Ready to send (you are live now, a tip tomorrow). The campaign shows 1 approved.
+8. [ ] Create a poster code. The QR code shows; scan it with a phone camera: scans go up by one. Two different providers claim it: both counted.
+9. [ ] Stop campaign: waiting messages disappear from Ready to send and the campaign shows Stopped.
+10. [ ] As a franchise B staff member you cannot see A's campaigns. A provider or customer cannot open the Invitation campaigns pages.
+
+## Phase 19 Franchise territory, routing and brand (to run by hand; not run yet)
+Needs migration 0024, `npm install` (leaflet), two franchises (A and B), and a phone with location allowed.
+1. [ ] Website as Master, Territories and plans: pick franchise A, click four points around part of Bangkok, Save area. Reload: the shape is still there. Pick B and draw a shape that overlaps A: a plain message names A. Draw one that only touches the border: it saves.
+2. [ ] Draw a bow tie (border crossing itself): a plain message, nothing saved. Drag a point: the shape follows.
+3. [ ] Set A to White-label with web address "sukhumvit"; set B to the same address: "already used". A reserved word such as www is refused.
+4. [ ] Website as A's staff, Brand and LINE: set a display name, a LINE account (@myshop), a logo (PNG under 1 MB; a 2 MB file is refused), and an invite message. A Standard franchise's staff see "uses the platform colours" and cannot edit.
+5. [ ] Customer phone physically inside A's area, signed in to franchise B: open the app. After restarting it, the Account tab shows "<name>, powered by lelelolo" and A's colours.
+6. [ ] Same customer with an active order: opening the app does not move them. A customer outside every area stays where they are.
+7. [ ] Help in the customer and provider app shows Chat on LINE for franchise A; tapping it opens LINE.
+8. [ ] New provider app: set the shop location inside A's area before approval: the provider's franchise becomes A (check the website's franchise pages). After approval, changing the location never moves them.
+
+## Phase 24 Beta and platform basics (to run by hand; not run yet)
+Needs migration 0032, the Master account, a customer phone and a provider phone. Set EXPO_PUBLIC_WEB_URL to try the legal links.
+1. [ ] Fresh install of each app: the first-run flow shows language, location, notifications, then terms. Skipping location and notifications still continues. "Get started" stays off until the terms switch is on. Reopen the app: the flow does not return.
+2. [ ] Sign in after the flow: Settings shows the analytics switch off (unless you switched it on in the flow). Terms and privacy links open the website pages in English and Thai, marked DRAFT.
+3. [ ] While the beta is open: both apps show "Beta · Feedback" at the bottom right on every screen when signed in, and the Account tab shows the free-for-now note. The website shows the Beta banner.
+4. [ ] Send feedback from the button: it shows a thanks message and appears in the Master's feedback inbox with the screen name. Signed out, the button is not shown.
+5. [ ] Master, /admin/beta: set a last open day, targets and a reward, save; numbers show against the targets. The apps show the end date and the reward (for a Founding vendor).
+6. [ ] Approve a new provider while the beta is open: they get the Founding vendor badge (Look Around card, shop screen, website shop page) and the Account note says so. Close the beta (or set a past last open day): labels disappear, the next approved provider has no badge, and existing Founding vendors keep theirs.
+7. [ ] With a PostHog key set and analytics switched on, events arrive (sign_in, request_now, order_placed, onboarding_done) with no names, phone numbers or message text. With the switch off, nothing arrives.

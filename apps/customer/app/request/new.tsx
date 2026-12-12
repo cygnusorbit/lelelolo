@@ -5,6 +5,7 @@ import { useT } from '@lelelolo/i18n';
 import { colors, fontSizes, spacing } from '@lelelolo/tokens';
 import { bahtToMinor, paymentLabel, paymentMethods, REQUEST_EXPIRY_MINUTES, type SavedPlace } from '@lelelolo/types';
 import { Button, PlacePicker, Screen, TextField } from '@lelelolo/ui';
+import { analytics } from '../../src/state/analytics';
 import { currentPosition } from '../../src/state/device';
 import { useApis, useAuth, useCategories } from '../../src/state/session';
 import { usePreferredPayment } from '../../src/state/usePreferredPayment';
@@ -51,6 +52,7 @@ export default function NewRequest() {
     const r = await apis.requests.createRequest({ categoryId, note, budgetMinor, paymentMethod: payment, location: here });
     setBusy(false);
     if (!r.ok) { setError(r.message); return; }
+    analytics.track('request_now', { app: 'customer' });
     router.replace({ pathname: '/request/[id]', params: { id: r.data } });
   };
 

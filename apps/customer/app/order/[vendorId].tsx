@@ -1,20 +1,25 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Text, View } from 'react-native';
-import { useT } from '@lelelolo/i18n';
-import { colors, fontSizes, spacing } from '@lelelolo/tokens';
+import { Image, Text, View } from 'react-native';
+import { useLocale, useT } from '@lelelolo/i18n';
+import { colors, fontSizes, radius, sizes, spacing } from '@lelelolo/tokens';
 import {
   bookableStarts, bookingDurationMinutes, formatBaht, formatDay, formatLocalTime, paymentLabel, paymentMethods, upcomingDays, utcOffsetMinutes,
   localMidnightMs, fulfilLabel, fulfilments, isUuid, sortBySection, type Fulfilment, type OfferFront, type SectionView, type TimeRange,
+  pickDisclaimer, readableOn, noFavouriteAlerts, type FavouriteAlerts, type ShopPublicInfo,
 } from '@lelelolo/types';
 import { Button, Card, Screen, TextField, ToggleSwitch } from '@lelelolo/ui';
 import type { BookingInfo } from '@lelelolo/supabase';
+import { analytics } from '../../src/state/analytics';
 import { useApis, useAuth } from '../../src/state/session';
 import { usePreferredPayment } from '../../src/state/usePreferredPayment';
 import { useSearchCenter } from '../../src/state/useSearchCenter';
 import { VendorReviews } from '../../src/components/VendorReviews';
 
 const DAYS_AHEAD = 7;
+
+/** Shops whose visit was already counted since the app was opened, so reopening the screen does not count again. */
+const countedThisSession = new Set<string>();
 
 export default function OrderScreen() {
   const { vendorId, name } = useLocalSearchParams<{ vendorId: string; name?: string }>();
@@ -29,7 +34,7 @@ export default function OrderScreen() {
   const [fulfilment, setFulfilment] = useState<Fulfilment>('at_my_place');
   const [coupon, setCoupon] = useState('');
   const [following, setFollowing] = useState(false);
-  const [notifyOpen, setNotifyOpen] = useState(false);
+  const [alerts, setAlerts] = useState<FavouriteAlerts>(noFavouriteAlerts);
   const [info, setInfo] = useState<BookingInfo | null>(null);
   const [busy, setBusy] = useState<TimeRange[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -37,6 +42,9 @@ export default function OrderScreen() {
   const [scheduled, setScheduled] = useState(true);
   const [dayIndex, setDayIndex] = useState(0);
   const [startMs, setStartMs] = useState<number | null>(null);
+  const { locale } = useLocale();
+  const [publicInfo, setPublicInfo] = useState<ShopPublicInfo | null>(null);
+  const [themeColor, setThemeColor] = useState<string | null>(null);
   const [payment, setPayment] = usePreferredPayment();
   const [shareLocation, setShareLocation] = useState(false);
   const [placing, setPlacing] = useState(false);
@@ -49,10 +57,13 @@ export default function OrderScreen() {
     if (!apis || !isUuid(vendorId)) return;
     let alive = true;
     (async () => {
-      const [o, b, s, f] = await Promise.all([apis.shopFront.listOffers(vendorId), apis.orders.getBookingInfo(vendorId), apis.shopFront.listSections(vendorId), apis.shopFront.listFavourites()]);
+      const [o, b, s, f, pi] = await Promise.all([apis.shopFront.listOffers(vendorId), apis.orders.getBookingInfo(vendorId), apis.shopFront.listSections(vendorId), apis.shopFront.listFavourites(), apis.shopFront.publicInfo(vendorId)]);
       if (!alive) return;
+      if (pi.ok) setPublicInfo(pi.data);
+      void apis.earnings.shopTheme(vendorId).then((c) => { if (alive) setThemeColor(c); });
+      if (!countedThisSession.has(vendorId)) { countedThisSession.add(vendorId); void apis.earnings.recordVisit(vendorId); }
       if (s.ok) setSections(s.data);
-      if (f.ok) { const mine = f.data.find((x) => x.vendorId === vendorId); setFollowing(!!mine); setNotifyOpen(mine?.notify ?? false); }
+      if (f.ok) { const mine = f.data.find((x) => x.vendorId === vendorId); setFollowing(!!mine); setAlerts(mine?.alerts ?? noFavouriteAlerts); }
       if (!o.ok) { setLoadError(o.message); return; }
       if (!b.ok) { setLoadError(b.message); return; }
       setOffers(o.data); setInfo(b.data);
@@ -83,10 +94,15 @@ export default function OrderScreen() {
   const setQuantity = (id: string, next: number) => { setQty((q) => ({ ...q, [id]: Math.max(0, Math.min(99, next)) })); setStartMs(null); };
   const canPlace = live && chosen.length > 0 && (!scheduled || startStillValid) && !placing;
 
-  const follow = async (on: boolean, notify: boolean) => {
+  const follow = async (on: boolean) => {
     if (!apis || !isUuid(vendorId)) return;
-    const r = await apis.shopFront.setFavourite(vendorId, on, notify);
-    if (r.ok) { setFollowing(on); setNotifyOpen(on && notify); } else setError(r.message);
+    const r = await apis.shopFront.setFavourite(vendorId, on, false);
+    if (r.ok) { setFollowing(on); setAlerts(noFavouriteAlerts); } else setError(r.message);
+  };
+  const changeAlerts = async (next: FavouriteAlerts) => {
+    if (!apis || !isUuid(vendorId)) return;
+    const r = await apis.shopFront.setFavouriteAlerts(vendorId, next);
+    if (r.ok) setAlerts(next); else setError(r.message);
   };
 
   const place = async () => {
@@ -102,7 +118,7 @@ export default function OrderScreen() {
       location: shareLocation && source === 'gps' ? center : null,
     });
     setPlacing(false);
-    if (r.ok) router.replace({ pathname: '/orders/[id]', params: { id: r.data } });
+    if (r.ok) { analytics.track('order_placed', { app: 'customer' }); router.replace({ pathname: '/orders/[id]', params: { id: r.data } }); }
     else setError(r.message);
   };
 
@@ -121,13 +137,31 @@ export default function OrderScreen() {
   return (
     <Screen title={t('c.place.title', { name: info?.shopName ?? name ?? t('c.place.providerFallback') })} scroll>
       {loadError ? <Text accessibilityLiveRegion="polite" style={{ color: colors.danger, fontSize: fontSizes.body }}>{loadError}</Text> : null}
+      {themeColor ? (
+        <View accessibilityRole="header" style={{ backgroundColor: themeColor, padding: spacing.md, borderRadius: radius.md }}>
+          <Text style={{ color: readableOn(themeColor), fontSize: fontSizes.title, fontWeight: '700' }}>{info?.shopName ?? name ?? ''}</Text>
+        </View>
+      ) : null}
+      {apis && publicInfo?.bannerPath ? <Image accessibilityIgnoresInvertColors source={{ uri: apis.shopFront.imageUrl(publicInfo.bannerPath) }} style={{ width: '100%', height: sizes.promoCard, borderRadius: radius.md, backgroundColor: colors.border }} /> : null}
+      {apis && publicInfo && (publicInfo.logoPath || publicInfo.verified || publicInfo.founding) ? (
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+          {publicInfo.logoPath ? <Image accessibilityIgnoresInvertColors source={{ uri: apis.shopFront.imageUrl(publicInfo.logoPath) }} style={{ width: sizes.avatarSmall, height: sizes.avatarSmall, borderRadius: radius.pill, backgroundColor: colors.border }} /> : null}
+          {publicInfo.verified ? <Text style={{ color: colors.primaryInk, fontSize: fontSizes.body, fontWeight: '700' }}>{t('shop.verifiedBadge')}</Text> : null}
+          {publicInfo.founding ? <Text style={{ color: colors.primaryInk, fontSize: fontSizes.body, fontWeight: '700' }}>{t('shop.foundingBadge')}</Text> : null}
+        </View>
+      ) : null}
+      {publicInfo && pickDisclaimer(locale, publicInfo.disclaimerEn, publicInfo.disclaimerTh) ? (
+        <Card><Text style={{ color: colors.textMuted, fontSize: fontSizes.caption }}>{pickDisclaimer(locale, publicInfo.disclaimerEn, publicInfo.disclaimerTh)}</Text></Card>
+      ) : null}
       {offers === null && !loadError ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('common.loading')}</Text> : null}
       {offers && offers.length === 0 ? <Text style={{ color: colors.textMuted, fontSize: fontSizes.body }}>{t('c.place.noServices')}</Text> : null}
 
       {offers && status === 'signed_in' ? (
         <>
-          <ToggleSwitch label={t('shop.favourite')} value={following} onValueChange={(v) => { void follow(v, false); }} />
-          {following ? <ToggleSwitch label={t('shop.favourite.notify')} value={notifyOpen} onValueChange={(v) => { void follow(true, v); }} /> : null}
+          <ToggleSwitch label={t('shop.favourite')} value={following} onValueChange={(v) => { void follow(v); }} />
+          {following ? <ToggleSwitch label={t('shop.favourite.notify')} value={alerts.online} onValueChange={(v) => { void changeAlerts({ ...alerts, online: v }); }} /> : null}
+          {following ? <ToggleSwitch label={t('shop.favourite.offer')} value={alerts.offer} onValueChange={(v) => { void changeAlerts({ ...alerts, offer: v }); }} /> : null}
+          {following ? <ToggleSwitch label={t('shop.favourite.coupon')} value={alerts.coupon} onValueChange={(v) => { void changeAlerts({ ...alerts, coupon: v }); }} /> : null}
         </>
       ) : null}
 
