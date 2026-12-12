@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { colors, minHitArea, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, minHitArea, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
 
 export type ToggleSwitchProps = {
   value: boolean;
@@ -35,7 +35,7 @@ export const ToggleSwitch = ({ value, onValueChange, label, disabled = false }: 
       onPress={() => onValueChange(!value)}
       style={{ minHeight: minHitArea, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, opacity: disabled ? 0.5 : 1 }}
     >
-      <Text style={{ ...textStyles.body, flexShrink: 1 }}>{label}</Text>
+      <Text style={{ ...nativeText.body, flexShrink: 1 }}>{label}</Text>
       <Animated.View style={{ width: TRACK_W, height: TRACK_H, borderRadius: radius.pill, backgroundColor: trackColor, justifyContent: 'center' }}>
         <Animated.View style={{ position: 'absolute', left: knobLeft, width: KNOB, height: KNOB, borderRadius: radius.pill, backgroundColor: colors.toggleKnob }} />
       </Animated.View>
@@ -48,7 +48,7 @@ export const ToggleSwitch = ({ value, onValueChange, label, disabled = false }: 
 export const Screen = ({ title, children, scroll = false, safeTop = false }: { title?: string; children?: React.ReactNode; scroll?: boolean; safeTop?: boolean }) => {
   const body = (
     <>
-      {title ? <Text style={{ ...textStyles.h1 }}>{title}</Text> : null}
+      {title ? <Text style={{ ...nativeText.h1 }}>{title}</Text> : null}
       {children}
     </>
   );

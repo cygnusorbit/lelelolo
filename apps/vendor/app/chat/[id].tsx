@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
-import { colors, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, spacing, nativeText } from '@lelelolo/tokens';
 import { ChatThread } from '@lelelolo/ui';
 import { choosePhoto } from '../../src/state/device';
 import { useChat } from '../../src/state/AuthProvider';
@@ -10,7 +10,7 @@ export default function Chat() {
   const { messages, send, sendPhotos, photoUrl, error, userId, seenAtMs, otherTyping, typing } = useChat(id);
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      {error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error, padding: spacing.lg }}>{error}</Text> : null}
+      {error ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error, padding: spacing.lg }}>{error}</Text> : null}
       <ChatThread messages={messages} myUserId={userId} onSend={send} pickPhoto={choosePhoto} onSendPhotos={sendPhotos} photoUrl={photoUrl} seenAtMs={seenAtMs} otherTyping={otherTyping} onTyping={typing} />
     </View>
   );

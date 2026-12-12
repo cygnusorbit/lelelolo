@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { translate } from '@lelelolo/i18n';
-import { colors, fontSizes, minHitArea, radius, scaledToText, sizes, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, fontSizes, minHitArea, radius, scaledToText, sizes, spacing, nativeText } from '@lelelolo/tokens';
 import {
   MAX_CUSTOMER_NOTE, MAX_REVIEW_BODY, MAX_REVIEW_PHOTOS, MAX_REVIEW_TAGS, ratingBarShares, reviewDateText, reviewReasonLabel, reviewReasons, reviewSortLabel, reviewSorts,
   reviewTagLabel, toggleReviewTag, topTags, type RatingStats, type ReviewDraft, type ReviewReason, type ReviewSort, type ReviewView,
@@ -32,7 +32,7 @@ export const StarInput = ({ value, onChange, disabled = false }: { value: number
         key={n} accessibilityRole="button" accessibilityLabel={translate('review.starsLabel', { n })} accessibilityState={{ selected: n === value, disabled }}
         disabled={disabled} onPress={() => onChange(n)} style={{ minWidth: minHitArea, minHeight: minHitArea, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Text style={{ ...textStyles.h1, color: n <= value ? colors.warning : colors.border }}>★</Text>
+        <Text style={{ ...nativeText.h1, color: n <= value ? colors.warning : colors.border }}>★</Text>
       </Pressable>
     ))}
   </View>
@@ -52,7 +52,7 @@ export const ReviewSummary = ({ stats, stars, onStars, tag, onTag }: ReviewSumma
   return (
     <Card>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-        <Text style={{ ...textStyles.h1 }}>{stats.average === null ? '–' : (Math.round(stats.average * 10) / 10).toFixed(1)}</Text>
+        <Text style={{ ...nativeText.h1 }}>{stats.average === null ? '–' : (Math.round(stats.average * 10) / 10).toFixed(1)}</Text>
         <View>
           <StarRating value={stats.average ?? 0} />
           <Caption>{translate('review.count', { n: stats.count })}</Caption>
@@ -63,11 +63,11 @@ export const ReviewSummary = ({ stats, stars, onStars, tag, onTag }: ReviewSumma
           key={b.stars} accessibilityRole="button" accessibilityState={{ selected: stars === b.stars }} accessibilityLabel={`${translate('review.starsLabel', { n: b.stars })}: ${b.count}`}
           onPress={() => onStars(stars === b.stars ? null : b.stars)} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: minHitArea }}
         >
-          <Text style={{ ...(stars === b.stars ? textStyles.h3 : textStyles.body), color: stars === b.stars ? colors.primaryInk : colors.text, minWidth: scaledToText(sizes.labelColumn / 2) }}>{b.stars} ★</Text>
+          <Text style={{ ...(stars === b.stars ? nativeText.h3 : nativeText.body), color: stars === b.stars ? colors.primaryInk : colors.text, minWidth: scaledToText(sizes.labelColumn / 2) }}>{b.stars} ★</Text>
           <View style={{ flex: 1, height: spacing.sm, backgroundColor: colors.border, borderRadius: radius.pill }}>
             <View style={{ width: `${Math.round(b.share * 100)}%`, height: spacing.sm, backgroundColor: stars === b.stars ? colors.primary : colors.warning, borderRadius: radius.pill }} />
           </View>
-          <Text style={{ ...textStyles.caption, minWidth: spacing.xl, textAlign: 'right' }}>{b.count}</Text>
+          <Text style={{ ...nativeText.caption, minWidth: spacing.xl, textAlign: 'right' }}>{b.count}</Text>
         </Pressable>
       ))}
       {tags.length > 0 ? (
@@ -92,8 +92,8 @@ export const ReviewCard = ({ review, footer }: { review: ReviewCardItem; footer?
       <Caption>{reviewDateText(review.createdAtMs)}</Caption>
     </View>
     <Caption>{review.reviewerReviewCount > 0 ? translate('review.reviewerCount', { name: review.reviewerName, n: review.reviewerReviewCount }) : review.reviewerName}</Caption>
-    {review.hidden ? <Text style={{ ...textStyles.caption, color: colors.warning }}>{translate('review.hiddenNote')}</Text> : null}
-    {review.body !== '' ? <Text style={{ ...textStyles.body }}>{review.body}</Text> : null}
+    {review.hidden ? <Text style={{ ...nativeText.caption, color: colors.warning }}>{translate('review.hiddenNote')}</Text> : null}
+    {review.body !== '' ? <Text style={{ ...nativeText.body }}>{review.body}</Text> : null}
     {review.tags.length > 0 ? <Caption>{review.tags.map(reviewTagLabel).join(' · ')}</Caption> : null}
     {review.photoUrls.length > 0 ? (
       <Wrap>
@@ -102,8 +102,8 @@ export const ReviewCard = ({ review, footer }: { review: ReviewCardItem; footer?
     ) : null}
     {review.vendorReply ? (
       <View style={{ backgroundColor: colors.background, borderRadius: radius.md, padding: spacing.md, gap: spacing.xs, borderWidth: sizes.borderThin, borderColor: colors.border }}>
-        <Text style={{ ...textStyles.label }}>{translate('review.shopReply')}</Text>
-        <Text style={{ ...textStyles.body }}>{review.vendorReply}</Text>
+        <Text style={{ ...nativeText.label }}>{translate('review.shopReply')}</Text>
+        <Text style={{ ...nativeText.body }}>{review.vendorReply}</Text>
       </View>
     ) : null}
     {footer}
@@ -152,7 +152,7 @@ export const ReviewList = (props: ReviewListProps) => {
         <Wrap>{reviewSorts.map((s) => <Button key={s} label={reviewSortLabel[s]} variant={s === sort ? 'primary' : 'secondary'} onPress={() => onSort(s)} />)}</Wrap>
         <ToggleSwitch label={translate('review.withPhotos')} value={withPhotos} onValueChange={onWithPhotos} />
       </View>
-      {note ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.bodyMuted }}>{note}</Text> : null}
+      {note ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.bodyMuted }}>{note}</Text> : null}
       {items.map((r) => (
         <ReviewCard
           key={r.id} review={r}
@@ -175,7 +175,7 @@ export const ReviewList = (props: ReviewListProps) => {
       ))}
       {loading ? <Caption>{translate('common.loading')}</Caption> : null}
       {!loading && items.length === 0 && !error ? <Caption>{translate('review.noMatch')}</Caption> : null}
-      {error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{error}</Text> : null}
+      {error ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{error}</Text> : null}
       {hasMore && !loading ? <Button label={translate('review.more')} variant="secondary" onPress={onLoadMore} /> : null}
     </View>
   );
@@ -209,14 +209,14 @@ export const WriteReviewCard = ({ draft, onChange, tagCodes, pickPhoto, onSubmit
     <Card>
       <H2>{translate('review.write.title')}</H2>
       <Caption>{translate('review.write.public')}</Caption>
-      <Text style={{ ...textStyles.h3 }}>{translate('review.write.rating')}</Text>
+      <Text style={{ ...nativeText.h3 }}>{translate('review.write.rating')}</Text>
       <StarInput value={draft.rating} onChange={(rating) => onChange({ ...draft, rating })} disabled={busy} />
       <TextField label={translate('review.write.body')} value={draft.body} onChangeText={(body) => onChange({ ...draft, body })} maxLength={MAX_REVIEW_BODY} multiline />
-      <Text style={{ ...textStyles.h3 }}>{translate('review.write.tags', { n: MAX_REVIEW_TAGS })}</Text>
+      <Text style={{ ...nativeText.h3 }}>{translate('review.write.tags', { n: MAX_REVIEW_TAGS })}</Text>
       {tagCodes.map((code) => (
         <ToggleSwitch key={code} label={reviewTagLabel(code)} value={draft.tags.includes(code)} disabled={busy || (full && !draft.tags.includes(code))} onValueChange={() => onChange({ ...draft, tags: toggleReviewTag(draft.tags, code) })} />
       ))}
-      <Text style={{ ...textStyles.h3 }}>{translate('review.write.photos', { n: MAX_REVIEW_PHOTOS })}</Text>
+      <Text style={{ ...nativeText.h3 }}>{translate('review.write.photos', { n: MAX_REVIEW_PHOTOS })}</Text>
       {draft.photoUris.length > 0 ? (
         <Wrap>
           {draft.photoUris.map((uri, i) => (
@@ -228,7 +228,7 @@ export const WriteReviewCard = ({ draft, onChange, tagCodes, pickPhoto, onSubmit
         </Wrap>
       ) : null}
       {draft.photoUris.length < MAX_REVIEW_PHOTOS ? <Button label={translate('review.write.addPhoto')} variant="secondary" disabled={busy} onPress={() => { void addPhoto(); }} /> : null}
-      {photoProblem ?? error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{photoProblem ?? error}</Text> : null}
+      {photoProblem ?? error ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{photoProblem ?? error}</Text> : null}
       <Button label={busy ? translate('review.write.posting') : translate('review.write.submit')} disabled={busy || draft.rating < 1} onPress={onSubmit} />
     </Card>
   );
@@ -247,7 +247,7 @@ export const RateCustomerCard = ({ rating, note, onRating, onNote, onSubmit, bus
     <Caption>{translate('rate.private')}</Caption>
     <StarInput value={rating} onChange={onRating} disabled={busy} />
     <TextField label={translate('rate.note')} value={note} onChangeText={onNote} maxLength={MAX_CUSTOMER_NOTE} />
-    {error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{error}</Text> : null}
+    {error ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{error}</Text> : null}
     <Button label={translate('rate.save')} disabled={busy || rating < 1} onPress={onSubmit} />
   </Card>
 );

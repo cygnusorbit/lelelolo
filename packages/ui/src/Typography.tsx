@@ -1,15 +1,17 @@
 import { Text, type TextProps } from 'react-native';
-import { textStyles, type TextRole } from '@lelelolo/tokens';
+import { nativeText, type TextRole } from '@lelelolo/tokens';
 
-/** Text in one of the shared roles (packages/tokens: textStyles; the prop is `variant` because Text already has a `role`). Size, weight, colour and font come from the role; `style` may add layout, never a new size or weight. */
-export const AppText = ({ variant, style, ...rest }: TextProps & { variant: TextRole }) => <Text {...rest} style={[textStyles[variant], style]} />;
+/** Text in one of the shared roles (packages/tokens: nativeText; the prop is `variant` because Text already has a `role`). Size, weight, colour and font come from the role; `style` may add layout, never a new size or weight. */
+export const AppText = ({ variant, style, ...rest }: TextProps & { variant: TextRole }) => <Text {...rest} style={[nativeText[variant], style]} />;
 
 /** Screen title. */
 export const H1 = (p: TextProps) => <AppText accessibilityRole="header" {...p} variant="h1" />;
 /** Section title. */
 export const H2 = (p: TextProps) => <AppText accessibilityRole="header" {...p} variant="h2" />;
-/** Card, row or field title. */
+/** Card, list item or field title (16 semibold). */
 export const H3 = (p: TextProps) => <AppText {...p} variant="h3" />;
+/** Menu row label (16 regular). */
+export const Row = (p: TextProps) => <AppText {...p} variant="row" />;
 export const Body = (p: TextProps) => <AppText {...p} variant="body" />;
 /** Helper and secondary text at body size. */
 export const Muted = (p: TextProps) => <AppText {...p} variant="bodyMuted" />;

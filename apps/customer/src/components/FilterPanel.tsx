@@ -1,7 +1,7 @@
 import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useT, type TranslationKey } from '@lelelolo/i18n';
-import { colors, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, spacing, nativeText } from '@lelelolo/tokens';
 import { Button, StepSlider, ToggleSwitch } from '@lelelolo/ui';
 import type { SortKey } from '@lelelolo/discovery';
 import type { CategoryInfo } from '../data/seed';
@@ -39,7 +39,7 @@ const SORTS: ReadonlyArray<{ key: SortKey; label: TranslationKey }> = [
 ];
 
 const Heading = ({ children }: { children: string }) => (
-  <Text style={{ ...textStyles.label, color: colors.textMuted, marginTop: spacing.lg }}>{children.toUpperCase()}</Text>
+  <Text style={{ ...nativeText.label, color: colors.textMuted, marginTop: spacing.lg }}>{children.toUpperCase()}</Text>
 );
 
 /** Slide toggles instead of check marks (project rule 4). Counts follow the radius and the other filters. */
@@ -83,7 +83,7 @@ export const FilterPanel = (p: Props) => {
       <Button label={t('f.any')} variant={p.minRating === undefined ? 'primary' : 'secondary'} onPress={() => p.onMinRating(undefined)} />
       {RATING_STEPS.map((r) => <Button key={r} label={t('f.ratingAtLeast', { n: r })} variant={p.minRating === r ? 'primary' : 'secondary'} onPress={() => p.onMinRating(r)} />)}
     </View>
-    <Text style={{ ...textStyles.caption }}>{t('f.ratingHint')}</Text>
+    <Text style={{ ...nativeText.caption }}>{t('f.ratingHint')}</Text>
 
     <Heading>{t('f.sortBy')}</Heading>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>

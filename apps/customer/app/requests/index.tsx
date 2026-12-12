@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { spacing, textStyles } from '@lelelolo/tokens';
+import { spacing, nativeText } from '@lelelolo/tokens';
 import { requestStatusText } from '@lelelolo/types';
 import { Button, EmptyState, RequestListItem, Screen } from '@lelelolo/ui';
 import { useAuth, useCategories, useMyRequests } from '../../src/state/session';
@@ -25,9 +25,9 @@ export default function MyRequests() {
 
   return (
     <Screen scroll>
-      {!configured ? <Text style={{ ...textStyles.bodyMuted }}>{t('c.reqs.notConnected')}</Text> : null}
+      {!configured ? <Text style={{ ...nativeText.bodyMuted }}>{t('c.reqs.notConnected')}</Text> : null}
       {configured && status === 'signed_out' ? <Button label={t('c.reqs.signInToSee')} onPress={() => router.push('/sign-in')} /> : null}
-      {error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{error}</Text> : null}
+      {error ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{error}</Text> : null}
       {requests && requests.length === 0 ? <EmptyState title={t('c.reqs.empty')} /> : null}
       <View style={{ gap: spacing.md }}>
         {requests ? requests.map((r) => (

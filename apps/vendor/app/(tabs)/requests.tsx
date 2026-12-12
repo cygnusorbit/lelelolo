@@ -2,7 +2,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Text, Vibration, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { spacing, textStyles } from '@lelelolo/tokens';
+import { spacing, nativeText } from '@lelelolo/tokens';
 import { etaMinutes, formatBaht, formatCountdown, formatDistance, freshRequestIds, paymentLabel, requestSecondsLeft, type OpenRequestView } from '@lelelolo/types';
 import { Button, Card, EmptyState, Screen, TextField } from '@lelelolo/ui';
 import { bahtToMinor } from '@lelelolo/vendor-core';
@@ -43,18 +43,18 @@ const OfferForm = ({ request, categoryName, nowMs, onDone }: { request: OpenRequ
 
   return (
     <Card>
-      <Text style={{ ...textStyles.h2 }}>{categoryName}</Text>
-      <Text style={{ ...textStyles.bodyMuted }}>
+      <Text style={{ ...nativeText.h2 }}>{categoryName}</Text>
+      <Text style={{ ...nativeText.bodyMuted }}>
         {t('vr.line', { distance: formatDistance(request.distanceM), method: paymentLabel[request.paymentMethod], budget: request.budgetMinor !== null ? t('vr.budget', { amount: formatBaht(request.budgetMinor) }) : '', time: formatCountdown(requestSecondsLeft(request.expiresAtMs, nowMs)) })}
       </Text>
-      {request.note ? <Text style={{ ...textStyles.body }}>{request.note}</Text> : null}
-      {request.myOfferStatus === 'chosen' ? <Text style={{ ...textStyles.success }}>{t('vr.chosen')}</Text> : null}
-      {request.myOfferStatus === 'declined' ? <Text style={{ ...textStyles.bodyMuted }}>{t('vr.declined')}</Text> : null}
+      {request.note ? <Text style={{ ...nativeText.body }}>{request.note}</Text> : null}
+      {request.myOfferStatus === 'chosen' ? <Text style={{ ...nativeText.success }}>{t('vr.chosen')}</Text> : null}
+      {request.myOfferStatus === 'declined' ? <Text style={{ ...nativeText.bodyMuted }}>{t('vr.declined')}</Text> : null}
       {request.myOfferStatus === 'chosen' || request.myOfferStatus === 'declined' ? null : (
         <>
           <TextField label={t('vr.yourPrice')} value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="400" />
           <TextField label={t('vr.minutes')} value={minutes} onChangeText={setMinutes} keyboardType="number-pad" />
-          {problem ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{problem}</Text> : null}
+          {problem ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{problem}</Text> : null}
           <Button label={busy ? t('common.sending') : offered ? t('vr.update') : withdrawn ? t('vr.again') : t('vr.send')} onPress={() => { void send(); }} disabled={busy} />
           {offered ? <Button label={t('vr.withdraw')} variant="secondary" onPress={() => { void withdraw(); }} disabled={busy} /> : null}
         </>
@@ -87,13 +87,13 @@ export default function Requests() {
     <Screen scroll>
       {!canAnswer ? (
         <View style={{ gap: spacing.sm }}>
-          <Text style={{ ...textStyles.bodyMuted }}>{t('vr.goOnline')}</Text>
+          <Text style={{ ...nativeText.bodyMuted }}>{t('vr.goOnline')}</Text>
           <Button label={t('vr.backToShop')} variant="secondary" onPress={() => router.replace('/')} />
         </View>
       ) : null}
       {canAnswer && requests.length === 0 ? <EmptyState title={t('vr.none')} /> : null}
       {requests.map((r) => <OfferForm key={r.id} request={r} categoryName={categories.find((c) => c.id === r.categoryId)?.name ?? t('vr.service')} nowMs={nowMs} onDone={reload} />)}
-      {error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{error}</Text> : null}
+      {error ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{error}</Text> : null}
     </Screen>
   );
 }

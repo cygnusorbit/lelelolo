@@ -3,9 +3,9 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { displayRating, type SearchResult } from '@lelelolo/discovery';
-import { colors, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
 import { formatDistance, sortOrdersForInbox, type CustomerWidget, type Progress, type PromoView } from '@lelelolo/types';
-import { AppIcon, Banner, Button, EmptyState, OrderListItem, ProgressCard, PromoCarousel, SectionHeader, ServiceTile, TileGrid, WalletStrip } from '@lelelolo/ui';
+import { AppIcon, Banner, Button, cardBoxStyle, EmptyState, OrderListItem, ProgressCard, PromoCarousel, SectionHeader, ServiceTile, TileGrid, WalletStrip } from '@lelelolo/ui';
 import { useCatalog, type Catalog } from '../data/useCatalog';
 import { useApis, useAuth, useOrders } from '../state/session';
 import { useLookAround } from '../state/useLookAround';
@@ -130,7 +130,7 @@ const NearbyCard = ({ vendor, categoryName, photoUrl, onPress }: { vendor: Searc
       accessibilityRole="button"
       accessibilityLabel={`${vendor.name}, ${categoryName}, ${formatDistance(vendor.distanceM)}`}
       onPress={onPress}
-      style={({ pressed }) => ({ width: sizes.railCard, backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.xs, borderWidth: sizes.borderThin, borderColor: colors.border, opacity: pressed ? 0.85 : 1 })}
+      style={({ pressed }) => ({ ...cardBoxStyle(), width: sizes.railCard, gap: spacing.xs, opacity: pressed ? 0.85 : 1 })}
     >
       {photoUrl ? (
         <Image accessibilityIgnoresInvertColors source={{ uri: photoUrl }} style={{ width: '100%', height: sizes.cardPhoto, borderRadius: radius.md, backgroundColor: colors.primarySoft }} />
@@ -139,9 +139,9 @@ const NearbyCard = ({ vendor, categoryName, photoUrl, onPress }: { vendor: Searc
           <AppIcon name={categoryIcon(categoryName)} size={sizes.tileIcon} color={colors.primaryInk} />
         </View>
       )}
-      <Text numberOfLines={1} style={{ ...textStyles.h3 }}>{vendor.name}</Text>
-      <Text numberOfLines={1} style={{ ...textStyles.caption }}>{categoryName} · {formatDistance(vendor.distanceM)}</Text>
-      <Text numberOfLines={1} style={{ ...textStyles.caption, color: colors.text }}>{rating === null ? t('v.new') : `★ ${rating} (${vendor.reviewCount})`} · {formatPrice(vendor.minPriceMinor)}</Text>
+      <Text numberOfLines={1} style={{ ...nativeText.h3 }}>{vendor.name}</Text>
+      <Text numberOfLines={1} style={{ ...nativeText.caption }}>{categoryName} · {formatDistance(vendor.distanceM)}</Text>
+      <Text numberOfLines={1} style={{ ...nativeText.caption, color: colors.text }}>{rating === null ? t('v.new') : `★ ${rating} (${vendor.reviewCount})`} · {formatPrice(vendor.minPriceMinor)}</Text>
     </Pressable>
   );
 };
@@ -168,13 +168,13 @@ const MapPreview = ({ data }: { data: HomeData }) => {
   const router = useRouter();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={t('home.map.open')} onPress={() => router.push('/look-around')}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, backgroundColor: colors.surface, borderRadius: radius.lg, padding: spacing.lg, borderWidth: sizes.borderThin, borderColor: colors.border }}>
+      <View style={{ ...cardBoxStyle(), flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
         <View style={{ width: sizes.tile, height: sizes.tile, borderRadius: radius.lg, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
           <AppIcon name="map-outline" size={sizes.tileIcon} color={colors.primaryInk} />
         </View>
         <View style={{ flex: 1, gap: spacing.xs }}>
-          <Text style={{ ...textStyles.h2 }}>{t('c.home.title')}</Text>
-          <Text style={{ ...textStyles.bodyMuted }}>{t('home.map.body', { n: data.nearby.length })}</Text>
+          <Text style={{ ...nativeText.h2 }}>{t('c.home.title')}</Text>
+          <Text style={{ ...nativeText.bodyMuted }}>{t('home.map.body', { n: data.nearby.length })}</Text>
         </View>
         <AppIcon name="chevron-forward" color={colors.textMuted} />
       </View>

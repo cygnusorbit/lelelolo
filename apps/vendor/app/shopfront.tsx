@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { colors, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, spacing, nativeText } from '@lelelolo/tokens';
 import { emptyCouponDraft, formatBaht, sortBySection, type CouponDraft, type CouponView, type OfferFront, type SectionView } from '@lelelolo/types';
 import { Button, Card, Screen, TextField, ToggleSwitch, confirmAction, H2 } from '@lelelolo/ui';
 import { ShopColour } from '../src/components/ShopColour';
@@ -24,7 +24,7 @@ const ItemEditor = ({ offer, sections, onSave }: { offer: OfferFront; sections: 
   };
   return (
     <Card>
-      <Text style={{ ...textStyles.h3 }}>{offer.title} · {formatBaht(offer.priceMinor)}</Text>
+      <Text style={{ ...nativeText.h3 }}>{offer.title} · {formatBaht(offer.priceMinor)}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         <Button label={t('shop.sections.none')} variant={sectionId === null ? 'primary' : 'secondary'} onPress={() => setSectionId(null)} />
         {sections.map((s) => <Button key={s.id} label={s.title} variant={sectionId === s.id ? 'primary' : 'secondary'} onPress={() => setSectionId(s.id)} />)}
@@ -32,7 +32,7 @@ const ItemEditor = ({ offer, sections, onSave }: { offer: OfferFront; sections: 
       <TextField label={t('shop.stock')} value={stock} onChangeText={setStock} keyboardType="number-pad" placeholder={t('shop.stock.hint')} maxLength={5} />
       <ToggleSwitch label={t('shop.available')} value={available} onValueChange={setAvailable} />
       <Button label={t('shop.saveItem')} variant="secondary" onPress={() => { void save(); }} />
-      {message ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.caption, color: message.bad ? colors.danger : colors.textMuted }}>{message.text}</Text> : null}
+      {message ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.caption, color: message.bad ? colors.danger : colors.textMuted }}>{message.text}</Text> : null}
     </Card>
   );
 };
@@ -70,12 +70,12 @@ export default function ShopFront() {
     if (r.ok) { after?.(); setInfo(t('shop.saved')); await load(); } else setError(r.message ?? null);
   };
   const ordered = useMemo(() => sortBySection(offers, sections), [offers, sections]);
-  if (!apis) return <Screen><Text style={{ ...textStyles.bodyMuted }}>{t('common.loading')}</Text></Screen>;
+  if (!apis) return <Screen><Text style={{ ...nativeText.bodyMuted }}>{t('common.loading')}</Text></Screen>;
 
   return (
     <Screen scroll>
-      {error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{error}</Text> : null}
-      {info ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.bodyMuted }}>{info}</Text> : null}
+      {error ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{error}</Text> : null}
+      {info ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.bodyMuted }}>{info}</Text> : null}
 
       <H2>{t('shop.images')}</H2>
       <ShopImages />
@@ -94,7 +94,7 @@ export default function ShopFront() {
       <Card>
         {sections.map((s) => (
           <View key={s.id} style={{ gap: spacing.sm }}>
-            <Text style={{ ...textStyles.body }}>{s.title}</Text>
+            <Text style={{ ...nativeText.body }}>{s.title}</Text>
             <Button label={t('shop.sections.delete')} variant="secondary" onPress={() => { void (async () => { if (await confirmAction(t('shop.sections.delete'), s.title, t('shop.sections.delete'))) await act(apis.shopFront.deleteSection(s.id)); })(); }} />
           </View>
         ))}
@@ -110,9 +110,9 @@ export default function ShopFront() {
 
       <H2>{t('shop.coupons')}</H2>
       <Card>
-        {coupons.length === 0 ? <Text style={{ ...textStyles.bodyMuted }}>{t('shop.coupons.none')}</Text> : coupons.map((c) => (
+        {coupons.length === 0 ? <Text style={{ ...nativeText.bodyMuted }}>{t('shop.coupons.none')}</Text> : coupons.map((c) => (
           <View key={c.id} style={{ gap: spacing.xs }}>
-            <Text style={{ ...textStyles.body }}>{t('shop.coupons.line', { code: c.code, what: c.percentOff !== null ? t('shop.coupons.pct', { n: c.percentOff }) : t('shop.coupons.baht', { n: (c.amountOffMinor ?? 0) / 100 }), used: c.usedCount })}</Text>
+            <Text style={{ ...nativeText.body }}>{t('shop.coupons.line', { code: c.code, what: c.percentOff !== null ? t('shop.coupons.pct', { n: c.percentOff }) : t('shop.coupons.baht', { n: (c.amountOffMinor ?? 0) / 100 }), used: c.usedCount })}</Text>
             <ToggleSwitch label={t('shop.coupons.on')} value={c.active} onValueChange={(on) => {
               const kind = c.percentOff !== null ? 'percent' : 'amount';
               void act(apis.shopFront.saveCoupon(c.id, { code: c.code, kind, value: String(c.percentOff ?? (c.amountOffMinor ?? 0) / 100), minTotalBaht: String(c.minTotalMinor / 100), maxUses: c.maxUses === null ? '' : String(c.maxUses) }, on));

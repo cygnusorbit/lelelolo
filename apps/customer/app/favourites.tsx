@@ -2,7 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { Text } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { textStyles } from '@lelelolo/tokens';
+import { nativeText } from '@lelelolo/tokens';
 import type { FavouriteView } from '@lelelolo/types';
 import { EmptyState, MenuGroup, MenuRow, Screen } from '@lelelolo/ui';
 import { useCatalog } from '../src/data/useCatalog';
@@ -31,8 +31,8 @@ export default function Favourites() {
   const listed = (ids ?? []).flatMap((f) => { const v = shops.get(f.vendorId); return v ? [{ ...f, shop: v }] : []; });
   return (
     <Screen scroll>
-      {error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{error}</Text> : null}
-      {ids === null && !error ? <Text style={{ ...textStyles.bodyMuted }}>{t('common.loading')}</Text> : null}
+      {error ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{error}</Text> : null}
+      {ids === null && !error ? <Text style={{ ...nativeText.bodyMuted }}>{t('common.loading')}</Text> : null}
       {ids !== null && listed.length === 0 ? <EmptyState title={t('fav.empty')} help={t('fav.emptyHelp')} actionLabel={t('home.seeAll')} onAction={() => router.push('/look-around')} /> : null}
       {listed.length > 0 ? (
         <MenuGroup>

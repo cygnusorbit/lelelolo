@@ -1,7 +1,7 @@
 import { Component, type ReactNode } from 'react';
 import { Text, View } from 'react-native';
 import { translate } from '@lelelolo/i18n';
-import { spacing, textStyles } from '@lelelolo/tokens';
+import { spacing, nativeText } from '@lelelolo/tokens';
 import { Button } from '@lelelolo/ui';
 
 type Props = { children: ReactNode; onUseGrid: () => void };
@@ -26,8 +26,8 @@ export class MapBoundary extends Component<Props, State> {
     if (this.state.message === null) return this.props.children;
     return (
       <View style={{ flex: 1, padding: spacing.lg, gap: spacing.md, justifyContent: 'center' }}>
-        <Text accessibilityLiveRegion="polite" style={{ ...textStyles.h3 }}>{translate('v.mapFailed')}</Text>
-        <Text style={{ ...textStyles.caption }}>{this.state.message}</Text>
+        <Text accessibilityLiveRegion="polite" style={{ ...nativeText.h3 }}>{translate('v.mapFailed')}</Text>
+        <Text style={{ ...nativeText.caption }}>{this.state.message}</Text>
         <Button label={translate('v.gridInstead')} onPress={this.props.onUseGrid} />
       </View>
     );

@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { colors, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, spacing, nativeText } from '@lelelolo/tokens';
 import { customerCanCancel, distanceMeters, photoLabel } from '@lelelolo/types';
 import { Button, Card, OrderDetailView, PhotoGrid, Screen, TrackingCard, confirmAction } from '@lelelolo/ui';
 import { OrderReview } from '../../src/components/OrderReview';
@@ -32,7 +32,7 @@ export default function OrderDetail() {
     return () => { alive = false; clearInterval(t); };
   }, [onTheWay]);
 
-  if (!detail) return <Screen><Text style={{ ...textStyles.body, color: error ? colors.danger : colors.textMuted }}>{error ?? t('common.loading')}</Text></Screen>;
+  if (!detail) return <Screen><Text style={{ ...nativeText.body, color: error ? colors.danger : colors.textMuted }}>{error ?? t('common.loading')}</Text></Screen>;
   const { order } = detail;
 
   const decide = async (extraId: string, decision: 'approved' | 'declined') => {
@@ -60,8 +60,8 @@ export default function OrderDetail() {
         )}
       />
       {onTheWay ? <TrackingCard distanceM={vendorLocation && mine ? distanceMeters(vendorLocation, mine) : null} updatedAtMs={vendorLocation?.updatedAtMs ?? null} nowMs={nowMs} /> : null}
-      {photos.length > 0 ? <Card><Text style={{ ...textStyles.h2 }}>{t('common.photos')}</Text><PhotoGrid photos={photos.map((p) => ({ id: p.id, url: p.url, label: photoLabel[p.kind] }))} /></Card> : null}
-      {problem ?? error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{problem ?? error}</Text> : null}
+      {photos.length > 0 ? <Card><Text style={{ ...nativeText.h2 }}>{t('common.photos')}</Text><PhotoGrid photos={photos.map((p) => ({ id: p.id, url: p.url, label: photoLabel[p.kind] }))} /></Card> : null}
+      {problem ?? error ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{problem ?? error}</Text> : null}
       <OrderTrust order={order} onChanged={() => { void reload(); }} />
       {order.status === 'done' ? <OrderReview orderId={order.id} /> : null}
       {conversationId ? <Button label={t('c.order.chat')} variant="secondary" onPress={() => router.push({ pathname: '/chat/[id]', params: { id: conversationId } })} /> : null}

@@ -2,7 +2,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { colors, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
 import type { ShopImageKind } from '@lelelolo/supabase';
 import { Button, Card } from '@lelelolo/ui';
 import { useApis, useAuth } from '../state/AuthProvider';
@@ -44,7 +44,7 @@ export const ShopImages = () => {
   if (!apis) return null;
   return (
     <Card>
-      <Text style={{ ...textStyles.caption }}>{t('shop.images.hint')}</Text>
+      <Text style={{ ...nativeText.caption }}>{t('shop.images.hint')}</Text>
       {paths.banner ? <Image accessibilityIgnoresInvertColors source={{ uri: apis.shopFront.imageUrl(paths.banner) }} style={{ width: '100%', height: sizes.promoCard, borderRadius: radius.md, backgroundColor: colors.border }} /> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         <Button label={t(paths.banner ? 'shop.images.changeBanner' : 'shop.images.addBanner')} variant="secondary" onPress={() => { void pick('banner'); }} />
@@ -55,7 +55,7 @@ export const ShopImages = () => {
         <Button label={t(paths.logo ? 'shop.images.changeLogo' : 'shop.images.addLogo')} variant="secondary" onPress={() => { void pick('logo'); }} />
         {paths.logo ? <Button label={t('shop.images.remove')} variant="secondary" onPress={() => { void remove('logo'); }} /> : null}
       </View>
-      {message ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.caption }}>{message}</Text> : null}
+      {message ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.caption }}>{message}</Text> : null}
     </Card>
   );
 };

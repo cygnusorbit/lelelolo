@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { labelMap, useT } from '@lelelolo/i18n';
-import { colors, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
 import { paymentLabel, paymentMethods, serviceLocations, type PaymentMethodValue, type ServiceLocationValue } from '@lelelolo/types';
 import { Button, Screen, TextField, ToggleSwitch } from '@lelelolo/ui';
 import { bahtToMinor, minorToBaht, OfferDraftSchema } from '@lelelolo/vendor-core';
@@ -37,27 +37,27 @@ export default function Catalog() {
     <Screen scroll>
       {state.offers.map((o, i) => (
         <View key={`${o.title}-${i}`} style={{ backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.md, gap: spacing.xs, borderWidth: sizes.borderThin, borderColor: colors.border }}>
-          <Text style={{ ...textStyles.h2 }}>{o.title}</Text>
-          <Text style={{ ...textStyles.bodyMuted }}>{o.priceIsFrom ? t('vc.from') : ''}฿{minorToBaht(o.priceMinor)}{o.durationMinutes ? t('vc.minShort', { n: o.durationMinutes }) : ''} · {LOCATION_LABEL[o.serviceLocation]}</Text>
+          <Text style={{ ...nativeText.h2 }}>{o.title}</Text>
+          <Text style={{ ...nativeText.bodyMuted }}>{o.priceIsFrom ? t('vc.from') : ''}฿{minorToBaht(o.priceMinor)}{o.durationMinutes ? t('vc.minShort', { n: o.durationMinutes }) : ''} · {LOCATION_LABEL[o.serviceLocation]}</Text>
           <ToggleSwitch label={o.active ? t('vc.shown') : t('vc.hidden')} value={o.active} onValueChange={() => dispatch({ type: 'toggle_offer', index: i })} />
           <Button label={t('vc.remove')} variant="secondary" onPress={() => dispatch({ type: 'remove_offer', index: i })} />
         </View>
       ))}
 
-      <Text style={{ ...textStyles.h2, marginTop: spacing.lg }}>{t('vc.addTitle')}</Text>
+      <Text style={{ ...nativeText.h2, marginTop: spacing.lg }}>{t('vc.addTitle')}</Text>
       <TextField label={t('vc.title')} value={title} onChangeText={setTitle} maxLength={120} />
       <TextField label={t('vc.priceBaht')} value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="350" />
       <TextField label={t('vc.duration')} value={duration} onChangeText={setDuration} keyboardType="number-pad" placeholder="60" maxLength={4} />
       <ToggleSwitch label={t('vc.isFrom')} value={isFrom} onValueChange={setIsFrom} />
-      <Text style={{ ...textStyles.h3 }}>{t('vc.where')}</Text>
+      <Text style={{ ...nativeText.h3 }}>{t('vc.where')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {serviceLocations.map((l) => <Button key={l} label={LOCATION_LABEL[l]} variant={l === location ? 'primary' : 'secondary'} onPress={() => setLocation(l)} />)}
       </View>
-      <Text style={{ ...textStyles.h3 }}>{t('vc.howPay')}</Text>
+      <Text style={{ ...nativeText.h3 }}>{t('vc.howPay')}</Text>
       {paymentMethods.map((m) => (
         <ToggleSwitch key={m} label={paymentLabel[m]} value={payments.includes(m)} onValueChange={(on) => setPayments((p) => (on ? [...p, m] : p.filter((x) => x !== m)))} />
       ))}
-      {error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{error}</Text> : null}
+      {error ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{error}</Text> : null}
       <Button label={t('vc.add')} onPress={add} />
     </Screen>
   );

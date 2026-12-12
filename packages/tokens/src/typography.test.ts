@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { applyPalette, applyTypography, colors, fontOnly, navTitleStyle, phoneTextMultiplierCap, scaledToText, textStyleFor, TOTAL_TEXT_CAP, currentTypography, defaultPalette, defaultTypography, fontFaceName, fontSizes, fontWeights, parseTypography, scaledFontSizes, textStyle, textStyles, TEXT_ROLES } from './index';
+import { applyPalette, applyTypography, colors, fontOnly, navTitleStyle, phoneTextMultiplierCap, scaledToText, textStyleFor, TOTAL_TEXT_CAP, currentTypography, defaultPalette, defaultTypography, fontFaceName, fontSizes, fontWeights, parseTypography, scaledFontSizes, textStyle, textStyles, TEXT_ROLES, nativeText, radius, sizes } from './index';
 
 afterEach(() => { applyTypography(defaultTypography); applyPalette(defaultPalette); });
 
@@ -48,7 +48,7 @@ describe('text settings', () => {
     expect(currentTypography()).toEqual(defaultTypography);
   });
   it('the default leaves the original sizes and weights', () => {
-    expect({ ...fontSizes }).toEqual({ caption: 12, body: 15, title: 18, headline: 24 });
+    expect({ ...fontSizes }).toEqual({ caption: 12, body: 14, large: 16, title: 18, headline: 24 });
     expect({ ...fontWeights }).toEqual({ regular: '400', medium: '500', semibold: '600', bold: '700' });
   });
   it('light and bold shift the four weights', () => {
@@ -65,8 +65,8 @@ describe('text settings', () => {
     expect(textStyle('h2')).toMatchObject({ fontFamily: 'Sarabun_700Bold', fontWeight: '400' });
   });
   it('the preview scale does not change what is in use', () => {
-    expect(scaledFontSizes(130)).toEqual({ caption: 16, body: 20, title: 23, headline: 31 });
-    expect(fontSizes.body).toBe(15);
+    expect(scaledFontSizes(130)).toEqual({ caption: 16, body: 18, large: 21, title: 23, headline: 31 });
+    expect(fontSizes.body).toBe(14);
   });
 });
 
@@ -98,5 +98,28 @@ describe('text that grows with the setting', () => {
     applyTypography({ textScalePct: 85, weight: 'standard', family: 'system' });
     expect(phoneTextMultiplierCap()).toBe(1.88);
     expect(TOTAL_TEXT_CAP).toBeGreaterThan(1.3);
+  });
+});
+
+describe('Grab standard', () => {
+  it('has eleven roles including the 16 regular menu row', () => {
+    expect(TEXT_ROLES).toHaveLength(11);
+    expect(textStyles.row).toMatchObject({ fontSize: 16, fontWeight: '400' });
+    expect(textStyles.h3).toMatchObject({ fontSize: 16, fontWeight: '600' });
+    expect(textStyles.bodyMuted.fontSize).toBe(14);
+    expect(textStyles.caption.fontSize).toBe(12);
+  });
+  it('the web styles carry no pixel line height but the phone styles do', () => {
+    expect('lineHeight' in textStyles.body).toBe(false);
+    expect(nativeText.body.lineHeight).toBe(18);
+    expect(nativeText.h1.lineHeight).toBe(30);
+    applyTypography({ textScalePct: 130, weight: 'standard', family: 'system' });
+    expect(nativeText.body.lineHeight).toBe(Math.round(18 * 1.3));
+  });
+  it('boxes use the Grab radii and heights', () => {
+    expect({ ...radius }).toEqual({ sm: 6, md: 12, lg: 16, xl: 24, pill: 999 });
+    expect(sizes.button).toBe(56);
+    expect(sizes.chip).toBe(36);
+    expect(sizes.searchBar).toBe(40);
   });
 });

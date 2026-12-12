@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Share, Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { colors, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, spacing, nativeText } from '@lelelolo/tokens';
 import {
   defaultNotificationPrefs, notificationTimeText, reportReasonLabel, reportReasons,
   type BlockedPerson, type NotificationPrefs, type NotificationView, type PlatformActions, type ReportReason,
@@ -14,7 +14,7 @@ import { ToggleSwitch } from './ToggleSwitch';
 import { H2 } from './Typography';
 
 const Note = ({ text, danger = false }: { text: string; danger?: boolean }) => (
-  <Text accessibilityLiveRegion="polite" style={{ ...textStyles.caption, color: danger ? colors.danger : colors.textMuted }}>{text}</Text>
+  <Text accessibilityLiveRegion="polite" style={{ ...nativeText.caption, color: danger ? colors.danger : colors.textMuted }}>{text}</Text>
 );
 
 /** The notification centre: newest first, unread ones stand out. Tapping one opens the order or chat it is about. */
@@ -27,8 +27,8 @@ export const NotificationList = ({ items, onOpen, onMarkAll }: { items: readonly
       {items.some((n) => !n.read) ? <Button label={t('plat.notif.markAll')} variant="secondary" onPress={onMarkAll} /> : null}
       {items.map((n) => (
         <Card key={n.id}>
-          <Text style={{ ...(n.read ? textStyles.body : textStyles.h3) }}>{n.title}</Text>
-          {n.body !== '' ? <Text style={{ ...textStyles.bodyMuted }}>{n.body}</Text> : null}
+          <Text style={{ ...(n.read ? nativeText.body : nativeText.h3) }}>{n.title}</Text>
+          {n.body !== '' ? <Text style={{ ...nativeText.bodyMuted }}>{n.body}</Text> : null}
           <Note text={notificationTimeText(n.createdAtMs)} />
           {n.orderId || n.conversationId ? <Button label={t('common.open')} variant="secondary" onPress={() => onOpen(n)} /> : null}
         </Card>
@@ -114,7 +114,7 @@ export const SettingsPanel = ({ actions }: { actions: PlatformActions }) => {
       <Card>
         {blocked.length === 0 ? <Note text={t('plat.blocked.none')} /> : blocked.map((b, i) => (
           <View key={b.id} style={{ gap: spacing.sm }}>
-            <Text style={{ ...textStyles.body }}>{t('plat.blocked.person', { n: i + 1 })}</Text>
+            <Text style={{ ...nativeText.body }}>{t('plat.blocked.person', { n: i + 1 })}</Text>
             <Button label={t('plat.unblock')} variant="secondary" onPress={() => { void run(() => actions.unblock(b.id), () => setBlocked((cur) => cur.filter((x) => x.id !== b.id))); }} disabled={busy} />
           </View>
         ))}

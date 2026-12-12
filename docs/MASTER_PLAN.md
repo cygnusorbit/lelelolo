@@ -340,3 +340,10 @@ Phase 3b/5/6 notes: a provider's shop is saved to Supabase automatically and sen
 Test pass (2026-12-10, TEST Supabase project, iOS Simulator): the migrations ran on the TEST project, the PostGIS search works, and the customer app completed Look Around, ordering, chat with a photo, Request now, tracking text, Done with proof and coins. The vendor-side steps of Request now, tracking and Done were run in the database as the vendor (row-level security and the real functions apply), because the vendor app could not be pointed at its own Metro server in that session. The Simulator map is Apple Maps, not Google Maps.
 
 Not yet verified: anything on a real iPhone (camera, location accuracy, push notifications), the vendor app's own screens for checklist steps 14, 16 and 18-20, the real SMS provider (test numbers only so far), payments (not built), Google Maps keys, and any production Supabase project. One map crash (bubblingEventTypes, react-native-maps marker in Expo Go) happened once and did not repeat; a MapBoundary now shows the error and offers the grid.
+
+## 16. Text and box standard (follows the Grab app, 2026-12-12)
+- Text has eleven roles: screen title 24 bold, section title 18 bold, card or field title and button label 16 semibold, menu row 16 regular, body and secondary body 14 regular, label 12 semibold, caption 12 regular grey, error/success/warning 14. Default font Inter, headings bold; Thai falls back to the phone's Thai font. Size, weight and font family stay editable by the Master (Appearance > Text).
+- Colours stay the admin-editable palette; only sizes, weights, radii and heights follow Grab.
+- Boxes: cards white with a 1 px border, radius 16 and padding 16; big cards, sheets and heroes radius 24; main button 56 tall, pill, full width; small button 32; search bar 40; chip 36; list row about 52; tag radius 6; screen padding 16.
+- A message alone (nothing yet, nothing near you) is plain grey 14 text, centred, never a heading or card.
+

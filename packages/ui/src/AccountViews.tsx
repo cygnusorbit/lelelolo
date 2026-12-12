@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Linking, Platform, Pressable, ScrollView, Share, Text, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { colors, minHitArea, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, minHitArea, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
 import {
   dialable, formatBaht, lineChatUrl, initialOf, paymentLabel, paymentMethods, placeKindLabel, placeKinds, placeProblem, profileProblem, sortPlaces, sosMessage,
   type AccountSettings, type Brand, type EmergencyContact, type FeedbackKind, type MyProfile, type PaymentMethodValue, type PlaceDraft, type PlaceKind,
@@ -23,7 +23,7 @@ type Result = { ok: true } | { ok: false; message: string };
 type ResultOf<T> = { ok: true; data: T } | { ok: false; message: string };
 
 const Note = ({ text, danger = false }: { text: string; danger?: boolean }) => (
-  <Text accessibilityLiveRegion="polite" style={{ ...textStyles.caption, color: danger ? colors.danger : colors.textMuted }}>{text}</Text>
+  <Text accessibilityLiveRegion="polite" style={{ ...nativeText.caption, color: danger ? colors.danger : colors.textMuted }}>{text}</Text>
 );
 
 /** Runs one job at a time and keeps its error or success line. */
@@ -57,12 +57,12 @@ export const ProfileHeader = ({ profile, onEdit }: { profile: MyProfile | null; 
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: spacing.lg, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.primarySoft, opacity: pressed ? 0.85 : 1 })}
     >
       <View style={{ width: sizes.avatarSmall, height: sizes.avatarSmall, borderRadius: radius.pill, backgroundColor: colors.primaryInk, alignItems: 'center', justifyContent: 'center' }}>
-        {initialOf(name) ? <Text style={{ ...textStyles.h1, color: colors.onPrimaryInk }}>{initialOf(name)}</Text> : <AppIcon name="person" size={sizes.tileIcon} color={colors.onPrimaryInk} />}
+        {initialOf(name) ? <Text style={{ ...nativeText.h1, color: colors.onPrimaryInk }}>{initialOf(name)}</Text> : <AppIcon name="person" size={sizes.tileIcon} color={colors.onPrimaryInk} />}
       </View>
       <View style={{ flex: 1, gap: spacing.xs }}>
-        <Text numberOfLines={1} style={{ ...textStyles.h1 }}>{name ?? t('acct.addName')}</Text>
-        {profile?.phone ? <Text style={{ ...textStyles.bodyMuted }}>{profile.phone}</Text> : null}
-        <Text style={{ ...textStyles.h3, color: colors.primaryInk }}>{t('acct.editProfile')}</Text>
+        <Text numberOfLines={1} style={{ ...nativeText.h1 }}>{name ?? t('acct.addName')}</Text>
+        {profile?.phone ? <Text style={{ ...nativeText.bodyMuted }}>{profile.phone}</Text> : null}
+        <Text style={{ ...nativeText.h3, color: colors.primaryInk }}>{t('acct.editProfile')}</Text>
       </View>
       <AppIcon name="chevron-forward" color={colors.textMuted} />
     </Pressable>
@@ -78,7 +78,7 @@ export const BrandBadge = ({ brand }: { brand: (Brand & { logoUrl: string | null
   return (
     <View accessible accessibilityLabel={label} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg }}>
       {brand.logoUrl ? <Image accessibilityLabel={t('brand.logoLabel', { name })} source={{ uri: brand.logoUrl }} resizeMode="contain" style={{ width: sizes.tileIcon, height: sizes.tileIcon, borderRadius: radius.sm }} /> : null}
-      <Text style={{ ...textStyles.caption, flex: 1 }}>{label}</Text>
+      <Text style={{ ...nativeText.caption, flex: 1 }}>{label}</Text>
     </View>
   );
 };
@@ -101,7 +101,7 @@ export const ProfileForm = ({ profile, onSave }: { profile: MyProfile; onSave: (
       <TextField label={t('acct.name')} value={name} onChangeText={setName} maxLength={60} />
       <View style={{ gap: spacing.xs }}>
         <H3>{t('acct.phone')}</H3>
-        <Text style={{ ...textStyles.bodyMuted }}>{profile.phone ?? '-'}</Text>
+        <Text style={{ ...nativeText.bodyMuted }}>{profile.phone ?? '-'}</Text>
         <Note text={t('acct.phoneHelp')} />
       </View>
       <TextField label={t('acct.email')} value={email} onChangeText={setEmail} keyboardType="email-address" maxLength={254} placeholder={t('acct.emailHint')} />
@@ -129,8 +129,8 @@ export const WalletStrip = ({ coins, valueMinor, level, onPress }: { coins: numb
         <AppIcon name={icon} color={colors.primaryInk} />
       </View>
       <View style={{ flex: 1 }}>
-        <Text numberOfLines={1} style={{ ...textStyles.h3 }}>{top}</Text>
-        <Text numberOfLines={1} style={{ ...textStyles.caption }}>{bottom}</Text>
+        <Text numberOfLines={1} style={{ ...nativeText.h3 }}>{top}</Text>
+        <Text numberOfLines={1} style={{ ...nativeText.caption }}>{bottom}</Text>
       </View>
     </View>
   );
@@ -172,11 +172,11 @@ export const PromoCarousel = ({ promos, onOpen }: { promos: readonly PromoView[]
               style={({ pressed }) => ({ width, minHeight: sizes.promoCard, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.primaryInk, justifyContent: 'space-between', gap: spacing.sm, opacity: pressed ? 0.9 : 1 })}
             >
               <View style={{ gap: spacing.xs }}>
-                <Text numberOfLines={2} style={{ ...textStyles.h2, color: colors.onPrimaryInk }}>{p.title}</Text>
-                {p.body !== '' ? <Text numberOfLines={3} style={{ ...textStyles.body, color: colors.onPrimaryInk }}>{p.body}</Text> : null}
+                <Text numberOfLines={2} style={{ ...nativeText.h2, color: colors.onPrimaryInk }}>{p.title}</Text>
+                {p.body !== '' ? <Text numberOfLines={3} style={{ ...nativeText.body, color: colors.onPrimaryInk }}>{p.body}</Text> : null}
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
-                <Text style={{ ...textStyles.h3, color: colors.onPrimaryInk }}>{t('promo.open')}</Text>
+                <Text style={{ ...nativeText.h3, color: colors.onPrimaryInk }}>{t('promo.open')}</Text>
                 <AppIcon name="arrow-forward" color={colors.onPrimaryInk} />
               </View>
             </Pressable>
@@ -195,7 +195,7 @@ export const PromoCarousel = ({ promos, onOpen }: { promos: readonly PromoView[]
 /** A small grey line with the app's version, at the bottom of Settings. */
 export const AppVersion = ({ version }: { version: string | null }) => {
   const t = useT();
-  return <Text style={{ ...textStyles.caption, textAlign: 'center' }}>{t('acct.version', { version: version ?? '-' })}</Text>;
+  return <Text style={{ ...nativeText.caption, textAlign: 'center' }}>{t('acct.version', { version: version ?? '-' })}</Text>;
 };
 
 // ----- Saved places -----
@@ -319,7 +319,7 @@ export const SosPanel = ({ settings, numbersFailed = false, contacts, name, loca
   };
   return (
     <Card>
-      <Text accessibilityRole="header" style={{ ...textStyles.h2 }}>{t('safety.sos.title')}</Text>
+      <Text accessibilityRole="header" style={{ ...nativeText.h2 }}>{t('safety.sos.title')}</Text>
       <Note text={t('safety.sos.help')} />
       <Pressable
         accessibilityRole="button"
@@ -328,7 +328,7 @@ export const SosPanel = ({ settings, numbersFailed = false, contacts, name, loca
         disabled={job.busy}
         style={({ pressed }) => ({ alignSelf: 'center', width: sizes.sosButton, height: sizes.sosButton, borderRadius: radius.pill, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', opacity: job.busy ? 0.5 : pressed ? 0.85 : 1 })}
       >
-        <Text style={{ ...textStyles.h1, color: colors.onDanger }}>{t('safety.sos.button')}</Text>
+        <Text style={{ ...nativeText.h1, color: colors.onDanger }}>{t('safety.sos.button')}</Text>
       </Pressable>
       {job.error ? <Note text={job.error} danger /> : null}
       {job.info ? <Note text={job.info} /> : null}
@@ -368,13 +368,13 @@ export const EmergencyContactsCard = ({ contacts, max, onSave, onDelete }: {
   const full = contacts !== null && max !== null && contacts.length >= max;
   return (
     <Card>
-      <Text accessibilityRole="header" style={{ ...textStyles.h2 }}>{t('safety.contacts')}</Text>
+      <Text accessibilityRole="header" style={{ ...nativeText.h2 }}>{t('safety.contacts')}</Text>
       <Note text={t('safety.contactsHelp')} />
       {contacts === null ? <Note text={t('common.loading')} /> : contacts.map((c) => (
         <View key={c.id} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: minHitArea }}>
           <View style={{ flex: 1 }}>
-            <Text style={{ ...textStyles.h3 }}>{c.name}</Text>
-            <Text style={{ ...textStyles.caption }}>{c.phone}</Text>
+            <Text style={{ ...nativeText.h3 }}>{c.name}</Text>
+            <Text style={{ ...nativeText.caption }}>{c.phone}</Text>
           </View>
           <Button label={t('common.edit')} variant="secondary" onPress={() => open(c)} />
           <Button label={t('safety.remove')} variant="secondary" onPress={() => { void remove(c); }} disabled={job.busy} />
@@ -399,11 +399,11 @@ export const SafetyTips = () => {
   const t = useT();
   return (
     <Card>
-      <Text accessibilityRole="header" style={{ ...textStyles.h2 }}>{t('safety.tips')}</Text>
+      <Text accessibilityRole="header" style={{ ...nativeText.h2 }}>{t('safety.tips')}</Text>
       {SAFETY_TIPS.map((n) => (
         <View key={n} style={{ flexDirection: 'row', gap: spacing.sm }}>
           <AppIcon name="shield-checkmark-outline" color={colors.primaryInk} />
-          <Text style={{ ...textStyles.body, flex: 1 }}>{t(`safety.tip.${n}` as 'safety.tip.1')}</Text>
+          <Text style={{ ...nativeText.body, flex: 1 }}>{t(`safety.tip.${n}` as 'safety.tip.1')}</Text>
         </View>
       ))}
     </Card>
@@ -429,23 +429,23 @@ export const HelpCentre = ({ actions, screen, loadSettings, loadBrand }: { actio
   const send = () => job.run(() => actions.sendFeedback(kind, message, screen), () => { setMessage(''); job.setInfo(t('plat.feedback.thanks')); });
   return (
     <View style={{ gap: spacing.lg }}>
-      <Text accessibilityRole="header" style={{ ...textStyles.h2 }}>{t('help.faq')}</Text>
+      <Text accessibilityRole="header" style={{ ...nativeText.h2 }}>{t('help.faq')}</Text>
       <MenuGroup indent={false}>
         {faqKeys.map((n) => (
           <Pressable key={n} accessibilityRole="button" accessibilityState={{ expanded: open === n }} accessibilityLabel={t(`plat.faq.${n}.q` as 'plat.faq.1.q')} onPress={() => setOpen(open === n ? null : n)}
             style={({ pressed }) => ({ padding: spacing.lg, gap: spacing.sm, backgroundColor: pressed ? colors.surface : colors.background })}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-              <Text style={{ ...textStyles.h3, flex: 1 }}>{t(`plat.faq.${n}.q` as 'plat.faq.1.q')}</Text>
+              <Text style={{ ...nativeText.h3, flex: 1 }}>{t(`plat.faq.${n}.q` as 'plat.faq.1.q')}</Text>
               <AppIcon name={open === n ? 'chevron-up' : 'chevron-down'} color={colors.textMuted} />
             </View>
-            {open === n ? <Text style={{ ...textStyles.bodyMuted }}>{t(`plat.faq.${n}.a` as 'plat.faq.1.a')}</Text> : null}
+            {open === n ? <Text style={{ ...nativeText.bodyMuted }}>{t(`plat.faq.${n}.a` as 'plat.faq.1.a')}</Text> : null}
           </Pressable>
         ))}
       </MenuGroup>
 
       {settings && (settings.supportPhone || settings.supportEmail) || lineHandle ? (
         <>
-          <Text accessibilityRole="header" style={{ ...textStyles.h2 }}>{t('help.contact')}</Text>
+          <Text accessibilityRole="header" style={{ ...nativeText.h2 }}>{t('help.contact')}</Text>
           <MenuGroup>
             {settings?.supportPhone ? <MenuRow icon="call-outline" label={t('help.call')} detail={settings.supportPhone} onPress={() => { void openLink(`tel:${dialable(settings.supportPhone ?? '')}`, t('safety.cannotCall'), job.setError); }} /> : null}
             {settings?.supportEmail ? <MenuRow icon="mail-outline" label={t('help.email')} detail={settings.supportEmail} onPress={() => { void openLink(`mailto:${settings.supportEmail ?? ''}`, t('help.cannotEmail'), job.setError); }} /> : null}
@@ -454,7 +454,7 @@ export const HelpCentre = ({ actions, screen, loadSettings, loadBrand }: { actio
         </>
       ) : null}
 
-      <Text accessibilityRole="header" style={{ ...textStyles.h2 }}>{t('plat.feedback.title')}</Text>
+      <Text accessibilityRole="header" style={{ ...nativeText.h2 }}>{t('plat.feedback.title')}</Text>
       <Card>
         <ToggleSwitch label={t('plat.feedback.support')} value={kind === 'support'} onValueChange={(v) => setKind(v ? 'support' : 'feedback')} />
         <TextField label={t('plat.feedback.message')} value={message} onChangeText={setMessage} multiline maxLength={2000} />

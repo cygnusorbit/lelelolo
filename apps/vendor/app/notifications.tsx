@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { Text } from 'react-native';
-import { textStyles } from '@lelelolo/tokens';
+import { nativeText } from '@lelelolo/tokens';
 import { NotificationList, Screen } from '@lelelolo/ui';
 import { useNotifications } from '../src/state/AuthProvider';
 
@@ -9,7 +9,7 @@ export default function Notifications() {
   const { items, error, markAllRead } = useNotifications();
   return (
     <Screen scroll>
-      {error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{error}</Text> : null}
+      {error ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{error}</Text> : null}
       <NotificationList
         items={items}
         onMarkAll={() => { void markAllRead(); }}

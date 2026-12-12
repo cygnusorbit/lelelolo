@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { spacing, textStyles } from '@lelelolo/tokens';
+import { spacing, nativeText } from '@lelelolo/tokens';
 import {
   bookableStarts, formatDay, formatLocalTime, localMidnightMs, upcomingDays, utcOffsetMinutes, type OrderView, type TimeRange,
 } from '@lelelolo/types';
@@ -60,19 +60,19 @@ export const Reschedule = ({ order, windowMinutes, onChanged }: { order: OrderVi
 
   return (
     <Card>
-      <Text accessibilityRole="header" style={{ ...textStyles.h2 }}>{t('trust.reschedule.title')}</Text>
-      <Text style={{ ...textStyles.caption }}>{t('trust.reschedule.free', { minutes: windowMinutes })}</Text>
-      {done ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.success }}>{t('trust.reschedule.done')}</Text> : null}
-      <Text style={{ ...textStyles.body }}>{t('trust.reschedule.pickDay')}</Text>
+      <Text accessibilityRole="header" style={{ ...nativeText.h2 }}>{t('trust.reschedule.title')}</Text>
+      <Text style={{ ...nativeText.caption }}>{t('trust.reschedule.free', { minutes: windowMinutes })}</Text>
+      {done ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.success }}>{t('trust.reschedule.done')}</Text> : null}
+      <Text style={{ ...nativeText.body }}>{t('trust.reschedule.pickDay')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {days.map((d, i) => <Button key={`${d.year}-${d.month}-${d.day}`} label={formatDay(d)} variant={i === dayIndex ? 'primary' : 'secondary'} onPress={() => setDayIndex(i)} />)}
       </View>
-      <Text style={{ ...textStyles.body }}>{t('trust.reschedule.pickTime')}</Text>
-      {starts.length === 0 ? <Text style={{ ...textStyles.bodyMuted }}>{t('trust.reschedule.none')}</Text> : null}
+      <Text style={{ ...nativeText.body }}>{t('trust.reschedule.pickTime')}</Text>
+      {starts.length === 0 ? <Text style={{ ...nativeText.bodyMuted }}>{t('trust.reschedule.none')}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {starts.map((s) => <Button key={s} label={formatLocalTime(s, offset)} variant="secondary" disabled={saving} onPress={() => { void save(s); }} />)}
       </View>
-      {error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{error}</Text> : null}
+      {error ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{error}</Text> : null}
     </Card>
   );
 };

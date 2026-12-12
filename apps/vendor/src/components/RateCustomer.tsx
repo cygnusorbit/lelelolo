@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Text } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { textStyles } from '@lelelolo/tokens';
+import { nativeText } from '@lelelolo/tokens';
 import { Card, RateCustomerCard } from '@lelelolo/ui';
 import { useApis } from '../state/AuthProvider';
 
@@ -31,6 +31,6 @@ export const RateCustomer = ({ orderId }: { orderId: string }) => {
   };
 
   if (rated === null) return null;
-  if (rated) return <Card><Text style={{ ...textStyles.body }}>{t('rate.done')}</Text></Card>;
+  if (rated) return <Card><Text style={{ ...nativeText.body }}>{t('rate.done')}</Text></Card>;
   return <RateCustomerCard rating={rating} note={note} onRating={setRating} onNote={setNote} onSubmit={() => { void save(); }} busy={busy} error={error} />;
 };

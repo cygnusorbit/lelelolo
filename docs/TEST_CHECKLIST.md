@@ -302,3 +302,9 @@ Before you start: `npm install` in the repo root, apply migration 0038 on TEST (
 
 11. [ ] At 130% (Prompt or the phone font): Home service tiles show their whole name (up to 3 lines), the unread badge on the Messages tab and Account is not clipped, the provider's Schedule labels ("From 09:00") fit without breaking the +30 / -30 buttons onto odd places, and the star rows on a shop's reviews show "5 ★" on one line.
 12. [ ] Turn the phone's own text size to the largest setting with the app at 130%: text is bigger than at the phone's normal setting but stops growing at about 1.6 times the normal size (it must not keep growing line by line). At 100% in the app and the largest phone setting, text stops at 1.6 times too.
+
+## Grab standard (text and boxes)
+13. [ ] Open the same screen in Grab and in lelelolo side by side (Home, a provider list, a search page, Account menu). Page title, section titles, card titles, body text and notes look the same size and weight.
+14. [ ] Customer Home with no providers nearby: the message "No providers near you yet" is small grey centred text, not bold and not in a box.
+15. [ ] Cards (provider card, home rail card, order list item) are white with a thin grey border and round corners (about 16). Main buttons are tall (56), fully round, and the label is 16 semibold.
+16. [ ] The search bar on Home is a white pill 40 tall. At text size 130% nothing is cut off on the cards or buttons.

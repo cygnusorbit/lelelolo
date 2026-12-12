@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { labelMap, translate } from '@lelelolo/i18n';
-import { spacing, textStyles } from '@lelelolo/tokens';
+import { spacing, nativeText } from '@lelelolo/tokens';
 import { formatBaht, formatOrderTime, paymentLabel, statusLabel, type ExtraView, type OrderItemView, type OrderView, type RequestView } from '@lelelolo/types';
 import { Card } from './Card';
 import { H2, Muted } from './Typography';
@@ -12,7 +12,7 @@ export const OrderListItem = ({ order, title, onPress }: { order: OrderView; tit
   <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${statusLabel[order.status]}`} onPress={onPress}>
     <Card>
       <H2>{title}</H2>
-      <Text style={{ ...textStyles.body }}>{statusLabel[order.status]} · {formatBaht(order.totalMinor)}</Text>
+      <Text style={{ ...nativeText.body }}>{statusLabel[order.status]} · {formatBaht(order.totalMinor)}</Text>
       <Muted>{formatOrderTime(order) ?? translate('order.noTimeBooked')} · {paymentLabel[order.paymentMethod]}</Muted>
     </Card>
   </Pressable>
@@ -23,7 +23,7 @@ export const RequestListItem = ({ request, title, statusText, onPress }: { reque
   <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${statusText}`} onPress={onPress}>
     <Card>
       <H2>{title}</H2>
-      <Text style={{ ...textStyles.body }}>{statusText}{request.budgetMinor !== null ? ` · ${translate('request.budget', { amount: formatBaht(request.budgetMinor) })}` : ''}</Text>
+      <Text style={{ ...nativeText.body }}>{statusText}{request.budgetMinor !== null ? ` · ${translate('request.budget', { amount: formatBaht(request.budgetMinor) })}` : ''}</Text>
       <Muted>{request.note.trim() === '' ? translate('request.noDetails') : request.note} · {paymentLabel[request.paymentMethod]}</Muted>
     </Card>
   </Pressable>
@@ -51,7 +51,7 @@ export const OrderDetailView = ({ order, items, extras, extraActions }: OrderDet
       <H2>{translate('order.ordered')}</H2>
       {items.length === 0 ? <Muted>{translate('order.noItems')}</Muted> : null}
       {items.map((i) => (
-        <Text key={i.id} style={{ ...textStyles.body }}>{i.quantity} × {i.title} · {formatBaht(i.priceMinor * i.quantity)}</Text>
+        <Text key={i.id} style={{ ...nativeText.body }}>{i.quantity} × {i.title} · {formatBaht(i.priceMinor * i.quantity)}</Text>
       ))}
     </Card>
     {extras.length > 0 ? (
@@ -59,7 +59,7 @@ export const OrderDetailView = ({ order, items, extras, extraActions }: OrderDet
         <H2>{translate('order.extraCharges')}</H2>
         {extras.map((x) => (
           <View key={x.id} style={{ gap: spacing.sm }}>
-            <Text style={{ ...textStyles.body }}>{x.description} · {formatBaht(x.amountMinor)}</Text>
+            <Text style={{ ...nativeText.body }}>{x.description} · {formatBaht(x.amountMinor)}</Text>
             <Muted>{extraStatusLabel[x.status]}</Muted>
             {x.status === 'proposed' ? extraActions?.(x) : null}
           </View>
@@ -67,7 +67,7 @@ export const OrderDetailView = ({ order, items, extras, extraActions }: OrderDet
       </Card>
     ) : null}
     <Card>
-      <Text style={{ ...textStyles.h1 }}>{translate('order.total', { amount: formatBaht(order.totalMinor) })}</Text>
+      <Text style={{ ...nativeText.h1 }}>{translate('order.total', { amount: formatBaht(order.totalMinor) })}</Text>
       <Muted>{translate('order.priceLocked')}</Muted>
     </Card>
   </View>

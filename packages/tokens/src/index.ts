@@ -139,7 +139,8 @@ export const currentPalette = (): Palette => ({
 });
 
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const radius = { sm: 6, md: 12, lg: 20, xl: 28, pill: 999 } as const;
+/** Box corners, measured from the Grab app: tag 6, input and search 12, card and tile 16, sheet and hero card 24, button and chip pill. */
+export const radius = { sm: 6, md: 12, lg: 16, xl: 24, pill: 999 } as const;
 
 // ===== Text: size, weight and font family. An admin sets all three (website: Appearance, Text); the apps put them in place with applyTypography()
 // before the first screen draws (ThemeProvider in packages/ui), exactly like the colours. The website itself always uses the defaults. =====
@@ -159,7 +160,10 @@ export type FontWeightValue = '400' | '500' | '600' | '700';
 export type Typography = { textScalePct: number; weight: FontWeightStyle; family: FontFamilyKey };
 export const defaultTypography: Readonly<Typography> = Object.freeze({ textScalePct: 100, weight: 'standard', family: 'system' });
 
-const BASE_FONT_SIZES = { caption: 12, body: 15, title: 18, headline: 24 } as const;
+/** The five text sizes, measured from the Grab app (24 page title, 18 section title, 16 list title and row, 14 body, 12 caption). */
+const BASE_FONT_SIZES = { caption: 12, body: 14, large: 16, title: 18, headline: 24 } as const;
+/** Line height in px for each size at 100 percent (Grab: 12/16, 14/18, 16/20, 18/24, 24/30). */
+const BASE_LINE_HEIGHTS: Readonly<Record<keyof typeof BASE_FONT_SIZES, number>> = { caption: 16, body: 18, large: 20, title: 24, headline: 30 };
 type WeightName = 'regular' | 'medium' | 'semibold' | 'bold';
 /** What each weight name means in each style. "standard" is the original look. */
 const WEIGHT_STEPS: Readonly<Record<FontWeightStyle, Readonly<Record<WeightName, FontWeightValue>>>> = {
@@ -211,7 +215,8 @@ export const phoneTextMultiplierCap = (): number => Math.max(1, Math.round((TOTA
 /** Font sizes for a given scale, without changing the ones in use (the website preview). */
 export const scaledFontSizes = (scalePct: number): Record<keyof typeof BASE_FONT_SIZES, number> => ({
   caption: Math.round((BASE_FONT_SIZES.caption * scalePct) / 100), body: Math.round((BASE_FONT_SIZES.body * scalePct) / 100),
-  title: Math.round((BASE_FONT_SIZES.title * scalePct) / 100), headline: Math.round((BASE_FONT_SIZES.headline * scalePct) / 100),
+  large: Math.round((BASE_FONT_SIZES.large * scalePct) / 100), title: Math.round((BASE_FONT_SIZES.title * scalePct) / 100),
+  headline: Math.round((BASE_FONT_SIZES.headline * scalePct) / 100),
 });
 
 const FONT_FILE_PREFIX: Readonly<Record<Exclude<FontFamilyKey, 'system'>, string>> = { prompt: 'Prompt', sarabun: 'Sarabun', noto_sans_thai: 'NotoSansThai', inter: 'Inter' };
@@ -222,7 +227,7 @@ export const fontFaceName = (family: FontFamilyKey, weight: FontWeightValue): st
 export const minHitArea = 44;
 export const sizes = {
   avatar: 96, pin: 44, toggleTrackWidth: 48, toggleTrackHeight: 28, toggleKnob: 22, sliderThumb: 24, sliderTrack: 4, labelColumn: 64, photo: 200, borderThin: 1, borderThick: 2,
-  tabIcon: 24, icon: 20, tile: 56, tileIcon: 26, railCard: 220, badge: 20, searchBar: 48, rowIcon: 36, phonePreview: 280, mapPoint: 24,
+  tabIcon: 24, icon: 20, tile: 56, tileIcon: 26, railCard: 220, badge: 20, searchBar: 40, button: 56, buttonSmall: 32, chip: 36, listRow: 52, rowIcon: 36, phonePreview: 280, mapPoint: 24,
   avatarSmall: 64, cardPhoto: 96, promoCard: 132, sosButton: 128,
 } as const;
 
@@ -232,7 +237,7 @@ export type Tokens = typeof tokens;
 // ===== Text roles. Every piece of text in the apps and on the website is one of these. A screen never picks a size, weight or colour by itself:
 // it spreads a role (`style={{ ...textStyles.h2 }}`) or uses the matching component (packages/ui: H1, H2, H3, Body, Label, Caption). =====
 
-export const TEXT_ROLES = ['h1', 'h2', 'h3', 'body', 'bodyMuted', 'label', 'caption', 'error', 'success', 'warning'] as const;
+export const TEXT_ROLES = ['h1', 'h2', 'h3', 'row', 'body', 'bodyMuted', 'label', 'caption', 'error', 'success', 'warning'] as const;
 export type TextRole = (typeof TEXT_ROLES)[number];
 export type TextStyle = { fontSize: number; fontWeight: FontWeightValue; color: string; fontFamily?: string };
 type RoleSpec = { size: keyof typeof BASE_FONT_SIZES; weight: WeightName; color: 'text' | 'textMuted' | 'danger' | 'success' | 'warning' };
@@ -241,7 +246,8 @@ type RoleSpec = { size: keyof typeof BASE_FONT_SIZES; weight: WeightName; color:
 export const TEXT_ROLE_SPEC: Readonly<Record<TextRole, RoleSpec>> = {
   h1: { size: 'headline', weight: 'bold', color: 'text' }, // screen title
   h2: { size: 'title', weight: 'bold', color: 'text' }, // section title
-  h3: { size: 'body', weight: 'semibold', color: 'text' }, // card, row or field title
+  h3: { size: 'large', weight: 'semibold', color: 'text' }, // card, list item, field or button title
+  row: { size: 'large', weight: 'regular', color: 'text' }, // menu row and typed value
   body: { size: 'body', weight: 'regular', color: 'text' },
   bodyMuted: { size: 'body', weight: 'regular', color: 'textMuted' }, // helper and secondary text
   label: { size: 'caption', weight: 'semibold', color: 'text' }, // field labels, small headings, badges
@@ -276,6 +282,17 @@ export const navTitleStyle = (): { fontWeight: FontWeightValue; fontFamily?: str
   return fontFamily ? { fontWeight, fontFamily } : { fontWeight };
 };
 
+/** A role plus its line height, for phone screens only. The website must not use it: in a web page a number line height means a multiple of the text size. */
+export type NativeTextStyle = TextStyle & { lineHeight: number };
+export const nativeTextStyleFor = (role: TextRole, t: Typography): NativeTextStyle => ({
+  ...textStyleFor(role, t), lineHeight: Math.round((BASE_LINE_HEIGHTS[TEXT_ROLE_SPEC[role].size] * t.textScalePct) / 100),
+});
+export const nativeTextStyle = (role: TextRole): NativeTextStyle => nativeTextStyleFor(role, liveTypography);
+
 /** `{ ...textStyles.h2 }` inside a render gives the current style. Each read builds a fresh object, so changes to colours or text settings show on the next draw. */
 export const textStyles: Readonly<Record<TextRole, TextStyle>> = Object.defineProperties({} as Record<TextRole, TextStyle>,
   Object.fromEntries(TEXT_ROLES.map((r) => [r, { enumerable: true, get: () => textStyle(r) }])));
+
+/** The phone-screen version of textStyles: the same roles with a line height. `{ ...nativeText.h2 }` in apps/customer, apps/vendor and packages/ui. */
+export const nativeText: Readonly<Record<TextRole, NativeTextStyle>> = Object.defineProperties({} as Record<TextRole, NativeTextStyle>,
+  Object.fromEntries(TEXT_ROLES.map((r) => [r, { enumerable: true, get: () => nativeTextStyle(r) }])));

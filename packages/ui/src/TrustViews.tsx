@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { colors, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, spacing, nativeText } from '@lelelolo/tokens';
 import { isCompletionCode, jobStarted, paymentStep, type OrderView, type Reliability } from '@lelelolo/types';
 import { Button } from './Button';
 import { Card } from './Card';
@@ -25,7 +25,7 @@ const useRun = (): { run: Run; busy: boolean; error: string | null } => {
   return { run, busy, error };
 };
 const Note = ({ text, danger = false }: { text: string; danger?: boolean }) => (
-  <Text accessibilityLiveRegion="polite" style={{ ...textStyles.body, color: danger ? colors.danger : colors.textMuted }}>{text}</Text>
+  <Text accessibilityLiveRegion="polite" style={{ ...nativeText.body, color: danger ? colors.danger : colors.textMuted }}>{text}</Text>
 );
 
 /** "Reliability 92% (11 done, 1 missed)" or a line for new providers. */
@@ -45,12 +45,12 @@ export const CompletionCard = ({ role, order, code, onConfirm }: { role: 'custom
   if (order.status === 'done' && !order.completionConfirmed) return null;
   return (
     <Card>
-      <Text accessibilityRole="header" style={{ ...textStyles.h2 }}>{order.completionConfirmed ? t('trust.done.confirmed') : t('trust.done.confirmTitle')}</Text>
+      <Text accessibilityRole="header" style={{ ...nativeText.h2 }}>{order.completionConfirmed ? t('trust.done.confirmed') : t('trust.done.confirmTitle')}</Text>
       {order.completionConfirmed ? (
         <Note text={order.completionMethod === 'code' ? t('trust.done.byCode') : t('trust.done.byCustomer')} />
       ) : role === 'customer' ? (
         <>
-          {code ? <Text accessibilityLabel={t('trust.code.title')} style={{ ...textStyles.h1, letterSpacing: spacing.sm }}>{code}</Text> : null}
+          {code ? <Text accessibilityLabel={t('trust.code.title')} style={{ ...nativeText.h1, letterSpacing: spacing.sm }}>{code}</Text> : null}
           <Note text={t('trust.code.help')} />
           <Button label={t('trust.done.customer')} onPress={() => { void run(() => onConfirm()); }} disabled={busy} />
         </>

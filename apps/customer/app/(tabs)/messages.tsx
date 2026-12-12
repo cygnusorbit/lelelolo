@@ -2,7 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { Text } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { textStyles } from '@lelelolo/tokens';
+import { nativeText } from '@lelelolo/tokens';
 import { EmptyState, InboxList, Screen } from '@lelelolo/ui';
 import { useAuth, useInbox } from '../../src/state/session';
 
@@ -17,7 +17,7 @@ export default function Messages() {
     <Screen scroll>
       {!configured ? <EmptyState title={t('orders.notConnected')} /> : null}
       {configured && status === 'signed_out' ? <EmptyState title={t('msg.signIn')} actionLabel={t('common.signIn')} onAction={() => router.push('/sign-in')} /> : null}
-      {error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{error}</Text> : null}
+      {error ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{error}</Text> : null}
       {configured && status === 'signed_in' ? (
         <InboxList items={items} emptyTitle={t('msg.empty')} emptyHelp={t('msg.emptyHelpCustomer')} onOpen={(id) => router.push({ pathname: '/chat/[id]', params: { id } })} />
       ) : null}

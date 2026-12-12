@@ -3,7 +3,7 @@ import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { labelMap, useT } from '@lelelolo/i18n';
-import { colors, luminance, radius, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, luminance, radius, spacing, nativeText } from '@lelelolo/tokens';
 import { VENDOR_WIDGETS, visibleWidgets } from '@lelelolo/types';
 import { Button, Card, HomeHeader, HomeSheet, MenuGroup, MenuRow, SectionHeader, ToggleSwitch } from '@lelelolo/ui';
 import { blockerText, publishBlockers, type PublishBlocker } from '@lelelolo/vendor-core';
@@ -40,13 +40,13 @@ export default function VendorHome() {
       <HomeHeader greeting={state.shopName.trim() || t('vh.myShop')}>
         <View style={{ backgroundColor: colors.background, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm }}>
           <ToggleSwitch label={state.online ? t('vh.online') : t('vh.offline')} value={state.online} disabled={busy} onValueChange={(next) => { setProblem(null); setBusy(true); void sync.setOnline(next).then((m) => { setProblem(m); setBusy(false); }); }} />
-          <Text style={{ ...textStyles.caption }}>{APPROVAL_TEXT[state.approval]}</Text>
-          {notice ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{notice}</Text> : null}
-          {sync.enabled ? <Text style={{ ...textStyles.caption }}>{sync.saving ? t('vh.saving') : t('vh.saved')}</Text> : null}
+          <Text style={{ ...nativeText.caption }}>{APPROVAL_TEXT[state.approval]}</Text>
+          {notice ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{notice}</Text> : null}
+          {sync.enabled ? <Text style={{ ...nativeText.caption }}>{sync.saving ? t('vh.saving') : t('vh.saved')}</Text> : null}
         </View>
       </HomeHeader>
       <HomeSheet>
-        {status === 'unconfigured' ? <Card><Text style={{ ...textStyles.body }}>{t('vh.unconfigured')}</Text></Card> : null}
+        {status === 'unconfigured' ? <Card><Text style={{ ...nativeText.body }}>{t('vh.unconfigured')}</Text></Card> : null}
         {blockers.length > 0 ? (
           <View style={{ gap: spacing.md }}>
             <SectionHeader title={t('vh.toFinish')} />
@@ -58,7 +58,7 @@ export default function VendorHome() {
         {state.approval !== 'approved' && status === 'signed_in' ? <MenuGroup><MenuRow icon="pricetag-outline" label={t('aff.code.title')} onPress={() => router.push('/affiliate')} /></MenuGroup> : null}
         {canSubmit ? <Button label={busy ? t('common.sending') : t('vh.sendApproval')} disabled={busy} onPress={() => { setProblem(null); setBusy(true); void sync.submit().then((m) => { setProblem(m); setBusy(false); }); }} /> : null}
         {widgets.map((w) => <VendorWidgetView key={w} kind={w} online={state.online} />)}
-        <Text style={{ ...textStyles.caption }}>{t('vh.beta')}</Text>
+        <Text style={{ ...nativeText.caption }}>{t('vh.beta')}</Text>
       </HomeSheet>
     </ScrollView>
   );

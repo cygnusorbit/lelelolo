@@ -1,20 +1,22 @@
 import { Pressable, Text } from 'react-native';
-import { colors, minHitArea, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, minHitArea, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
 
-export type ButtonProps = { label: string; onPress: () => void; variant?: 'primary' | 'secondary'; disabled?: boolean };
+export type ButtonProps = { label: string; onPress: () => void; variant?: 'primary' | 'secondary'; disabled?: boolean; /** 'small' is the 32 pt inline button (Grab: "Read more"). Default is the 56 pt full-width button. */ size?: 'regular' | 'small' };
 
-export const Button = ({ label, onPress, variant = 'primary', disabled = false }: ButtonProps) => {
+export const Button = ({ label, onPress, variant = 'primary', disabled = false, size = 'regular' }: ButtonProps) => {
   const primary = variant === 'primary';
+  const small = size === 'small';
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
       disabled={disabled}
       onPress={onPress}
+      hitSlop={small ? (minHitArea - sizes.buttonSmall) / 2 : undefined}
       style={({ pressed }) => ({
-        minHeight: minHitArea,
+        minHeight: small ? sizes.buttonSmall : sizes.button,
         paddingHorizontal: spacing.lg,
-        borderRadius: radius.md,
+        borderRadius: radius.pill,
         alignItems: 'center',
         justifyContent: 'center',
         backgroundColor: primary ? colors.primary : colors.surface,
@@ -23,7 +25,7 @@ export const Button = ({ label, onPress, variant = 'primary', disabled = false }
         opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
       })}
     >
-      <Text style={{ ...textStyles.h3, color: primary ? colors.primaryText : colors.text }}>{label}</Text>
+      <Text style={{ ...nativeText.h3, color: primary ? colors.primaryText : colors.text }}>{label}</Text>
     </Pressable>
   );
 };

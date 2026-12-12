@@ -1,6 +1,6 @@
 import { Image, Text, View } from 'react-native';
 import { translate } from '@lelelolo/i18n';
-import { colors, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
 import { etaMinutes, formatAge, formatDistance, locationFreshness } from '@lelelolo/types';
 import { Card } from './Card';
 
@@ -17,18 +17,18 @@ export const TrackingCard = ({ distanceM, updatedAtMs, nowMs }: TrackingCardProp
   const live = updatedAtMs !== null && locationFreshness(updatedAtMs, nowMs) === 'live';
   return (
     <Card>
-      <Text style={{ ...textStyles.h2 }}>{translate('track.onTheWay')}</Text>
+      <Text style={{ ...nativeText.h2 }}>{translate('track.onTheWay')}</Text>
       {updatedAtMs === null || distanceM === null ? (
-        <Text style={{ ...textStyles.bodyMuted }}>{translate('track.waiting')}</Text>
+        <Text style={{ ...nativeText.bodyMuted }}>{translate('track.waiting')}</Text>
       ) : (
         <>
-          <Text style={{ ...textStyles.body }}>{translate('track.awayEta', { distance: formatDistance(distanceM), minutes: etaMinutes(distanceM) })}</Text>
-          <Text accessibilityLiveRegion="polite" style={{ ...textStyles.caption, color: live ? colors.success : colors.warning }}>
+          <Text style={{ ...nativeText.body }}>{translate('track.awayEta', { distance: formatDistance(distanceM), minutes: etaMinutes(distanceM) })}</Text>
+          <Text accessibilityLiveRegion="polite" style={{ ...nativeText.caption, color: live ? colors.success : colors.warning }}>
             {live ? translate('track.live') : translate('track.lastSeen', { age: formatAge(updatedAtMs, nowMs) })}
           </Text>
         </>
       )}
-      <Text style={{ ...textStyles.caption }}>{translate('track.estimate')}</Text>
+      <Text style={{ ...nativeText.caption }}>{translate('track.estimate')}</Text>
     </Card>
   );
 };
@@ -43,7 +43,7 @@ export const PhotoGrid = ({ photos }: { photos: readonly PhotoTile[] }) => (
         {p.url
           ? <Image accessibilityLabel={translate('photo.photoOf', { label: p.label })} source={{ uri: p.url }} style={{ width: sizes.avatar, height: sizes.avatar, borderRadius: radius.md }} />
           : <View accessibilityLabel={translate('photo.loading')} style={{ width: sizes.avatar, height: sizes.avatar, borderRadius: radius.md, backgroundColor: colors.border }} />}
-        <Text style={{ ...textStyles.caption }}>{p.label}</Text>
+        <Text style={{ ...nativeText.caption }}>{p.label}</Text>
       </View>
     ))}
   </View>

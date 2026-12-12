@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { colors, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, spacing, nativeText } from '@lelelolo/tokens';
 import { canProposeExtra, photoKinds, photoLabel, vendorActions, type OrderAction } from '@lelelolo/types';
 import { Button, Card, OrderDetailView, PhotoGrid, Screen, TextField, confirmAction } from '@lelelolo/ui';
 import { bahtToMinor } from '@lelelolo/vendor-core';
@@ -27,7 +27,7 @@ export default function OrderDetail() {
   // Location is shared only between "On my way" and "Arrived".
   const share = useLiveShare(id, detail?.order.status === 'on_the_way');
 
-  if (!detail) return <Screen><Text style={{ ...textStyles.body, color: error ? colors.danger : colors.textMuted }}>{error ?? t('common.loading')}</Text></Screen>;
+  if (!detail) return <Screen><Text style={{ ...nativeText.body, color: error ? colors.danger : colors.textMuted }}>{error ?? t('common.loading')}</Text></Screen>;
   const { order } = detail;
 
   const run = async (to: OrderAction['to']) => {
@@ -74,24 +74,24 @@ export default function OrderDetail() {
       <OrderDetailView order={order} items={detail.items} extras={detail.extras} />
       {actions.length > 0 ? (
         <Card>
-          <Text style={{ ...textStyles.h2 }}>{t('vd.nextStep')}</Text>
+          <Text style={{ ...nativeText.h2 }}>{t('vd.nextStep')}</Text>
           {actions.map((a) => (
             <View key={a.to} style={{ gap: spacing.xs }}>
               <Button label={a.label} variant={a.to === 'cancelled' ? 'secondary' : 'primary'} disabled={a.blockedReason !== undefined} onPress={() => { void press(a); }} />
-              {a.blockedReason ? <Text style={{ ...textStyles.caption }}>{a.blockedReason}</Text> : null}
+              {a.blockedReason ? <Text style={{ ...nativeText.caption }}>{a.blockedReason}</Text> : null}
             </View>
           ))}
         </Card>
       ) : null}
       {order.status === 'on_the_way' ? (
-        <Text accessibilityLiveRegion="polite" style={{ ...textStyles.caption, color: share === 'sharing' ? colors.success : colors.textMuted }}>
+        <Text accessibilityLiveRegion="polite" style={{ ...nativeText.caption, color: share === 'sharing' ? colors.success : colors.textMuted }}>
           {share === 'denied' ? t('vd.shareDenied') : share === 'failed' ? t('vd.shareFailed') : share === 'sharing' ? t('vd.sharing') : t('vd.shareStarting')}
         </Text>
       ) : null}
       {canAddPhotos || photos.length > 0 ? (
         <Card>
-          <Text style={{ ...textStyles.h2 }}>{t('common.photos')}</Text>
-          {photos.length > 0 ? <PhotoGrid photos={photos.map((p) => ({ id: p.id, url: p.url, label: photoLabel[p.kind] }))} /> : <Text style={{ ...textStyles.caption }}>{t('vd.proofNeeded')}</Text>}
+          <Text style={{ ...nativeText.h2 }}>{t('common.photos')}</Text>
+          {photos.length > 0 ? <PhotoGrid photos={photos.map((p) => ({ id: p.id, url: p.url, label: photoLabel[p.kind] }))} /> : <Text style={{ ...nativeText.caption }}>{t('vd.proofNeeded')}</Text>}
           {canAddPhotos ? (
             <View style={{ gap: spacing.sm }}>
               {photoKinds.map((k) => <Button key={k} label={uploading ? t('vd.uploading') : t('vd.addPhoto', { kind: photoLabel[k].toLowerCase() })} variant={k === 'proof' ? 'primary' : 'secondary'} disabled={uploading} onPress={() => { void addPhoto(k); }} />)}
@@ -101,14 +101,14 @@ export default function OrderDetail() {
       ) : null}
       {canProposeExtra(order.status) ? (
         <Card>
-          <Text style={{ ...textStyles.h2 }}>{t('vd.extraTitle')}</Text>
-          <Text style={{ ...textStyles.caption }}>{t('vd.extraNote')}</Text>
+          <Text style={{ ...nativeText.h2 }}>{t('vd.extraTitle')}</Text>
+          <Text style={{ ...nativeText.caption }}>{t('vd.extraNote')}</Text>
           <TextField label={t('vd.whatFor')} value={extraText} onChangeText={setExtraText} maxLength={200} />
           <TextField label={t('vd.amountBaht')} value={extraPrice} onChangeText={setExtraPrice} keyboardType="decimal-pad" placeholder="200" />
           <Button label={t('vd.sendToCustomer')} variant="secondary" onPress={() => { void propose(); }} />
         </Card>
       ) : null}
-      {problem ?? error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{problem ?? error}</Text> : null}
+      {problem ?? error ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{problem ?? error}</Text> : null}
       <OrderTrust order={order} onChanged={() => { void reload(); }} />
       {order.status === 'done' ? <RateCustomer orderId={order.id} /> : null}
       <Safety otherUserId={order.customerId} orderId={order.id} />

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { spacing, textStyles } from '@lelelolo/tokens';
+import { spacing, nativeText } from '@lelelolo/tokens';
 import { REVIEW_TAGS, emptyReviewDraft, type ReviewDraft } from '@lelelolo/types';
 import { ReviewCard, WriteReviewCard } from '@lelelolo/ui';
 import type { ReviewItem } from '@lelelolo/supabase';
@@ -44,12 +44,12 @@ export const OrderReview = ({ orderId }: { orderId: string }) => {
   };
 
   if (!apis) return null;
-  if (mine === undefined) return error ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.error }}>{error}</Text> : null;
+  if (mine === undefined) return error ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{error}</Text> : null;
   if (mine) {
     return (
       <View style={{ gap: spacing.sm }}>
-        <Text style={{ ...textStyles.h2 }}>{t('review.write.yours')}</Text>
-        {thanks ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.success }}>{t('review.write.thanks')}</Text> : null}
+        <Text style={{ ...nativeText.h2 }}>{t('review.write.yours')}</Text>
+        {thanks ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.success }}>{t('review.write.thanks')}</Text> : null}
         <ReviewCard review={mine} />
       </View>
     );

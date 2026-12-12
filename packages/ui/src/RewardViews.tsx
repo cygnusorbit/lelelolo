@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { AppState, Share, Text, View } from 'react-native';
 import { useLocale, useT } from '@lelelolo/i18n';
-import { colors, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
 import { badgeName, emptyProgress, formatBaht, levelFraction, rewardReasonKey, type BadgeView, type HandymanDraft, type HandymanInviteView, type Progress, type RewardView, type RewardsActions } from '@lelelolo/types';
 import { AppIcon, isIconName } from './AppIcon';
 import { Button } from './Button';
@@ -10,7 +10,7 @@ import { TextField } from './TextField';
 
 type Outcome<T> = { ok: true; data: T } | { ok: false; message: string };
 const Note = ({ text, danger = false }: { text: string; danger?: boolean }) => (
-  <Text accessibilityLiveRegion="polite" style={{ ...textStyles.body, color: danger ? colors.danger : colors.textMuted }}>{text}</Text>
+  <Text accessibilityLiveRegion="polite" style={{ ...nativeText.body, color: danger ? colors.danger : colors.textMuted }}>{text}</Text>
 );
 
 /** Coins, held coins, level and a bar showing how far to the next level. */
@@ -18,10 +18,10 @@ export const ProgressCard = ({ progress }: { progress: Progress }) => {
   const t = useT();
   return (
     <Card>
-      <Text accessibilityRole="header" style={{ ...textStyles.h1 }}>{t('rewards.coins', { n: progress.coins })}</Text>
-      {progress.coinsValueMinor !== null ? <Text style={{ ...textStyles.h3 }}>{t('rewards.value', { amount: formatBaht(progress.coinsValueMinor) })}</Text> : null}
+      <Text accessibilityRole="header" style={{ ...nativeText.h1 }}>{t('rewards.coins', { n: progress.coins })}</Text>
+      {progress.coinsValueMinor !== null ? <Text style={{ ...nativeText.h3 }}>{t('rewards.value', { amount: formatBaht(progress.coinsValueMinor) })}</Text> : null}
       {progress.pendingCoins > 0 ? <Note text={t('rewards.pending', { n: progress.pendingCoins })} /> : null}
-      <Text style={{ ...textStyles.h2 }}>{t('rewards.level', { n: progress.level })}</Text>
+      <Text style={{ ...nativeText.h2 }}>{t('rewards.level', { n: progress.level })}</Text>
       <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(levelFraction(progress) * 100) }} style={{ height: spacing.sm, borderRadius: radius.md, backgroundColor: colors.border, overflow: 'hidden' }}>
         <View style={{ width: `${Math.round(levelFraction(progress) * 100)}%`, height: spacing.sm, backgroundColor: colors.primary }} />
       </View>
@@ -38,7 +38,7 @@ export const BadgeList = ({ badges }: { badges: readonly BadgeView[] }) => {
       {badges.map((b) => (
         <View key={b.code} accessible accessibilityLabel={badgeName(b, locale)} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, minHeight: sizes.rowIcon, borderRadius: radius.pill, backgroundColor: colors.primarySoft }}>
           <AppIcon name={isIconName(b.icon) ? b.icon : 'ribbon'} color={colors.primaryInk} />
-          <Text style={{ ...textStyles.h3 }}>{badgeName(b, locale)}</Text>
+          <Text style={{ ...nativeText.h3 }}>{badgeName(b, locale)}</Text>
         </View>
       ))}
     </View>
@@ -53,8 +53,8 @@ export const RewardRows = ({ rewards }: { rewards: readonly RewardView[] }) => {
     <View style={{ gap: spacing.sm }}>
       {rewards.map((r) => (
         <Card key={r.id}>
-          <Text style={{ ...textStyles.h3 }}>{t(rewardReasonKey(r.action))}</Text>
-          <Text style={{ ...textStyles.body, color: r.status === 'reversed' ? colors.textMuted : colors.text }}>{t('rewards.coins', { n: r.amount })}{r.xp > 0 ? ` · ${t('rewards.popup.xp', { n: r.xp })}` : ''}</Text>
+          <Text style={{ ...nativeText.h3 }}>{t(rewardReasonKey(r.action))}</Text>
+          <Text style={{ ...nativeText.body, color: r.status === 'reversed' ? colors.textMuted : colors.text }}>{t('rewards.coins', { n: r.amount })}{r.xp > 0 ? ` · ${t('rewards.popup.xp', { n: r.xp })}` : ''}</Text>
           {r.status === 'pending' && r.releaseAtMs !== null ? <Note text={t('rewards.status.pending', { date: new Date(r.releaseAtMs).toLocaleDateString() })} /> : null}
           {r.status === 'reversed' ? <Note text={t('rewards.status.reversed')} danger /> : null}
         </Card>
@@ -85,9 +85,9 @@ export const RewardsPanel = ({ actions }: { actions: RewardsActions }) => {
     <>
       {error ? <Note text={error} danger /> : null}
       <ProgressCard progress={progress} />
-      {progress.badges.length > 0 ? <Text accessibilityRole="header" style={{ ...textStyles.h2 }}>{t('rewards.badges')}</Text> : null}
+      {progress.badges.length > 0 ? <Text accessibilityRole="header" style={{ ...nativeText.h2 }}>{t('rewards.badges')}</Text> : null}
       {progress.badges.length > 0 ? <BadgeList badges={progress.badges} /> : null}
-      <Text accessibilityRole="header" style={{ ...textStyles.h2 }}>{t('rewards.history')}</Text>
+      <Text accessibilityRole="header" style={{ ...nativeText.h2 }}>{t('rewards.history')}</Text>
       <RewardRows rewards={rewards} />
     </>
   );
@@ -114,8 +114,8 @@ export const RewardPopupHost = ({ actions }: { actions: RewardsActions | null })
   return (
     <View accessibilityLiveRegion="polite" style={{ position: 'absolute', top: spacing.xl, left: spacing.lg, right: spacing.lg, zIndex: 10 }}>
       <Card>
-        <Text accessibilityRole="header" style={{ ...textStyles.h2 }}>{t('rewards.popup.title')}</Text>
-        {coins > 0 ? <Text style={{ ...textStyles.h1 }}>{t('rewards.popup.amount', { n: coins })}</Text> : null}
+        <Text accessibilityRole="header" style={{ ...nativeText.h2 }}>{t('rewards.popup.title')}</Text>
+        {coins > 0 ? <Text style={{ ...nativeText.h1 }}>{t('rewards.popup.amount', { n: coins })}</Text> : null}
         {xp > 0 ? <Note text={t('rewards.popup.xp', { n: xp })} /> : null}
         <Note text={fresh.map((r) => t(rewardReasonKey(r.action))).join(', ')} />
         <Button label={t('rewards.popup.close')} onPress={close} />
@@ -143,17 +143,17 @@ export const VendorInviteCard = ({ loadCode, redeem }: { loadCode: () => Promise
   return (
     <>
       <Card>
-        <Text accessibilityRole="header" style={{ ...textStyles.h2 }}>{t('invite.vendor.title')}</Text>
+        <Text accessibilityRole="header" style={{ ...nativeText.h2 }}>{t('invite.vendor.title')}</Text>
         <Note text={t('invite.vendor.help')} />
         {code ? (
           <>
-            <Text accessibilityLabel={t('invite.yourCode')} selectable style={{ ...textStyles.h1, letterSpacing: spacing.xs }}>{code}</Text>
+            <Text accessibilityLabel={t('invite.yourCode')} selectable style={{ ...nativeText.h1, letterSpacing: spacing.xs }}>{code}</Text>
             <Button label={t('invite.share')} variant="secondary" onPress={() => { void shareText(t('invite.vendor.share', { code })); }} />
           </>
         ) : null}
       </Card>
       <Card>
-        <Text accessibilityRole="header" style={{ ...textStyles.h2 }}>{t('invite.redeem.title')}</Text>
+        <Text accessibilityRole="header" style={{ ...nativeText.h2 }}>{t('invite.redeem.title')}</Text>
         <TextField label={t('invite.redeem.label')} value={typed} onChangeText={setTyped} maxLength={8} />
         <Button label={t('invite.redeem.go')} variant="secondary" disabled={typed.trim() === ''} onPress={() => { void submit(); }} />
         {note ? <Note text={note.text} danger={note.bad} /> : null}
@@ -181,7 +181,7 @@ export const HandymanInviteCard = ({ create, list }: { create: (draft: HandymanD
   return (
     <>
       <Card>
-        <Text accessibilityRole="header" style={{ ...textStyles.h2 }}>{t('invite.handyman.title')}</Text>
+        <Text accessibilityRole="header" style={{ ...nativeText.h2 }}>{t('invite.handyman.title')}</Text>
         <Note text={t('invite.handyman.help')} />
         <TextField label={t('invite.handyman.name')} value={draft.name} onChangeText={(v) => setDraft({ ...draft, name: v })} maxLength={60} />
         <TextField label={t('invite.handyman.phone')} value={draft.phone} onChangeText={(v) => setDraft({ ...draft, phone: v })} keyboardType="phone-pad" maxLength={20} />
@@ -191,7 +191,7 @@ export const HandymanInviteCard = ({ create, list }: { create: (draft: HandymanD
       </Card>
       {invites.length > 0 ? (
         <Card>
-          <Text accessibilityRole="header" style={{ ...textStyles.h2 }}>{t('invite.handyman.list')}</Text>
+          <Text accessibilityRole="header" style={{ ...nativeText.h2 }}>{t('invite.handyman.list')}</Text>
           {invites.map((i) => <Note key={i.code} text={`${i.name} · ${i.service} · ${t(`invite.status.${i.status}`)}`} />)}
         </Card>
       ) : null}
@@ -214,7 +214,7 @@ export const DisputeCard = ({ onOpen }: { onOpen: (reason: string) => Promise<{ 
   };
   return (
     <Card>
-      <Text accessibilityRole="header" style={{ ...textStyles.h2 }}>{t('trust.dispute.title')}</Text>
+      <Text accessibilityRole="header" style={{ ...nativeText.h2 }}>{t('trust.dispute.title')}</Text>
       <Note text={t('trust.dispute.help')} />
       <TextField label={t('trust.dispute.reason')} value={reason} onChangeText={setReason} multiline maxLength={500} />
       <Button label={t('trust.dispute.send')} variant="secondary" disabled={busy || reason.trim().length < 3} onPress={() => { void send(); }} />

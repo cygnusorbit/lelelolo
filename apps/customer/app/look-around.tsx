@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Modal, Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
-import { colors, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, spacing, nativeText } from '@lelelolo/tokens';
 import { Screen } from '@lelelolo/ui';
 import { useCatalog } from '../src/data/useCatalog';
 import { useApis, useAuth } from '../src/state/session';
@@ -54,11 +54,11 @@ export default function LookAround() {
 
   return (
     <Screen>
-      <Text style={{ ...textStyles.caption }}>
+      <Text style={{ ...nativeText.caption }}>
         {t('c.home.beta', { source: catalogSource === 'live' ? t('c.home.live') : t('c.home.sample'), denied: source === 'denied' ? t('c.home.locOff') : '', n: la.results.length })}
       </Text>
       <ViewSwitch mode={mode} onChange={setMode} onOpenFilters={() => setFiltersOpen(true)} />
-      {chatError ? <Text accessibilityLiveRegion="polite" style={{ ...textStyles.caption, color: colors.danger }}>{chatError}</Text> : null}
+      {chatError ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.caption, color: colors.danger }}>{chatError}</Text> : null}
       <View style={{ flex: 1, marginHorizontal: -spacing.lg }}>
         {mode === 'map' ? (
           <MapBoundary onUseGrid={() => setMode('grid')}>
