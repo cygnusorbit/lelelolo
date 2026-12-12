@@ -974,6 +974,8 @@ export const en = {
   'err.billingProviders': 'Only providers have a plan.',
   'err.billingUnavailable': 'Paid plans are not available right now.',
   'err.billingFranchise': 'Only the franchise team can see the franchise plan.',
+  'err.franchiseOverdue': 'This franchise plan payment is overdue, so this is paused until it is paid.',
+  'err.unpaidRule': 'The day counts must grow: warning first, then the limits, then approvals paused.',
   'err.billingState': 'Your plan has changed. Go back and open Plan and billing again.',
   'bill.title': 'Plan and billing',
   'bill.planFree': 'Free plan',

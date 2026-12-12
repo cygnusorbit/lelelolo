@@ -25,8 +25,35 @@ export type BillingSettings = z.infer<typeof BillingSettingsSchema>;
 export const MyFranchiseBillingSchema = z.object({
   plan: z.enum(['standard', 'white_label']), franchise: z.string(), can_buy: z.boolean(), price_minor: z.number().nullable(), currency: z.string(),
   status: z.string().nullable(), cancel_at_period_end: z.boolean(), paid_until: z.string().nullable(), has_subscription: z.boolean(),
+  unpaid_stage: z.number().int().min(0).max(4).default(0), unpaid_days: z.number().nullable().default(null),
+  warn_days: z.number().default(7), limit_days: z.number().default(14), block_days: z.number().default(30),
 });
 export type MyFranchiseBilling = z.infer<typeof MyFranchiseBillingSchema>;
+
+/** What franchise staff are told about an overdue plan payment. Stage 0 says nothing; customers, orders and providers are never affected at any stage. */
+export const describeUnpaidStage = (m: Pick<MyFranchiseBilling, 'unpaid_stage' | 'limit_days' | 'block_days'>): string | null => {
+  switch (m.unpaid_stage) {
+    case 1: return 'Your last plan payment did not go through. Please update your card; Stripe will try again.';
+    case 2: return `Your plan payment is overdue. After ${m.limit_days} days your own branding and invitation campaigns pause.`;
+    case 3: return `Your own branding and invitation campaigns are paused until the plan is paid. After ${m.block_days} days approving new providers pauses too. Customers, orders and providers are not affected.`;
+    case 4: return 'Approving new providers, your own branding and invitation campaigns are paused until the plan is paid. Customers, orders and existing providers are not affected.';
+    default: return null;
+  }
+};
+
+/** The Master's list of franchises with an unpaid plan, and the rule that drives the ladder. */
+export const UnpaidFranchisesSchema = z.object({
+  enabled: z.boolean(), warn_days: z.number(), limit_days: z.number(), block_days: z.number(),
+  rows: z.array(z.object({
+    franchise_id: z.string(), name: z.string(), plan: z.enum(['standard', 'white_label']), days: z.number(), stage: z.number().int().min(0).max(4),
+    amount_minor: z.number(), currency: z.string(), attempts: z.number(), excused: z.boolean(), note: z.string().nullable(),
+  })),
+});
+export type UnpaidFranchises = z.infer<typeof UnpaidFranchisesSchema>;
+
+/** A valid set of day counts: each step later than the one before, none beyond a year. */
+export const unpaidRuleValid = (warn: number, limit: number, block: number): boolean =>
+  [warn, limit, block].every(Number.isInteger) && warn >= 1 && warn < limit && limit < block && block <= 365;
 
 /** The Master's billing report: recurring revenue, cash after refunds, open failed payments and the latest payments. */
 const ReportLineSchema = z.object({ invoice: z.string(), kind: z.enum(['provider', 'franchise']), who: z.string().nullable(), amount_minor: z.number(), currency: z.string() });

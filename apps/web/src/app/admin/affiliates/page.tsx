@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { bahtToMinor, formatBaht } from '@lelelolo/types';
 import { Shell } from '../../../components/Shell';
-import { Button, Card, Field, H2, Muted, Notice, Row, Select, Table } from '../../../components/ui';
+import { Button, Card, Field, H2, Muted, Notice, Row, Select, Switch, Table } from '../../../components/ui';
 import { bpsToPercent, percentToBps } from '../../../lib/access';
 import { getClient } from '../../../lib/supabase';
 import { useAction, useLoad } from '../../../lib/useLoad';
@@ -11,7 +11,8 @@ type Affiliate = { id: string; code: string; approved: boolean; commission_bps: 
 type Commission = { id: string; affiliate_id: string; amount_minor: number; status: 'pending' | 'approved' | 'paid' | 'void'; source: string; created_at: string; approve_after: string | null; rate_bps: number | null; payout_id: string | null };
 type Referral = { affiliate_id: string; referred_user_id: string | null; referred_franchise_id: string | null };
 type Profile = { id: string; display_name: string | null; phone: string | null };
-type Settings = { refund_window_days: number; withholding_bps: number; min_payout_minor: number; link_base_url: string | null; daily_signup_flag: number };
+type Settings = { refund_window_days: number; withholding_bps: number; min_payout_minor: number; link_base_url: string | null; daily_signup_flag: number; auto_payouts: boolean };
+type Readiness = { auto_payouts: boolean; blocked: { affiliate_id: string; amount_minor: number; reason: 'no_details' | 'flagged' }[] };
 type Plan = { id: string; name: string };
 type PlanRate = { fee_plan_id: string; commission_bps: number; months: number | null };
 type Franchise = { id: string; name: string };
@@ -53,9 +54,9 @@ const PlanRateRow = ({ plan, rate, busy, onSave, onRemove }: { plan: Plan; rate:
   );
 };
 
-const PayRow = ({ busy, onPay }: { busy: boolean; onPay: (reference: string) => void }) => {
+const PayRow = ({ busy, onPay, label = 'Mark paid' }: { busy: boolean; onPay: (reference: string) => void; label?: string }) => {
   const [ref, setRef] = useState('');
-  return <Row><Field label="Transfer reference" value={ref} onChange={setRef} maxLength={80} /><Button label="Mark paid" disabled={busy || ref.trim() === ''} onClick={() => onPay(ref)} /></Row>;
+  return <Row><Field label="Transfer reference" value={ref} onChange={setRef} maxLength={80} /><Button label={label} disabled={busy || ref.trim() === ''} onClick={() => onPay(ref)} /></Row>;
 };
 
 export default function Affiliates() {
@@ -65,14 +66,15 @@ export default function Affiliates() {
   const com = useLoad<Commission[]>(async () => (client ? client.from('affiliate_commissions').select('id, affiliate_id, amount_minor, status, source, created_at, approve_after, rate_bps, payout_id').order('created_at', { ascending: false }).limit(500) : none));
   const refs = useLoad<Referral[]>(async () => (client ? client.from('referrals').select('affiliate_id, referred_user_id, referred_franchise_id').limit(2000) : none));
   const people = useLoad<Profile[]>(async () => (client ? client.from('profiles').select('id, display_name, phone').limit(2000) : none));
-  const settings = useLoad<Settings>(async () => (client ? client.from('affiliate_settings').select('refund_window_days, withholding_bps, min_payout_minor, link_base_url, daily_signup_flag').single() : none));
+  const settings = useLoad<Settings>(async () => (client ? client.from('affiliate_settings').select('refund_window_days, withholding_bps, min_payout_minor, link_base_url, daily_signup_flag, auto_payouts').single() : none));
   const plans = useLoad<Plan[]>(async () => (client ? client.from('fee_plans').select('id, name').order('name') : none));
   const planRates = useLoad<PlanRate[]>(async () => (client ? client.from('affiliate_plan_rates').select('fee_plan_id, commission_bps, months') : none));
   const franchises = useLoad<Franchise[]>(async () => (client ? client.from('franchises').select('id, name').eq('is_master', false).order('name') : none));
   const payouts = useLoad<Payout[]>(async () => (client ? client.from('affiliate_payouts').select('id, affiliate_id, period, gross_minor, withholding_minor, net_minor, status, reference, paid_at').order('period', { ascending: false }).limit(500) : none));
   const details = useLoad<Details[]>(async () => (client ? client.from('affiliate_payout_details').select('affiliate_id, method, account_name, account_number, bank_name, tax_id') : none));
   const flags = useLoad<Flag[]>(async () => (client ? client.from('affiliate_flags').select('id, affiliate_id, reason, detail, created_at, resolved_at').is('resolved_at', null).order('created_at', { ascending: false }) : none));
-  const reloadMoney = async () => { await Promise.all([aff.reload(), com.reload(), payouts.reload()]); };
+  const readiness = useLoad<Readiness>(async () => (client ? client.rpc('get_payout_readiness') as unknown as PromiseLike<{ data: Readiness | null; error: { message: string } | null }> : none));
+  const reloadMoney = async () => { await Promise.all([aff.reload(), com.reload(), payouts.reload(), readiness.reload()]); };
   const nameOf = (id: string | null) => { if (!id) return ''; const p = people.data?.find((x) => x.id === id); return p?.display_name || p?.phone || id.slice(0, 8); };
   const franchiseName = (id: string | null) => franchises.data?.find((f) => f.id === id)?.name ?? (id ? id.slice(0, 8) : '');
 
@@ -124,6 +126,8 @@ export default function Affiliates() {
   const [period, setPeriod] = useState(thisMonth());
   const makePayouts = () => run(async () => (client ? client.rpc('create_affiliate_payouts', { p_period: period }) : none), 'Payouts made for approved commissions', reloadMoney);
   const markPaid = (id: string, reference: string) => run(async () => (client ? client.rpc('mark_affiliate_payout_paid', { p_payout: id, p_reference: reference }) : none), 'Payout recorded as paid', reloadMoney);
+  const setAuto = (on: boolean) => run(async () => (client ? client.rpc('set_auto_payouts', { p_on: on }) : none), on ? 'Automatic payouts are on' : 'Automatic payouts are paused', async () => { await Promise.all([settings.reload(), readiness.reload()]); });
+  const markAllPaid = (reference: string) => run(async () => (client ? client.rpc('mark_all_affiliate_payouts_paid', { p_reference: reference }) : none), 'Every due payout is marked paid and the affiliates are told', reloadMoney);
   const due = (payouts.data ?? []).filter((p) => p.status === 'due');
   const detailsOf = (id: string) => details.data?.find((d) => d.affiliate_id === id);
   const downloadCsv = () => {
@@ -219,8 +223,16 @@ export default function Affiliates() {
       </Card>
       <Card>
         <H2>Monthly payouts</H2>
-        <Muted>Make the month's payouts, transfer each "To pay" amount outside the app, then mark it paid with the transfer reference. The CSV has the payout details and tax IDs for your accountant.</Muted>
+        <Muted>Payouts make themselves in the first week of each month for the month before: commissions past the refund window are approved, each ready affiliate gets one payout with tax withheld, and is told. Then you transfer each "To pay" amount outside the app and mark it paid. The CSV has the payout details and tax IDs for your accountant.</Muted>
         {payouts.error ? <Notice kind="error">{payouts.error}</Notice> : null}
+        {readiness.error ? <Notice kind="error">{readiness.error}</Notice> : null}
+        <Row><Switch label={settings.data?.auto_payouts === false ? 'Automatic payouts are paused' : 'Automatic payouts are on'} value={settings.data?.auto_payouts !== false} disabled={busy || !settings.data} onChange={(next) => { void setAuto(next); }} /></Row>
+        {(readiness.data?.blocked ?? []).length > 0 ? (
+          <Notice kind="error">
+            Waiting for money but skipped by the automatic payouts: {(readiness.data?.blocked ?? []).map((b) => `${nameOf(b.affiliate_id)} (${formatBaht(b.amount_minor)}, ${b.reason === 'no_details' ? 'no payout details yet' : 'open flag'})`).join('; ')}.
+          </Notice>
+        ) : null}
+        {due.length > 0 ? <PayRow busy={busy} onPay={(r) => { void markAllPaid(r); }} label={`Mark all ${due.length} due payouts paid`} /> : null}
         <Row>
           <Field label="Month (YYYY-MM)" value={period} onChange={setPeriod} maxLength={7} />
           <Button label="Make payouts" disabled={busy || !/^\d{4}-(0[1-9]|1[0-2])$/.test(period)} onClick={() => { void makePayouts(); }} />

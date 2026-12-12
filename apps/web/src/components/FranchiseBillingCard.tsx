@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { MyFranchiseBillingSchema, formatPlanPrice } from '@lelelolo/types';
+import { MyFranchiseBillingSchema, describeUnpaidStage, formatPlanPrice } from '@lelelolo/types';
 import { getClient } from '../lib/supabase';
 import { callBillingFunction } from '../lib/billingCall';
 import { useLoad } from '../lib/useLoad';
@@ -39,6 +39,7 @@ export const FranchiseBillingCard = () => {
       {problem ? <Notice kind="error">{problem}</Notice> : null}
       {m ? (
         <>
+          {describeUnpaidStage(m) ? <Notice kind={m.unpaid_stage >= 3 ? 'error' : 'info'}>{describeUnpaidStage(m)}</Notice> : null}
           <Muted>{m.franchise} is on the {m.plan === 'white_label' ? 'White-label' : 'Standard'} plan.</Muted>
           {m.has_subscription
             ? <Muted>{m.cancel_at_period_end ? `Your subscription ends on ${m.paid_until ? day(m.paid_until) : 'the end of the paid period'} and will not renew.` : `Paid until ${m.paid_until ? day(m.paid_until) : 'the end of this period'}; it renews by itself.`}</Muted>

@@ -278,6 +278,8 @@ export const friendlyOrderError = (message: string): string => {
     [/the reward text is too long|targets cannot be negative/i, 'err.betaValues'],
     [/only the Master can (change|see) the billing (settings|report)/i, 'err.betaSettings'],
     [/only franchise staff have a franchise plan/i, 'err.billingFranchise'],
+    [/franchise plan payment is overdue/i, 'err.franchiseOverdue'],
+    [/the day counts must grow/i, 'err.unpaidRule'],
     [/price must be more than zero|currency must be three|Stripe price id looks wrong|billing needs a price|fee plan not found/i, 'err.billingValues'],
     [/turn off "Everyone has Pro"/i, 'err.billingEveryonePro'],
     [/only providers have a plan/i, 'err.billingProviders'],

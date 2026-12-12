@@ -10,3 +10,9 @@ select cron.schedule('lelelolo-expire-idle-vendors', '*/5 * * * *', 'select app.
 -- Phase 20: queues the invitation follow-ups (reminder, nudge) and marks providers who stayed active. Migration 0025 schedules it too when pg_cron exists.
 select cron.unschedule(jobid) from cron.job where jobname = 'lelelolo-campaign-sweep';
 select cron.schedule('lelelolo-campaign-sweep', '* * * * *', 'select app.sweep_campaigns()');
+-- Phase 26A: the monthly affiliate payouts make themselves (first 7 days of the month, Bangkok time). Migration 0036 schedules it too when pg_cron exists.
+select cron.unschedule(jobid) from cron.job where jobname = 'lelelolo-auto-payouts';
+select cron.schedule('lelelolo-auto-payouts', '10 0 * * *', 'select app.run_auto_payouts()');
+-- Phase 26B: tells franchise staff when an unpaid plan moves to the next stage. Migration 0037 schedules it too when pg_cron exists.
+select cron.unschedule(jobid) from cron.job where jobname = 'lelelolo-unpaid-franchises';
+select cron.schedule('lelelolo-unpaid-franchises', '20 * * * *', 'select app.sweep_unpaid_franchises()');

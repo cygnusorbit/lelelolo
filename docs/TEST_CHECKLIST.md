@@ -259,3 +259,19 @@ Needs migration 0035, the `billing-set-price` function deployed and STRIPE_SECRE
 6. [ ] With STRIPE_SECRET_KEY missing the button answers that billing is not set up and nothing changes.
 7. [ ] A provider or franchise staff login calling billing-set-price gets "only the Master can set prices".
 8. [ ] The currency and the billing on/off switch are unchanged after setting a price.
+
+## Phase 26 Automatic affiliate payouts and the unpaid-franchise ladder (to run by hand; not run yet)
+Needs migrations 0036 and 0037 and the two cron jobs from supabase/setup/dispatch_cron.sql.
+26A
+1. [ ] Admin, Affiliates, Monthly payouts: the Toggle-Slide "Automatic payouts are on" works; pausing it shows the paused label.
+2. [ ] With an approved affiliate who has a commission past the refund window but NO payout details: the page names them as skipped ("no payout details yet"). After they save details, run `select app.run_auto_payouts('2026-12-03T05:00:00Z');` in the SQL editor (TEST only): one due payout appears for 2026-11 with tax withheld, and the affiliate gets a notice. Running it again makes nothing new.
+3. [ ] An affiliate with an open flag is skipped until the Master settles the flag.
+4. [ ] Download due payouts (CSV), then "Mark all due payouts paid" with a reference: every payout is Paid, its commissions are Paid, and each affiliate gets a "paid" notice.
+5. [ ] "Make payouts" by hand still works for any month.
+26B
+6. [ ] Billing report, Unpaid franchises: change the day counts (7/14/30) and the switch; day counts that do not grow are refused with a plain message.
+7. [ ] Make a franchise invoice fail (Stripe test card 4000 0000 0000 0341 on a franchise plan). Franchise staff see a notice in Plan and billing; the franchise appears in the Master list as Notice sent.
+8. [ ] In the SQL editor on TEST set `update billing_failures set first_failed_at = now() - interval '8 days' where resolved_at is null;` then run `select app.sweep_unpaid_franchises();`: staff get "Your franchise plan is overdue" once (a second run sends nothing). Repeat with 15 days (branding and campaigns paused: white-label colours and name fall back, creating a campaign says it is paused) and 31 days (approving a new provider says it is paused).
+9. [ ] Master can still approve providers and create campaigns for that franchise; customers and orders for that franchise are unaffected throughout.
+10. [ ] "Excuse this franchise" makes everything come back at once and shows Excused; removing the excuse puts the stage back.
+11. [ ] Pay the invoice (or fix the card): the stage goes to Fine immediately and the branding returns.
