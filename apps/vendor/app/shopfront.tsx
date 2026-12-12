@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, spacing, nativeText } from '@lelelolo/tokens';
 import { emptyCouponDraft, formatBaht, sortBySection, type CouponDraft, type CouponView, type OfferFront, type SectionView } from '@lelelolo/types';
-import { Button, Card, Screen, TextField, ToggleSwitch, confirmAction, H2 } from '@lelelolo/ui';
+import { Button, Card, Chip, confirmAction, H2, Screen, TextField, ToggleSwitch } from '@lelelolo/ui';
 import { ShopColour } from '../src/components/ShopColour';
 import { ShopImages } from '../src/components/ShopImages';
 import { useApis, useAuth } from '../src/state/AuthProvider';
@@ -26,8 +26,8 @@ const ItemEditor = ({ offer, sections, onSave }: { offer: OfferFront; sections: 
     <Card>
       <Text style={{ ...nativeText.h3 }}>{offer.title} · {formatBaht(offer.priceMinor)}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        <Button label={t('shop.sections.none')} variant={sectionId === null ? 'primary' : 'secondary'} onPress={() => setSectionId(null)} />
-        {sections.map((s) => <Button key={s.id} label={s.title} variant={sectionId === s.id ? 'primary' : 'secondary'} onPress={() => setSectionId(s.id)} />)}
+        <Chip label={t('shop.sections.none')} selected={sectionId === null} onPress={() => setSectionId(null)} />
+        {sections.map((s) => <Chip key={s.id} label={s.title} selected={sectionId === s.id} onPress={() => setSectionId(s.id)} />)}
       </View>
       <TextField label={t('shop.stock')} value={stock} onChangeText={setStock} keyboardType="number-pad" placeholder={t('shop.stock.hint')} maxLength={5} />
       <ToggleSwitch label={t('shop.available')} value={available} onValueChange={setAvailable} />
@@ -121,8 +121,8 @@ export default function ShopFront() {
         ))}
         <TextField label={t('shop.coupons.code')} value={draft.code} onChangeText={(v) => setDraft({ ...draft, code: v.toUpperCase() })} maxLength={16} />
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-          <Button label={t('shop.coupons.percent')} variant={draft.kind === 'percent' ? 'primary' : 'secondary'} onPress={() => setDraft({ ...draft, kind: 'percent' })} />
-          <Button label={t('shop.coupons.amount')} variant={draft.kind === 'amount' ? 'primary' : 'secondary'} onPress={() => setDraft({ ...draft, kind: 'amount' })} />
+          <Chip label={t('shop.coupons.percent')} selected={draft.kind === 'percent'} onPress={() => setDraft({ ...draft, kind: 'percent' })} />
+          <Chip label={t('shop.coupons.amount')} selected={draft.kind === 'amount'} onPress={() => setDraft({ ...draft, kind: 'amount' })} />
         </View>
         <TextField label={t('shop.coupons.value')} value={draft.value} onChangeText={(v) => setDraft({ ...draft, value: v })} keyboardType="number-pad" maxLength={6} />
         <TextField label={t('shop.coupons.min')} value={draft.minTotalBaht} onChangeText={(v) => setDraft({ ...draft, minTotalBaht: v })} keyboardType="number-pad" maxLength={6} />

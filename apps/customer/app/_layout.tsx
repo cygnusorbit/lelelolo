@@ -2,10 +2,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { I18nProvider, useT } from '@lelelolo/i18n';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { asRewardsActions, paletteLoader, typographyLoader } from '@lelelolo/supabase';
 import { colors, navTitleStyle } from '@lelelolo/tokens';
-import { RewardPopupHost, ThemeProvider } from '@lelelolo/ui';
+import { AutoTranslateProvider, RewardPopupHost, ThemeProvider, type TranslateFn } from '@lelelolo/ui';
 import { AuthProvider, client, useApis, useAuth } from '../src/state/session';
 import { PushRegistration } from '../src/state/PushRegistration';
 import { FeedbackHost } from '../src/components/FeedbackHost';
@@ -51,17 +51,27 @@ const Screens = () => {
   );
 };
 
+/** AI Translate for provider-typed text (shop names, service titles). Not available without a connection; the function also needs its secret (see docs/STATUS.md). */
+const AutoTranslate = ({ children }: { children: ReactNode }) => {
+  const apis = useApis();
+  const { status } = useAuth();
+  const translate = useMemo<TranslateFn | null>(() => (apis && status === 'signed_in' ? async (texts, target) => { const r = await apis.translate.translate(texts, target); return r.ok ? { ok: true, data: r.data } : { ok: false }; } : null), [apis, status]);
+  return <AutoTranslateProvider translate={translate} storage={AsyncStorage}>{children}</AutoTranslateProvider>;
+};
+
 export default function RootLayout() {
   return (
     <I18nProvider storage={AsyncStorage}>
       <ThemeProvider storage={AsyncStorage} load={loadPalette} loadTypography={loadTypography}>
         <AuthProvider>
-          <PushRegistration />
-          <StatusBar style="auto" />
-          <Screens />
-          <RewardWatcher />
-          <FeedbackHost />
-          <OnboardingGate />
+          <AutoTranslate>
+            <PushRegistration />
+            <StatusBar style="auto" />
+            <Screens />
+            <RewardWatcher />
+            <FeedbackHost />
+            <OnboardingGate />
+          </AutoTranslate>
         </AuthProvider>
       </ThemeProvider>
     </I18nProvider>

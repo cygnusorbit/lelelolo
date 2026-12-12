@@ -28,3 +28,4 @@ export * from './alerts';
 export * from './beta';
 export * from './onboarding';
 export * from './billing';
+export * from './translate';

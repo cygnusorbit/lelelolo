@@ -5,7 +5,7 @@ import { useT } from '@lelelolo/i18n';
 import { displayRating, type SearchResult } from '@lelelolo/discovery';
 import { colors, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
 import { formatDistance, sortOrdersForInbox, type CustomerWidget, type Progress, type PromoView } from '@lelelolo/types';
-import { AppIcon, Banner, Button, cardBoxStyle, EmptyState, OrderListItem, ProgressCard, PromoCarousel, SectionHeader, ServiceTile, TileGrid, WalletStrip } from '@lelelolo/ui';
+import { AppIcon, Banner, Button, cardBoxStyle, EmptyState, OrderListItem, ProgressCard, PromoCarousel, SectionHeader, ServiceTile, TileGrid, TranslatedText, WalletStrip } from '@lelelolo/ui';
 import { useCatalog, type Catalog } from '../data/useCatalog';
 import { useApis, useAuth, useOrders } from '../state/session';
 import { useLookAround } from '../state/useLookAround';
@@ -139,7 +139,7 @@ const NearbyCard = ({ vendor, categoryName, photoUrl, onPress }: { vendor: Searc
           <AppIcon name={categoryIcon(categoryName)} size={sizes.tileIcon} color={colors.primaryInk} />
         </View>
       )}
-      <Text numberOfLines={1} style={{ ...nativeText.h3 }}>{vendor.name}</Text>
+      <TranslatedText numberOfLines={1} style={{ ...nativeText.h3 }} text={vendor.name} />
       <Text numberOfLines={1} style={{ ...nativeText.caption }}>{categoryName} · {formatDistance(vendor.distanceM)}</Text>
       <Text numberOfLines={1} style={{ ...nativeText.caption, color: colors.text }}>{rating === null ? t('v.new') : `★ ${rating} (${vendor.reviewCount})`} · {formatPrice(vendor.minPriceMinor)}</Text>
     </Pressable>

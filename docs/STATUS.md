@@ -104,13 +104,22 @@ Not built or only partly built. Keep this list current: tick an item off here wh
 
 **Built and working (for comparison):** Look Around (map, grid, filters, live counts), shop front with sections, cart, coupons, favourites and public web page; ordering and time-slot booking with price lock; Request now with offers and widening radius; tracking; proof photos with GPS; completion code; reviews and ratings; reschedule, no-show strikes, disputes; rewards with XP, levels and holds; provider and handyman invites; most wanted; moderation; account deletion and data export; Thai and English; push; admin colours and home widgets.
 
+## Phase 28B (2026-12-12): AI Translate, plus chips and list rows at Grab sizes
+- AI Translate (Grab pattern): customers see provider-typed text (shop name on cards, the home rail and the shop page, service titles on the shop page, offer shop names on a request) in the app language. Switch on the Language page (default on, remembered on the phone under `lelelolo.autoTranslate`), with the note that translations may not be perfect. Only the customer app has it.
+- How: `AutoTranslateProvider` and `TranslatedText` (packages/ui `AutoTranslate.tsx`) ask in batches of up to 20; `needsTranslation` (packages/types) skips text already in the app language, numbers, emoji, one letter and text over 300 characters. If the service fails once it is not asked again until restart; the original text stays.
+- Server: migration 0039 (`text_translations` cache by hash, `translate_usage` daily count, both closed to the apps), Edge Function `translate-text` (deployed on TEST, JWT checked inside, model claude-haiku-5-5, 400 new texts a day per person). It answers 503 until the secret `ANTHROPIC_API_KEY` is set as a Supabase Edge Function secret by the user (never in a chat).
+- Chips: new `Chip` (packages/ui): 36 tall, pill, 14 text, filled when selected. 30 "pick one" buttons became chips (filters, sort, price, rating, day and time, payment, categories, review tags). Real actions stay Buttons.
+- List rows: `MenuRow` is 52 tall with the 16 regular `row` text. Icons in the rows were kept (Grab's profile menu has none): decision for the user.
+- Verified: typecheck all touched packages and apps, tests (types 191, supabase 164, i18n 12, db-tests all but one timing flake that passes alone), both Expo exports. Not verified: a real translation (needs the secret), how it looks on a phone.
+- Not done: translating descriptions and chat text, the vendor app, Android per-app language.
+
 ## Phase 28A (2026-12-12): language like Grab
 - Source: Grab screenshots (profile menu General group has Language; the Language page has App language, which opens the phone's Settings page for the app).
 - Account menus (customer and vendor) have a Language row after Settings (route `language`, `LanguageSettings` in packages/ui `LanguageViews.tsx`). iPhone: App language row opens the phone's app settings (`Linking.openSettings`). Other platforms: the Thai switch (`LanguageToggle`).
 - `app.json` of both apps declares `CFBundleLocalizations` en and th so the phone lists them. Needs a new native build (not a JS update) to show up.
 - Rule in `packages/i18n` (`resolveLocale`): if the phone's language changed since the last start, it wins; else the saved choice; else the phone's. The last phone language is saved under `lelelolo.phoneLocale`.
 - Switch removed from Settings (both apps) and the vendor Profile; kept on the first-start screen and signed-out Account.
-- Not done: Android per-app language (needs `expo-localization` plugin and an npm install), 28B AI Translate for vendor text (waiting for the user's decision).
+- Not done: Android per-app language (needs `expo-localization` plugin and an npm install).
 - Verified: typecheck of i18n, ui, customer, vendor; i18n tests (12); both Expo exports. Not verified: on a real iPhone.
 
 ## Grab standard (2026-12-12): text and boxes follow the Grab app

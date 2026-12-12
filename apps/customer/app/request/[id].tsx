@@ -6,7 +6,7 @@ import { colors, spacing, nativeText } from '@lelelolo/tokens';
 import {
   DEFAULT_DISPATCH, formatBaht, formatCountdown, formatDistance, isRequestOpen, requestSecondsLeft, searchRadiusMeters, type DispatchSettings,
 } from '@lelelolo/types';
-import { Button, Card, Screen, confirmAction } from '@lelelolo/ui';
+import { Button, Card, confirmAction, Screen, TranslatedText } from '@lelelolo/ui';
 import { useRequest } from '../../src/state/session';
 
 /** One request: the countdown, how wide the search is, and the offers coming in (cheapest first). */
@@ -65,7 +65,7 @@ export default function RequestScreen() {
       {offers.length === 0 ? <Text style={{ ...nativeText.bodyMuted }}>{open ? t('c.req.waiting') : t('c.req.noOffers')}</Text> : null}
       {offers.map((o) => (
         <Card key={o.id}>
-          <Text style={{ ...nativeText.h2 }}>{o.shopName}</Text>
+          <TranslatedText style={{ ...nativeText.h2 }} text={o.shopName} />
           <Text style={{ ...nativeText.body }}>{t('c.req.offerLine', { price: formatBaht(o.priceMinor), minutes: o.etaMinutes })}{o.distanceM !== null ? t('c.req.away', { distance: formatDistance(o.distanceM) }) : ''}</Text>
           {open ? <Button label={busy ? t('c.req.choosing') : t('c.req.choose')} onPress={() => { void choose(o.id); }} disabled={busy} /> : null}
         </Card>

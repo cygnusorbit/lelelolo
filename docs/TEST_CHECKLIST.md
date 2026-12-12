@@ -315,3 +315,9 @@ Before you start: `npm install` in the repo root, apply migration 0038 on TEST (
 19. [ ] Android: the Language page shows the Thai switch and it works.
 20. [ ] First start still shows the language step. A signed-out Account has the Language row.
 
+## Phase 28B (AI Translate, chips, rows)
+21. [ ] Customer app, Account > Language: AI Translate switch is there (on), with the grey line and the note. The vendor app has no such switch.
+22. [ ] After the secret is set: with the app in Thai, a shop named in English shows a Thai name on its card and its page; with the app in English, a Thai shop name shows in English. Switch AI Translate off: the original names return.
+23. [ ] Without the secret nothing breaks: names show as typed.
+24. [ ] Filters, sort, day and time, payment: choices are small round chips (36 tall), the chosen one filled. Menu rows are 52 tall with regular 16 text.
+

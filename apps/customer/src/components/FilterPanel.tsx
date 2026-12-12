@@ -2,7 +2,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { useT, type TranslationKey } from '@lelelolo/i18n';
 import { colors, spacing, nativeText } from '@lelelolo/tokens';
-import { Button, StepSlider, ToggleSwitch } from '@lelelolo/ui';
+import { Button, Chip, StepSlider, ToggleSwitch } from '@lelelolo/ui';
 import type { SortKey } from '@lelelolo/discovery';
 import type { CategoryInfo } from '../data/seed';
 import { PRICE_STEPS_BAHT, RADIUS_STEPS_M, RATING_STEPS } from '../state/useLookAround';
@@ -67,28 +67,28 @@ export const FilterPanel = (p: Props) => {
 
     <Heading>{t('f.type')}</Heading>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-      <Button label={t('f.typeAll')} variant={p.kind === undefined ? 'primary' : 'secondary'} onPress={() => p.onKind(undefined)} />
-      <Button label={t('f.typeServices')} variant={p.kind === 'service' ? 'primary' : 'secondary'} onPress={() => p.onKind('service')} />
-      <Button label={t('f.typeProducts')} variant={p.kind === 'product' ? 'primary' : 'secondary'} onPress={() => p.onKind('product')} />
+      <Chip label={t('f.typeAll')} selected={p.kind === undefined} onPress={() => p.onKind(undefined)} />
+      <Chip label={t('f.typeServices')} selected={p.kind === 'service'} onPress={() => p.onKind('service')} />
+      <Chip label={t('f.typeProducts')} selected={p.kind === 'product'} onPress={() => p.onKind('product')} />
     </View>
 
     <Heading>{t('f.price')}</Heading>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-      <Button label={t('f.any')} variant={p.priceMaxBaht === undefined ? 'primary' : 'secondary'} onPress={() => p.onPriceMax(undefined)} />
-      {PRICE_STEPS_BAHT.map((b) => <Button key={b} label={t('f.priceUpTo', { n: b })} variant={p.priceMaxBaht === b ? 'primary' : 'secondary'} onPress={() => p.onPriceMax(b)} />)}
+      <Chip label={t('f.any')} selected={p.priceMaxBaht === undefined} onPress={() => p.onPriceMax(undefined)} />
+      {PRICE_STEPS_BAHT.map((b) => <Chip key={b} label={t('f.priceUpTo', { n: b })} selected={p.priceMaxBaht === b} onPress={() => p.onPriceMax(b)} />)}
     </View>
 
     <Heading>{t('f.rating')}</Heading>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-      <Button label={t('f.any')} variant={p.minRating === undefined ? 'primary' : 'secondary'} onPress={() => p.onMinRating(undefined)} />
-      {RATING_STEPS.map((r) => <Button key={r} label={t('f.ratingAtLeast', { n: r })} variant={p.minRating === r ? 'primary' : 'secondary'} onPress={() => p.onMinRating(r)} />)}
+      <Chip label={t('f.any')} selected={p.minRating === undefined} onPress={() => p.onMinRating(undefined)} />
+      {RATING_STEPS.map((r) => <Chip key={r} label={t('f.ratingAtLeast', { n: r })} selected={p.minRating === r} onPress={() => p.onMinRating(r)} />)}
     </View>
     <Text style={{ ...nativeText.caption }}>{t('f.ratingHint')}</Text>
 
     <Heading>{t('f.sortBy')}</Heading>
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
       {SORTS.map((s) => (
-        <Button key={s.key} label={t(s.label)} variant={s.key === p.sort ? 'primary' : 'secondary'} onPress={() => p.onSort(s.key)} />
+        <Chip key={s.key} label={t(s.label)} selected={s.key === p.sort} onPress={() => p.onSort(s.key)} />
       ))}
     </View>
 

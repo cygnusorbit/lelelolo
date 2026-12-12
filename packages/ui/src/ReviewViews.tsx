@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
+import { Chip } from './Chip';
 import { translate } from '@lelelolo/i18n';
 import { colors, fontSizes, minHitArea, radius, scaledToText, sizes, spacing, nativeText } from '@lelelolo/tokens';
 import {
@@ -74,7 +75,7 @@ export const ReviewSummary = ({ stats, stars, onStars, tag, onTag }: ReviewSumma
         <View style={{ gap: spacing.sm }}>
           <Caption>{translate('review.topics')}</Caption>
           <Wrap>
-            {tags.map((t) => <Button key={t.code} label={`${reviewTagLabel(t.code)} (${t.count})`} variant={tag === t.code ? 'primary' : 'secondary'} onPress={() => onTag(tag === t.code ? null : t.code)} />)}
+            {tags.map((t) => <Chip key={t.code} label={`${reviewTagLabel(t.code)} (${t.count})`} selected={tag === t.code} onPress={() => onTag(tag === t.code ? null : t.code)} />)}
           </Wrap>
         </View>
       ) : null}
@@ -149,7 +150,7 @@ export const ReviewList = (props: ReviewListProps) => {
       <ReviewSummary stats={stats} stars={stars} onStars={onStars} tag={tag} onTag={onTag} />
       <View style={{ gap: spacing.sm }}>
         <Caption>{translate('review.sortBy')}</Caption>
-        <Wrap>{reviewSorts.map((s) => <Button key={s} label={reviewSortLabel[s]} variant={s === sort ? 'primary' : 'secondary'} onPress={() => onSort(s)} />)}</Wrap>
+        <Wrap>{reviewSorts.map((s) => <Chip key={s} label={reviewSortLabel[s]} selected={s === sort} onPress={() => onSort(s)} />)}</Wrap>
         <ToggleSwitch label={translate('review.withPhotos')} value={withPhotos} onValueChange={onWithPhotos} />
       </View>
       {note ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.bodyMuted }}>{note}</Text> : null}
@@ -159,7 +160,7 @@ export const ReviewList = (props: ReviewListProps) => {
           footer={onHelpful || onReport ? (
             <View style={{ gap: spacing.sm }}>
               <Wrap>
-                {onHelpful ? <Button label={translate('review.helpfulCount', { n: r.helpfulCount })} variant={r.votedByMe ? 'primary' : 'secondary'} onPress={() => { void helpful(r); }} /> : null}
+                {onHelpful ? <Chip label={translate('review.helpfulCount', { n: r.helpfulCount })} selected={r.votedByMe} onPress={() => { void helpful(r); }} /> : null}
                 {onReport ? <Button label={translate('review.report')} variant="secondary" onPress={() => setReporting(reporting === r.id ? null : r.id)} /> : null}
               </Wrap>
               {reporting === r.id ? (

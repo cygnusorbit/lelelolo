@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { labelMap, useT } from '@lelelolo/i18n';
 import { colors, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
 import { paymentLabel, paymentMethods, serviceLocations, type PaymentMethodValue, type ServiceLocationValue } from '@lelelolo/types';
-import { Button, Screen, TextField, ToggleSwitch } from '@lelelolo/ui';
+import { Button, Chip, Screen, TextField, ToggleSwitch } from '@lelelolo/ui';
 import { bahtToMinor, minorToBaht, OfferDraftSchema } from '@lelelolo/vendor-core';
 import { useVendor } from '../src/state/VendorProvider';
 
@@ -51,7 +51,7 @@ export default function Catalog() {
       <ToggleSwitch label={t('vc.isFrom')} value={isFrom} onValueChange={setIsFrom} />
       <Text style={{ ...nativeText.h3 }}>{t('vc.where')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        {serviceLocations.map((l) => <Button key={l} label={LOCATION_LABEL[l]} variant={l === location ? 'primary' : 'secondary'} onPress={() => setLocation(l)} />)}
+        {serviceLocations.map((l) => <Chip key={l} label={LOCATION_LABEL[l]} selected={l === location} onPress={() => setLocation(l)} />)}
       </View>
       <Text style={{ ...nativeText.h3 }}>{t('vc.howPay')}</Text>
       {paymentMethods.map((m) => (

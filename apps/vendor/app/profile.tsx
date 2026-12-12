@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
-import { Button, Screen, SignOutButton, TextField } from '@lelelolo/ui';
+import { Button, Chip, Screen, SignOutButton, TextField } from '@lelelolo/ui';
 import { useApis, useCategories } from '../src/state/AuthProvider';
 import { useSignOut } from '../src/state/PushRegistration';
 import { useVendor } from '../src/state/VendorProvider';
@@ -46,7 +46,7 @@ export default function Profile() {
       <Text style={{ ...nativeText.h3 }}>{t('vp.category')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {categories.map((c) => (
-          <Button key={c.id} label={c.name} variant={state.categoryId === c.id ? 'primary' : 'secondary'} onPress={() => dispatch({ type: 'set_category', categoryId: c.id })} />
+          <Chip key={c.id} label={c.name} selected={state.categoryId === c.id} onPress={() => dispatch({ type: 'set_category', categoryId: c.id })} />
         ))}
       </View>
       {source === 'sample' ? <Text style={{ ...nativeText.caption }}>{t('vp.sampleCategories')}</Text> : null}

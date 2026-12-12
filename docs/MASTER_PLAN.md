@@ -350,5 +350,6 @@ Not yet verified: anything on a real iPhone (camera, location accuracy, push not
 ## 17. Language (follows Grab, 2026-12-12)
 - Account menu has a Language row. It opens a Language page. On iPhone its App language row opens the phone's own Settings page for the app; the app opens in the language chosen there (English or Thai). On Android the Thai switch is on the page until per-app language is added.
 - If the phone's language changed since the last start the phone wins; otherwise the person's saved choice; otherwise the phone's language.
-- Planned, not built (28B): AI Translate for vendor-typed text (shop names, offers, descriptions), a customer toggle with a note that translations may not be perfect.
+- AI Translate: customers see provider-typed text (shop names, service titles) in the app language. A switch on the Language page (default on) with the note that translations may not be perfect. Each text is translated once and kept; a person has a daily limit. Not yet: descriptions, chat, the vendor app.
+- Choices (sort, price, day, time) are 36-tall pill chips; menu rows are 52 tall with 16 regular text.
 

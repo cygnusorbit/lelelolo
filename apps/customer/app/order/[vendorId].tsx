@@ -8,7 +8,7 @@ import {
   localMidnightMs, fulfilLabel, fulfilments, isUuid, sortBySection, type Fulfilment, type OfferFront, type SectionView, type TimeRange,
   pickDisclaimer, readableOn, noFavouriteAlerts, type FavouriteAlerts, type ShopPublicInfo,
 } from '@lelelolo/types';
-import { Button, Card, Screen, TextField, ToggleSwitch } from '@lelelolo/ui';
+import { Button, Card, Chip, Screen, TextField, ToggleSwitch, TranslatedText } from '@lelelolo/ui';
 import type { BookingInfo } from '@lelelolo/supabase';
 import { analytics } from '../../src/state/analytics';
 import { useApis, useAuth } from '../../src/state/session';
@@ -139,7 +139,7 @@ export default function OrderScreen() {
       {loadError ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{loadError}</Text> : null}
       {themeColor ? (
         <View accessibilityRole="header" style={{ backgroundColor: themeColor, padding: spacing.md, borderRadius: radius.md }}>
-          <Text style={{ ...nativeText.h2, color: readableOn(themeColor) }}>{info?.shopName ?? name ?? ''}</Text>
+          <TranslatedText style={{ ...nativeText.h2, color: readableOn(themeColor) }} text={info?.shopName ?? name ?? ''} />
         </View>
       ) : null}
       {apis && publicInfo?.bannerPath ? <Image accessibilityIgnoresInvertColors source={{ uri: apis.shopFront.imageUrl(publicInfo.bannerPath) }} style={{ width: '100%', height: sizes.promoCard, borderRadius: radius.md, backgroundColor: colors.border }} /> : null}
@@ -169,7 +169,7 @@ export default function OrderScreen() {
       {shown.map((o, i) => (
         <Card key={o.id}>
           {sections.find((s) => s.id === o.sectionId) && (i === 0 || shown[i - 1]?.sectionId !== o.sectionId) ? <Text style={{ ...nativeText.caption }}>{sections.find((s) => s.id === o.sectionId)?.title}</Text> : null}
-          <Text style={{ ...nativeText.h2 }}>{o.title}</Text>
+          <TranslatedText style={{ ...nativeText.h2 }} text={o.title} />
           {o.soldOut ? <Text style={{ ...nativeText.error }}>{t('shop.soldOut')}</Text> : o.stock !== null && o.stock <= 5 ? <Text style={{ ...nativeText.caption, color: colors.warning }}>{t('shop.left', { n: o.stock })}</Text> : null}
           <Text style={{ ...nativeText.bodyMuted }}>{t('c.place.priceDuration', { price: formatBaht(o.priceMinor), minutes: o.durationMinutes ?? 60 })}</Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
@@ -187,25 +187,25 @@ export default function OrderScreen() {
           {scheduled ? (
             <>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-                {days.map((d, i) => <Button key={`${d.year}-${d.month}-${d.day}`} label={formatDay(d)} variant={i === dayIndex ? 'primary' : 'secondary'} onPress={() => { setDayIndex(i); setStartMs(null); }} />)}
+                {days.map((d, i) => <Chip key={`${d.year}-${d.month}-${d.day}`} label={formatDay(d)} selected={i === dayIndex} onPress={() => { setDayIndex(i); setStartMs(null); }} />)}
               </View>
               <Text style={{ ...nativeText.caption }}>{t('c.place.takesAbout', { minutes: durationMinutes })}</Text>
               {starts.length === 0 ? <Text style={{ ...nativeText.bodyMuted }}>{t('c.place.noFreeTimes')}</Text> : null}
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-                {starts.map((s) => <Button key={s} label={formatLocalTime(s, offset)} variant={s === startMs ? 'primary' : 'secondary'} onPress={() => setStartMs(s)} />)}
+                {starts.map((s) => <Chip key={s} label={formatLocalTime(s, offset)} selected={s === startMs} onPress={() => setStartMs(s)} />)}
               </View>
             </>
           ) : <Text style={{ ...nativeText.bodyMuted }}>{t('c.place.noTimeBooked')}</Text>}
 
           {heading(t('shop.fulfil.title'))}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-            {fulfilments.map((f) => <Button key={f} label={fulfilLabel[f]} variant={f === fulfilment ? 'primary' : 'secondary'} onPress={() => setFulfilment(f)} />)}
+            {fulfilments.map((f) => <Chip key={f} label={fulfilLabel[f]} selected={f === fulfilment} onPress={() => setFulfilment(f)} />)}
           </View>
           <TextField label={t('shop.coupon')} value={coupon} onChangeText={setCoupon} maxLength={16} />
 
           {heading(t('c.place.payment'))}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-            {paymentMethods.map((m) => <Button key={m} label={paymentLabel[m]} variant={m === payment ? 'primary' : 'secondary'} onPress={() => setPayment(m)} />)}
+            {paymentMethods.map((m) => <Chip key={m} label={paymentLabel[m]} selected={m === payment} onPress={() => setPayment(m)} />)}
           </View>
 
           {heading(t('c.place.location'))}

@@ -29,3 +29,4 @@ export * from './analytics';
 export * from './billing';
 export * from './earnings';
 export * from './onboardingHook';
+export * from './translate';

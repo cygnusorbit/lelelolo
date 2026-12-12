@@ -23,3 +23,5 @@ export * from './confirm';
 export * from './BetaViews';
 export * from './OnboardingFlow';
 export * from './LanguageViews';
+export * from './Chip';
+export * from './AutoTranslate';

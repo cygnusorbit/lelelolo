@@ -4,7 +4,7 @@ import { Text } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { nativeText } from '@lelelolo/tokens';
 import { alertFor, placeAlertRadii, radiusFor, type PlaceAlert, type SavedPlace } from '@lelelolo/types';
-import { Button, Card, EmptyState, Screen, ToggleSwitch } from '@lelelolo/ui';
+import { Card, Chip, EmptyState, Screen, ToggleSwitch } from '@lelelolo/ui';
 import { useApis, useAuth, useCategories } from '../src/state/session';
 
 /** "Tell me when a new provider opens near my place": per saved place, a distance and a switch per type of provider. Off until switched on. */
@@ -55,7 +55,7 @@ export default function PlaceAlerts() {
             <Text style={{ ...nativeText.h2 }}>{place.label}</Text>
             <Text style={{ ...nativeText.caption }}>{t('palert.distance')}</Text>
             {placeAlertRadii.map((r) => (
-              <Button key={r} label={t('palert.within', { km: r / 1000 })} variant={r === radius ? 'primary' : 'secondary'} onPress={() => { void changeRadius(place.id, r); }} />
+              <Chip key={r} label={t('palert.within', { km: r / 1000 })} selected={r === radius} onPress={() => { void changeRadius(place.id, r); }} />
             ))}
             {categories.map((c) => (
               <ToggleSwitch key={c.id} label={c.name} value={!!alertFor(alerts, place.id, c.id)} onValueChange={(on) => { void change(place.id, c.id, radius, on); }} />

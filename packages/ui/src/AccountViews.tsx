@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Image, Linking, Platform, Pressable, ScrollView, Share, Text, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Chip } from './Chip';
 import { useT } from '@lelelolo/i18n';
 import { colors, minHitArea, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
 import {
@@ -109,8 +110,8 @@ export const ProfileForm = ({ profile, onSave }: { profile: MyProfile; onSave: (
         <H3>{t('acct.preferredPayment')}</H3>
         <Note text={t('acct.preferredPaymentHelp')} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-          <Button label={t('acct.noPreference')} variant={pay === null ? 'primary' : 'secondary'} onPress={() => setPay(null)} />
-          {paymentMethods.map((m) => <Button key={m} label={paymentLabel[m]} variant={m === pay ? 'primary' : 'secondary'} onPress={() => setPay(m)} />)}
+          <Chip label={t('acct.noPreference')} selected={pay === null} onPress={() => setPay(null)} />
+          {paymentMethods.map((m) => <Chip key={m} label={paymentLabel[m]} selected={m === pay} onPress={() => setPay(m)} />)}
         </View>
       </View>
       {job.error ? <Note text={job.error} danger /> : null}
@@ -250,7 +251,7 @@ export const PlaceForm = ({ initial, places, locate, onSave, onDelete }: {
       <View style={{ gap: spacing.sm }}>
         <H3>{t('place.type')}</H3>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-          {placeKinds.map((k) => <Button key={k} label={placeKindLabel[k]} variant={k === draft.kind ? 'primary' : 'secondary'} onPress={() => set({ kind: k, label: draft.label === '' || draft.label === placeKindLabel[draft.kind] ? (k === 'other' ? '' : placeKindLabel[k]) : draft.label })} />)}
+          {placeKinds.map((k) => <Chip key={k} label={placeKindLabel[k]} selected={k === draft.kind} onPress={() => set({ kind: k, label: draft.label === '' || draft.label === placeKindLabel[draft.kind] ? (k === 'other' ? '' : placeKindLabel[k]) : draft.label })} />)}
         </View>
       </View>
       <TextField label={t('place.name')} value={draft.label} onChangeText={(v) => set({ label: v })} maxLength={40} placeholder={t('place.nameHint')} />
@@ -274,8 +275,8 @@ export const PlacePicker = ({ places, chosen, onChoose }: { places: readonly Sav
   const t = useT();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-      <Button label={t('place.currentLocation')} variant={chosen === null ? 'primary' : 'secondary'} onPress={() => onChoose(null)} />
-      {sortPlaces(places).map((p) => <Button key={p.id} label={p.label} variant={p.id === chosen ? 'primary' : 'secondary'} onPress={() => onChoose(p.id)} />)}
+      <Chip label={t('place.currentLocation')} selected={chosen === null} onPress={() => onChoose(null)} />
+      {sortPlaces(places).map((p) => <Chip key={p.id} label={p.label} selected={p.id === chosen} onPress={() => onChoose(p.id)} />)}
     </View>
   );
 };

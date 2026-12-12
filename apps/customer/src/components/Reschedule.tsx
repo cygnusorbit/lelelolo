@@ -5,7 +5,7 @@ import { spacing, nativeText } from '@lelelolo/tokens';
 import {
   bookableStarts, formatDay, formatLocalTime, localMidnightMs, upcomingDays, utcOffsetMinutes, type OrderView, type TimeRange,
 } from '@lelelolo/types';
-import { Button, Card } from '@lelelolo/ui';
+import { Button, Card, Chip } from '@lelelolo/ui';
 import type { BookingInfo } from '@lelelolo/supabase';
 import { useApis } from '../state/session';
 
@@ -65,7 +65,7 @@ export const Reschedule = ({ order, windowMinutes, onChanged }: { order: OrderVi
       {done ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.success }}>{t('trust.reschedule.done')}</Text> : null}
       <Text style={{ ...nativeText.body }}>{t('trust.reschedule.pickDay')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        {days.map((d, i) => <Button key={`${d.year}-${d.month}-${d.day}`} label={formatDay(d)} variant={i === dayIndex ? 'primary' : 'secondary'} onPress={() => setDayIndex(i)} />)}
+        {days.map((d, i) => <Chip key={`${d.year}-${d.month}-${d.day}`} label={formatDay(d)} selected={i === dayIndex} onPress={() => setDayIndex(i)} />)}
       </View>
       <Text style={{ ...nativeText.body }}>{t('trust.reschedule.pickTime')}</Text>
       {starts.length === 0 ? <Text style={{ ...nativeText.bodyMuted }}>{t('trust.reschedule.none')}</Text> : null}

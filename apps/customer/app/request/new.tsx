@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { spacing, nativeText } from '@lelelolo/tokens';
 import { bahtToMinor, paymentLabel, paymentMethods, REQUEST_EXPIRY_MINUTES, type SavedPlace } from '@lelelolo/types';
-import { Button, PlacePicker, Screen, TextField } from '@lelelolo/ui';
+import { Button, Chip, PlacePicker, Screen, TextField } from '@lelelolo/ui';
 import { analytics } from '../../src/state/analytics';
 import { currentPosition } from '../../src/state/device';
 import { useApis, useAuth, useCategories } from '../../src/state/session';
@@ -64,7 +64,7 @@ export default function NewRequest() {
       <Text style={{ ...nativeText.h3 }}>{t('c.new.whatNeed')}</Text>
       {instant.length === 0 ? <Text style={{ ...nativeText.bodyMuted }}>{t('c.new.noService')}</Text> : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        {instant.map((c) => <Button key={c.id} label={c.name} variant={c.id === categoryId ? 'primary' : 'secondary'} onPress={() => setCategoryId(c.id)} />)}
+        {instant.map((c) => <Chip key={c.id} label={c.name} selected={c.id === categoryId} onPress={() => setCategoryId(c.id)} />)}
       </View>
       <TextField label={t('c.new.details')} value={note} onChangeText={setNote} maxLength={500} placeholder={t('c.new.detailsHint')} />
       {places.length > 0 ? (
@@ -76,7 +76,7 @@ export default function NewRequest() {
       <TextField label={t('c.new.budget')} value={budget} onChangeText={setBudget} keyboardType="decimal-pad" placeholder="500" />
       <Text style={{ ...nativeText.h3 }}>{t('c.new.payWith')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        {paymentMethods.map((m) => <Button key={m} label={paymentLabel[m]} variant={m === payment ? 'primary' : 'secondary'} onPress={() => setPayment(m)} />)}
+        {paymentMethods.map((m) => <Chip key={m} label={paymentLabel[m]} selected={m === payment} onPress={() => setPayment(m)} />)}
       </View>
       {error ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{error}</Text> : null}
       <Button label={busy ? t('common.sending') : t('c.new.send')} onPress={() => { void submit(); }} disabled={busy || instant.length === 0} />

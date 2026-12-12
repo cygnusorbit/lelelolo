@@ -127,13 +127,13 @@ export const MenuRow = ({ icon, label, detail, badge = 0, onPress }: { icon: Ico
     accessibilityRole="button"
     accessibilityLabel={badge > 0 ? `${label}, ${badge}` : label}
     onPress={onPress}
-    style={({ pressed }) => ({ minHeight: minHitArea + spacing.md, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, backgroundColor: pressed ? colors.surface : colors.background })}
+    style={({ pressed }) => ({ minHeight: sizes.listRow, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, backgroundColor: pressed ? colors.surface : colors.background })}
   >
     <View style={{ width: sizes.rowIcon, height: sizes.rowIcon, borderRadius: radius.pill, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
       <AppIcon name={icon} color={colors.primaryInk} />
     </View>
     <View style={{ flex: 1, gap: spacing.xs }}>
-      <Text style={{ ...nativeText.h3 }}>{label}</Text>
+      <Text style={{ ...nativeText.row }}>{label}</Text>
       {detail ? <Text numberOfLines={1} style={{ ...nativeText.caption }}>{detail}</Text> : null}
     </View>
     {badge > 0 ? <CountBadge n={badge} /> : null}
