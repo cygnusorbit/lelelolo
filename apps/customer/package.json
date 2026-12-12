@@ -1,6 +1,6 @@
 {
   "name": "@lelelolo/customer",
-  "version": "0.0.10",
+  "version": "0.0.11",
   "private": true,
   "main": "expo-router/entry",
   "scripts": {
@@ -22,6 +22,7 @@
     "expo": "~52.0.0",
     "expo-constants": "~17.0.8",
     "expo-device": "~7.0.2",
+    "expo-font": "~13.0.4",
     "expo-image-picker": "~16.0.3",
     "expo-linking": "~7.0.5",
     "expo-location": "~18.0.4",

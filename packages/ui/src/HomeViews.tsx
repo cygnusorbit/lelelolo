@@ -1,7 +1,7 @@
 import { Children, Fragment, type ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, fontSizes, fontWeights, minHitArea, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, fontSizes, fontWeights, minHitArea, radius, scaledToText, sizes, spacing, textStyles } from '@lelelolo/tokens';
 import { notificationTimeText, type InboxItem } from '@lelelolo/types';
 import { useT } from '@lelelolo/i18n';
 import { AppIcon, type IconName } from './AppIcon';
@@ -60,7 +60,7 @@ export const ServiceTile = ({ icon, label, onPress }: { icon: IconName; label: s
     <View style={{ width: sizes.tile, height: sizes.tile, borderRadius: radius.lg, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
       <AppIcon name={icon} size={sizes.tileIcon} color={colors.primaryInk} />
     </View>
-    <Text numberOfLines={2} style={{ ...textStyles.caption, color: colors.text, width: sizes.tileColumn, textAlign: 'center' }}>{label}</Text>
+    <Text numberOfLines={3} style={{ ...textStyles.caption, color: colors.text, alignSelf: 'stretch', textAlign: 'center' }}>{label}</Text>
   </Pressable>
 );
 
@@ -143,7 +143,7 @@ export const MenuRow = ({ icon, label, detail, badge = 0, onPress }: { icon: Ico
 
 /** A small round count (unread messages, notifications). Uses the darker brand ink so the white number stays readable. */
 export const CountBadge = ({ n }: { n: number }) => (
-  <View style={{ minWidth: sizes.badge, height: sizes.badge, paddingHorizontal: spacing.xs, borderRadius: radius.pill, backgroundColor: colors.primaryInk, alignItems: 'center', justifyContent: 'center' }}>
+  <View style={{ minWidth: scaledToText(sizes.badge), minHeight: scaledToText(sizes.badge), paddingHorizontal: spacing.xs, borderRadius: radius.pill, backgroundColor: colors.primaryInk, alignItems: 'center', justifyContent: 'center' }}>
     <Text style={{ ...textStyles.label, color: colors.onPrimaryInk }}>{n > 99 ? '99+' : String(n)}</Text>
   </View>
 );

@@ -3,8 +3,8 @@ import { I18nProvider, useT } from '@lelelolo/i18n';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useMemo } from 'react';
-import { asRewardsActions, paletteLoader } from '@lelelolo/supabase';
-import { colors, fontWeights } from '@lelelolo/tokens';
+import { asRewardsActions, paletteLoader, typographyLoader } from '@lelelolo/supabase';
+import { colors, navTitleStyle } from '@lelelolo/tokens';
 import { RewardPopupHost, ThemeProvider } from '@lelelolo/ui';
 import { AuthProvider, client, useApis, useAuth } from '../src/state/AuthProvider';
 import { VendorProvider } from '../src/state/VendorProvider';
@@ -15,6 +15,7 @@ import { OnboardingGate } from '../src/components/OnboardingGate';
 
 /** Loads the admin's colours (platform, or the provider's white-label franchise). null when Supabase is not configured: the defaults stay. */
 const loadPalette = client ? paletteLoader(client) : null;
+const loadTypography = client ? typographyLoader(client) : null;
 
 /** Shows a banner when new rewards have landed. Nothing when signed out. */
 const RewardWatcher = () => {
@@ -28,7 +29,7 @@ const RewardWatcher = () => {
 const Screens = () => {
   const t = useT();
   return (
-        <Stack screenOptions={{ headerShown: true, headerStyle: { backgroundColor: colors.background }, headerTintColor: colors.text, headerTitleStyle: { fontWeight: fontWeights.bold }, headerShadowVisible: false, contentStyle: { backgroundColor: colors.background } }}>
+        <Stack screenOptions={{ headerShown: true, headerStyle: { backgroundColor: colors.background }, headerTintColor: colors.text, headerTitleStyle: navTitleStyle(), headerShadowVisible: false, contentStyle: { backgroundColor: colors.background } }}>
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: t('tab.home') }} />
           <Stack.Screen name="sign-in" options={{ title: t('common.signIn') }} />
           <Stack.Screen name="profile" options={{ title: t('vh.shopProfile') }} />
@@ -57,7 +58,7 @@ const Screens = () => {
 export default function RootLayout() {
   return (
     <I18nProvider storage={AsyncStorage}>
-      <ThemeProvider storage={AsyncStorage} load={loadPalette}>
+      <ThemeProvider storage={AsyncStorage} load={loadPalette} loadTypography={loadTypography}>
         <AuthProvider>
           <VendorProvider>
             <PushRegistration />

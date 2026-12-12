@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { parsePalette, type Palette } from '@lelelolo/tokens';
-import { AppearanceRowSchema, toPaletteInput, toWidgetSetting, WidgetRowSchema, type HomeApp, type WidgetSetting } from '@lelelolo/types';
+import { parsePalette, parseTypography, type Palette, type Typography } from '@lelelolo/tokens';
+import { AppearanceRowSchema, toPaletteInput, toTypographyInput, toWidgetSetting, TypographyRowSchema, WidgetRowSchema, type HomeApp, type WidgetSetting } from '@lelelolo/types';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
 export const createAppearanceApi = (client: SupabaseClient) => ({
@@ -13,6 +13,15 @@ export const createAppearanceApi = (client: SupabaseClient) => ({
     if (!rows.success) return unexpected();
     const first = rows.data[0];
     return ok(first ? parsePalette(toPaletteInput(first)) : null);
+  },
+  /** The text settings (size, weight, font) for this user: their white-label franchise's, otherwise the platform's. null when none are stored or they fail the checks. */
+  async typography(): Promise<ApiResult<Typography | null>> {
+    const { data, error } = await client.rpc('get_typography');
+    if (error) return failed(error);
+    const rows = z.array(TypographyRowSchema).safeParse(data);
+    if (!rows.success) return unexpected();
+    const first = rows.data[0];
+    return ok(first ? parseTypography(toTypographyInput(first)) : null);
   },
   /** Every home-screen widget with on/off and order, for this user's franchise (or the platform). */
   async homeWidgets(app: HomeApp): Promise<ApiResult<WidgetSetting[]>> {
@@ -28,5 +37,12 @@ export type AppearanceApi = ReturnType<typeof createAppearanceApi>;
 export const paletteLoader = (client: SupabaseClient) => async (): Promise<Palette | null> => {
   await client.auth.getSession();
   const r = await createAppearanceApi(client).palette();
+  return r.ok ? r.data : null;
+};
+
+/** For ThemeProvider: the same, for the text settings. */
+export const typographyLoader = (client: SupabaseClient) => async (): Promise<Typography | null> => {
+  await client.auth.getSession();
+  const r = await createAppearanceApi(client).typography();
   return r.ok ? r.data : null;
 };

@@ -284,3 +284,21 @@ Needs migrations 0036 and 0037 and the two cron jobs from supabase/setup/dispatc
 4. [ ] Buttons: label text is bold-ish (semibold) and readable on both the brand colour and the white button.
 5. [ ] Website: open Overview, Appearance, Plans and the menu. Page title, card titles, field labels, table headings and menu links look consistent; the menu's current page is still highlighted.
 6. [ ] Change the brand colours on Appearance: text colours follow (the roles read the live colours).
+
+## Phase 27B (text size, weight and font)
+
+Before you start: `npm install` in the repo root, apply migration 0038 on TEST (already done on the lelelolo-test project), restart Metro for both apps.
+
+1. [ ] As Master, open Appearance and scroll to the Text card. It shows 100%, Standard, Phone font, and the preview shows all roles (English and Thai).
+2. [ ] Move the size slider to 115% and press Save. Close and reopen the customer app: all text is larger together; nothing is cut off on Home, Look Around, an order and Account.
+3. [ ] Set the weight to Lighter, save, restart the app: text is lighter; Bolder: text is heavier. Unread items are still clearly bolder than read ones.
+4. [ ] Set the font to Prompt, save, restart the customer app: all text, the tab labels and the screen titles in the top bar use Prompt. Thai letters look right (no boxes, no missing marks above or below letters).
+5. [ ] Try Sarabun and Noto Sans Thai the same way. Try Inter: English uses Inter and Thai still shows (phone font), the page says so.
+6. [ ] Set 130% with Prompt and look at the busiest screens (Home, an order, the provider's Orders). Note any text that is cut off or overlaps and tell me which screen.
+7. [ ] Airplane mode: open the app after a restart. It still starts, with the last saved font and size.
+8. [ ] Back to standard text: press Back to standard text, restart the app: the phone's font at 100%.
+9. [ ] A white-label franchise's staff open Franchise > Appearance: they see Text and can save their own. A customer of that franchise gets it after a restart; customers of other franchises keep the platform text. Press Use platform text: the franchise customers go back to the platform text.
+10. [ ] A non-white-label franchise's staff cannot save text (the page says only white-label franchises have their own).
+
+11. [ ] At 130% (Prompt or the phone font): Home service tiles show their whole name (up to 3 lines), the unread badge on the Messages tab and Account is not clipped, the provider's Schedule labels ("From 09:00") fit without breaking the +30 / -30 buttons onto odd places, and the star rows on a shop's reviews show "5 ★" on one line.
+12. [ ] Turn the phone's own text size to the largest setting with the app at 130%: text is bigger than at the phone's normal setting but stops growing at about 1.6 times the normal size (it must not keep growing line by line). At 100% in the app and the largest phone setting, text stops at 1.6 times too.

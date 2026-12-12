@@ -1,6 +1,6 @@
 LELELOLO - nearby services marketplace
 ======================================
-Version: 0.0.9
+Version: 0.0.11
 Design doc: docs/MASTER_PLAN.md (master copy; the claude.ai Project doc design/nearby-services-marketplace-design.md is a synced copy)
 Live status: docs/STATUS.md. Claude Code loads CLAUDE.md + both docs automatically each session. Check with: npm run docs:check
 Stack: Expo (customer + vendor apps), Supabase (Postgres, RLS), Next.js website (admin and franchise dashboard), TypeScript monorepo (npm workspaces + Turborepo).
@@ -9,9 +9,9 @@ LAYOUT
   apps/customer      Customer app (Expo Router)
   apps/vendor        Vendor/partner app, driver mode lives here later (Expo Router)
   apps/web           Website (Next.js): sign-in, franchise dashboard, Master admin (needs apps/web/.env.local)
-  packages/tokens    Design tokens (colours, spacing, fonts). Never hard-code these elsewhere.
+  packages/tokens    Design tokens (colours, spacing, text roles, text size/weight/font settings). Never hard-code these elsewhere.
   packages/types     Zod schemas + pure business rules (order state machine, privacy rounding, availability, rewards)
-  packages/ui        Shared components (ToggleSwitch replaces check marks everywhere, Button)
+  packages/ui        Shared components (ToggleSwitch replaces check marks everywhere, Button, text components H1 H2 H3 Body Muted Label Caption, theme and font loading)
   packages/vendor-core Vendor rules: phone, money, schedule, publish checks, shop state reducer
   packages/supabase  Supabase client factory and phone-code sign-in (needs your TEST project keys in .env)
   packages/discovery Look Around logic: search, filters, category counts, sorting, pin clustering
@@ -38,10 +38,11 @@ TRYING IT AGAINST SUPABASE (TEST project only)
 RULES
   - Toggle-slide buttons, not check marks.
   - No colours/spacing/fonts outside packages/tokens.
+  - Text is always one of the ten roles (textStyles in packages/tokens, or H1 H2 H3 Body Muted Label Caption from packages/ui, or H1 H2 H3 Muted Label Caption on the website). Never write a font size or weight by hand.
   - Update this changelog BEFORE every git push.
 
 CHANGELOG
-  == Unreleased (goes into the next major push) ==
+  == 0.0.11 (released 2026-12-12) ==
   2026-12-12  Phase 25A (migration 0033): Stripe Billing for the Pro plan, in test mode and switched off until the Master turns it on (Pro and plans, Billing card: price, currency, the Stripe Price id, optional fee plan for affiliate commission; it cannot be switched on while Everyone has Pro is on). Providers get Account, Plan and billing: during the beta it says Pro is free; once billing is on they can get Pro or manage it on Stripe's own secure page (the app never sees a card). A payment moves the provider's Pro date forward and never shortens a later date set by hand; a cancelled plan keeps the days already paid; a failed payment sends a notice. Each Stripe event is handled once and in order, and a paid invoice records the affiliate commission once. Two new Edge Functions (billing-checkout and stripe-webhook) need the Stripe test keys set as Supabase secrets and a webhook in Stripe (see RELEASE_RUNBOOK). Live keys are refused unless STRIPE_ALLOW_LIVE=1.
   2026-12-12  Phase 25B (migration 0034): Stripe Billing for franchises and the Master's billing report, still in test mode and switched off until the Master turns billing on. Franchise Standard and White-label plans get their own monthly prices (Pro and plans, Franchise plans); franchise staff see Plan and billing on the website and pay or manage on Stripe's own page; paying records the paid-until date and never locks a franchise or changes its plan. New Billing report page for the Master: recurring revenue, paying providers and franchises, cash after refunds, Pro set by hand, a list of payments that did not go through (Stripe retries the card, people get a notice each time, the row closes when paid) and the latest payments with a Refund button for all or part of a payment. A full refund cancels the affiliate commission for that payment; a refund never shortens Pro dates. New Edge Function billing-refund; billing-checkout also serves franchise staff; stripe-webhook also reads charge.refunded. Deploy the three functions again and add charge.refunded to the Stripe webhook (see RELEASE_RUNBOOK).
   2026-12-12  Phase 25B: Stripe Billing for franchise plans, billing report, failed payments and refunds in test mode (migration 0034, billing-refund function, Billing report and franchise Plan and billing pages)
@@ -53,6 +54,12 @@ CHANGELOG
   2026-12-12  Website menu: grouped by topic with collapsible group headers and the current page highlighted
   2026-12-12  Phase 27A: one text standard for both apps and the website. Every piece of text is now one of ten roles (screen title, section title, card title, body, secondary body, label, caption, error, success, warning), kept in one place, so the same kind of text has the same size, weight and colour everywhere. About 340 text styles in 67 files were moved onto the roles, the 12 duplicated heading and grey-text pieces were replaced by shared ones, and the website uses the same roles. A few looks moved on purpose: titles are always bold, and 15 px text that was medium or bold is now semibold. No database change. Admin controls for text size, weight and font family come next (27B).
   2026-12-12  Text standard: ten shared text roles used by both apps and the website
+  2026-12-12  Phase 27B (migration 0038): the text in the apps can be adjusted from the website. On Appearance, the new Text card lets the Master set the text size (85 to 130 percent, with Small, Standard and Large buttons), the weight (lighter, standard, bolder) and the font (the phone's own, Prompt, Sarabun, Noto Sans Thai or Inter) for everyone, with a preview of every kind of text in English and Thai. White-label franchises can set their own on Franchise appearance and go back to the platform's with one button. The apps load the chosen font before the first screen and fall back to the phone's font if it cannot be loaded; a change shows the next time the app starts. Needs npm install (four font packages) and a restart of Metro; the fonts add about 2.5 MB to each app. Check fonts and Thai letters on a real phone.
+  2026-12-12  Text settings: size, weight and font from the website Appearance page
+  2026-12-12  Large text fixes (Phase 27B): the places that hold text now grow with the text size, so they no longer cut off or wrap at 130 percent (service tile names can use three lines, the unread-count badge, the provider's schedule labels and the review star rows grow with the text). The phone's own text-size setting is now capped so the app's size and the phone's together never exceed 1.6 times normal; this limits very large system text on purpose.
+  2026-12-12  Large text: boxes that hold text grow with the text size, and the phone's own text size is capped
+  2026-12-12  Release 0.0.11 in one paragraph: Stripe billing in test mode (Pro and franchise plans, billing report, refunds, set the monthly prices from the website; switched off until the Master turns it on), affiliate payouts that prepare themselves each month, a clear rule for franchises that do not pay, the website menu grouped by topic, one text standard for both apps and the website, and admin controls for text size, weight and font. After pulling: run npm install (four font packages and expo-font), apply migrations 0033 to 0038 on the TEST project, deploy the four billing functions (billing-checkout, billing-refund, billing-set-price, stripe-webhook), set the Stripe test secrets and webhook, run supabase/setup/dispatch_cron.sql, then run the checklists in docs/TEST_CHECKLIST.md (see docs/RELEASE_RUNBOOK.md). Nothing here touches the live project.
+  2026-12-12  Release 0.0.11: billing in test mode, automatic affiliate payouts, unpaid franchise rule, grouped menu, text standard and text settings
   == 0.0.10 (released 2026-12-12) ==
   2026-12-11  Fix: the shared Screen added a status-bar gap even under a navigation header, so pages such as Sign in had a double top margin. Screen now clears the status bar only when told (safeTop, used by Look Around, which has no header). The Look Around filters panel is a Modal and had no safe area at all (its first label sat under the clock); it now has its own safe-area provider.
   2026-12-11  Fix (found by running the customer app in the Simulator): the order screen showed a card titled "Completion confirmed" asking for a code and a "Job done" button on an order that was already done and never confirmed. The card is now titled "Confirm the job is done" until confirmed and is hidden on a finished order with nothing left to confirm.

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { applyPalette, applyTypography, colors, currentTypography, defaultPalette, defaultTypography, fontFaceName, fontSizes, fontWeights, parseTypography, scaledFontSizes, textStyle, textStyles, TEXT_ROLES } from './index';
+import { applyPalette, applyTypography, colors, fontOnly, navTitleStyle, phoneTextMultiplierCap, scaledToText, textStyleFor, TOTAL_TEXT_CAP, currentTypography, defaultPalette, defaultTypography, fontFaceName, fontSizes, fontWeights, parseTypography, scaledFontSizes, textStyle, textStyles, TEXT_ROLES } from './index';
 
 afterEach(() => { applyTypography(defaultTypography); applyPalette(defaultPalette); });
 
@@ -67,5 +67,36 @@ describe('text settings', () => {
   it('the preview scale does not change what is in use', () => {
     expect(scaledFontSizes(130)).toEqual({ caption: 16, body: 20, title: 23, headline: 31 });
     expect(fontSizes.body).toBe(15);
+  });
+});
+
+describe('text settings for a preview, and font-only helpers', () => {
+  it('textStyleFor gives the style of any settings without touching the ones in use', () => {
+    const s = textStyleFor('h2', { textScalePct: 130, weight: 'light', family: 'prompt' });
+    expect(s).toMatchObject({ fontSize: 23, fontFamily: 'Prompt_600SemiBold', fontWeight: '400' });
+    expect(textStyle('h2').fontSize).toBe(18);
+  });
+  it('fontOnly leaves the colour out, navTitleStyle carries weight and family only', () => {
+    expect('color' in fontOnly('label')).toBe(false);
+    expect(navTitleStyle()).toEqual({ fontWeight: '700' });
+    applyTypography({ textScalePct: 100, weight: 'standard', family: 'inter' });
+    expect(navTitleStyle()).toEqual({ fontWeight: '400', fontFamily: 'Inter_700Bold' });
+  });
+});
+
+describe('text that grows with the setting', () => {
+  it('boxes that hold text grow with the size and are unchanged at 100 percent', () => {
+    expect(scaledToText(64)).toBe(64);
+    applyTypography({ textScalePct: 130, weight: 'standard', family: 'system' });
+    expect(scaledToText(64)).toBe(83);
+    expect(scaledToText(20)).toBe(26);
+  });
+  it('the phone text-size allowance shrinks as ours grows, never below 1', () => {
+    expect(phoneTextMultiplierCap()).toBe(1.6);
+    applyTypography({ textScalePct: 130, weight: 'standard', family: 'system' });
+    expect(phoneTextMultiplierCap()).toBe(1.23);
+    applyTypography({ textScalePct: 85, weight: 'standard', family: 'system' });
+    expect(phoneTextMultiplierCap()).toBe(1.88);
+    expect(TOTAL_TEXT_CAP).toBeGreaterThan(1.3);
   });
 });

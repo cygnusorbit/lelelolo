@@ -1,7 +1,7 @@
 import { Tabs, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { useT } from '@lelelolo/i18n';
-import { colors, fontWeights, sizes, textStyles } from '@lelelolo/tokens';
+import { colors, fontOnly, navTitleStyle, sizes, textStyles } from '@lelelolo/tokens';
 import { AppIcon, type IconName } from '@lelelolo/ui';
 import { useAuth, useInbox } from '../../src/state/AuthProvider';
 
@@ -22,11 +22,11 @@ export default function VendorTabs() {
         tabBarActiveTintColor: colors.primaryInk,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: { backgroundColor: colors.background, borderTopColor: colors.border },
-        tabBarLabelStyle: { ...textStyles.label },
+        tabBarLabelStyle: fontOnly('label'),
         tabBarBadgeStyle: { ...textStyles.caption, color: colors.onPrimaryInk, backgroundColor: colors.primaryInk },
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.text,
-        headerTitleStyle: { fontWeight: fontWeights.bold },
+        headerTitleStyle: navTitleStyle(),
         headerShadowVisible: false,
       }}
     >

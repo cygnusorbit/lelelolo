@@ -34,6 +34,10 @@ export const toPaletteInput = (r: z.infer<typeof AppearanceRowSchema>) => ({
   primary: r.primary_color, primaryText: r.primary_text, background: r.background, surface: r.surface, border: r.border, text: r.text_color, textMuted: r.text_muted,
 });
 
+/** One row of get_typography(): text size in percent, weight style and font family. Checked by parseTypography in packages/tokens before use. */
+export const TypographyRowSchema = z.object({ text_scale_pct: z.number(), font_weight: z.string(), font_family: z.string() });
+export const toTypographyInput = (r: z.infer<typeof TypographyRowSchema>) => ({ textScalePct: r.text_scale_pct, weight: r.font_weight, family: r.font_family });
+
 /** One chat in the messages inbox (my_inbox()). `name` is a shop name or a first name; null when the other person has none. */
 export const InboxRowSchema = z.object({
   conversation_id: z.string().uuid(), order_id: z.string().uuid().nullable(), other_name: z.string().nullable(),

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import { translate } from '@lelelolo/i18n';
-import { colors, fontSizes, minHitArea, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, fontSizes, minHitArea, radius, scaledToText, sizes, spacing, textStyles } from '@lelelolo/tokens';
 import {
   MAX_CUSTOMER_NOTE, MAX_REVIEW_BODY, MAX_REVIEW_PHOTOS, MAX_REVIEW_TAGS, ratingBarShares, reviewDateText, reviewReasonLabel, reviewReasons, reviewSortLabel, reviewSorts,
   reviewTagLabel, toggleReviewTag, topTags, type RatingStats, type ReviewDraft, type ReviewReason, type ReviewSort, type ReviewView,
@@ -63,7 +63,7 @@ export const ReviewSummary = ({ stats, stars, onStars, tag, onTag }: ReviewSumma
           key={b.stars} accessibilityRole="button" accessibilityState={{ selected: stars === b.stars }} accessibilityLabel={`${translate('review.starsLabel', { n: b.stars })}: ${b.count}`}
           onPress={() => onStars(stars === b.stars ? null : b.stars)} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: minHitArea }}
         >
-          <Text style={{ ...(stars === b.stars ? textStyles.h3 : textStyles.body), color: stars === b.stars ? colors.primaryInk : colors.text, width: sizes.labelColumn / 2 }}>{b.stars} ★</Text>
+          <Text style={{ ...(stars === b.stars ? textStyles.h3 : textStyles.body), color: stars === b.stars ? colors.primaryInk : colors.text, minWidth: scaledToText(sizes.labelColumn / 2) }}>{b.stars} ★</Text>
           <View style={{ flex: 1, height: spacing.sm, backgroundColor: colors.border, borderRadius: radius.pill }}>
             <View style={{ width: `${Math.round(b.share * 100)}%`, height: spacing.sm, backgroundColor: stars === b.stars ? colors.primary : colors.warning, borderRadius: radius.pill }} />
           </View>

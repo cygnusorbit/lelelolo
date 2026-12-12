@@ -200,6 +200,14 @@ export const applyTypography = (raw: unknown): boolean => {
 /** The text settings currently in use. */
 export const currentTypography = (): Typography => ({ ...liveTypography });
 
+/** A length that grows with the text size, for boxes that hold text (a badge, a label column). At 100 percent it is unchanged. */
+export const scaledToText = (px: number): number => Math.round((px * liveTypography.textScalePct) / 100);
+
+/** The most the text may be enlarged in total, ours and the phone's own text-size setting together (so 130 percent plus a large phone setting cannot break screens). */
+export const TOTAL_TEXT_CAP = 1.6;
+/** The largest multiplier to allow for the phone's own text-size setting: 1.6 in total, never less than 1 (the phone's setting is never made smaller than normal). */
+export const phoneTextMultiplierCap = (): number => Math.max(1, Math.round((TOTAL_TEXT_CAP * 10000) / liveTypography.textScalePct) / 100);
+
 /** Font sizes for a given scale, without changing the ones in use (the website preview). */
 export const scaledFontSizes = (scalePct: number): Record<keyof typeof BASE_FONT_SIZES, number> => ({
   caption: Math.round((BASE_FONT_SIZES.caption * scalePct) / 100), body: Math.round((BASE_FONT_SIZES.body * scalePct) / 100),
@@ -214,7 +222,7 @@ export const fontFaceName = (family: FontFamilyKey, weight: FontWeightValue): st
 export const minHitArea = 44;
 export const sizes = {
   avatar: 96, pin: 44, toggleTrackWidth: 48, toggleTrackHeight: 28, toggleKnob: 22, sliderThumb: 24, sliderTrack: 4, labelColumn: 64, photo: 200, borderThin: 1, borderThick: 2,
-  tabIcon: 24, icon: 20, tile: 56, tileIcon: 26, tileColumn: 76, railCard: 220, badge: 20, searchBar: 48, rowIcon: 36, phonePreview: 280, mapPoint: 24,
+  tabIcon: 24, icon: 20, tile: 56, tileIcon: 26, railCard: 220, badge: 20, searchBar: 48, rowIcon: 36, phonePreview: 280, mapPoint: 24,
   avatarSmall: 64, cardPhoto: 96, promoCard: 132, sosButton: 128,
 } as const;
 
@@ -243,14 +251,29 @@ export const TEXT_ROLE_SPEC: Readonly<Record<TextRole, RoleSpec>> = {
   warning: { size: 'body', weight: 'regular', color: 'warning' },
 };
 
-/** The style of one role right now (colours, size, weight and font family as the admin set them). */
-export const textStyle = (role: TextRole): TextStyle => {
+/** The style of one role for given text settings (used for the website preview). Colours are the ones in use. */
+export const textStyleFor = (role: TextRole, t: Typography): TextStyle => {
   const spec = TEXT_ROLE_SPEC[role];
-  const weight = liveWeights[spec.weight];
-  const face = fontFaceName(liveTypography.family, weight);
-  const out: TextStyle = { fontSize: liveSizes[spec.size], fontWeight: weight, color: colors[spec.color] };
+  const weight = WEIGHT_STEPS[t.weight][spec.weight];
+  const face = fontFaceName(t.family, weight);
+  const out: TextStyle = { fontSize: scaledFontSizes(t.textScalePct)[spec.size], fontWeight: weight, color: colors[spec.color] };
   // A bundled font file already carries its weight; asking for bold on top would draw it twice on Android.
   return face ? { ...out, fontWeight: '400', fontFamily: face } : out;
+};
+
+/** The style of one role right now (colours, size, weight and font family as the admin set them). */
+export const textStyle = (role: TextRole): TextStyle => textStyleFor(role, liveTypography);
+
+/** Only the font part of a role (size, weight, family), for places that take their colour from elsewhere, such as tab labels. */
+export const fontOnly = (role: TextRole): Omit<TextStyle, 'color'> => {
+  const { color: _color, ...font } = textStyle(role);
+  return font;
+};
+
+/** The title style for navigation headers: bold in the chosen font, size and colour left to the navigator. */
+export const navTitleStyle = (): { fontWeight: FontWeightValue; fontFamily?: string } => {
+  const { fontWeight, fontFamily } = textStyle('h2');
+  return fontFamily ? { fontWeight, fontFamily } : { fontWeight };
 };
 
 /** `{ ...textStyles.h2 }` inside a render gives the current style. Each read builds a fresh object, so changes to colours or text settings show on the next draw. */
