@@ -5,11 +5,12 @@ import {
   CampaignRowSchema, CampaignSettingsSchema, FunnelSchema, QueuedMessageSchema, UploadResultSchema, batchPeople, inviteLink, parseCampaignDraft, parsePeople, queueToCsv, stagePercent, sumUploads,
   type CampaignChannel, type CampaignRow, type CampaignSettings, type Funnel, type QueuedMessage, type UploadResult,
 } from '@lelelolo/types';
-import { colors, sizes, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
 import { getClient } from '../lib/supabase';
 import { useFranchisePick } from '../lib/useFranchisePick';
 import { useAction, useLoad } from '../lib/useLoad';
-import { Button, Card, Field, H2, Muted, Notice, Row, Select, Switch, Table } from './ui';
+import { Button, Card, Field, Muted, Notice, Row, Select, Switch, Table } from './ui';
+import { themeVar } from '../lib/webTheme';
 
 const CHANNELS: readonly { value: CampaignChannel; label: string }[] = [{ value: 'sms', label: 'SMS' }, { value: 'line', label: 'LINE' }, { value: 'email', label: 'Email' }];
 const CHANNEL_NAME: Readonly<Record<string, string>> = { sms: 'SMS', line: 'LINE', email: 'Email', poster: 'Poster' };
@@ -57,7 +58,7 @@ const Poster = ({ link, label }: { link: string; label: string }) => {
   return (
     <Row>
       {qr ? <img src={qr} alt={`QR code for ${label}`} width={sizes.photo} height={sizes.photo} /> : null}
-      <div style={{ ...textStyles.body, display: 'flex', flexDirection: 'column', gap: spacing.xs }}>
+      <div style={{ ...textStyles.body, color: themeVar.text, display: 'flex', flexDirection: 'column', gap: spacing.xs }}>
         <strong>{label}</strong>
         <span style={{ wordBreak: 'break-all' }}>{link}</span>
         {qr ? <a href={qr} download={`lelelolo-${label.replace(/[^A-Za-z0-9]+/g, '-')}.svg`}>Download QR code</a> : null}
@@ -181,8 +182,7 @@ export const Campaigns = ({ master }: { master: boolean }) => {
       <Notice kind="info">Messages are not sent automatically yet. Campaigns queue the messages; you send them with your own SMS, LINE or email tool and mark them as sent. Only contact people who agreed to hear from you.</Notice>
       {settings.error ? <Notice kind="error">{settings.error}</Notice> : null}
 
-      <Card>
-        <H2>New campaign</H2>
+      <Card title="New campaign">
         <Row>
           <Field label="Campaign name" value={name} onChange={setName} maxLength={80} placeholder="Hardware shops, March" />
           <Select label="Channel" value={channel} onChange={(v) => setChannel(v as CampaignChannel)} options={CHANNELS} />
@@ -196,15 +196,14 @@ export const Campaigns = ({ master }: { master: boolean }) => {
         <Row><Button label={create.busy ? 'Creating…' : 'Create campaign'} onClick={submitCampaign} disabled={create.busy} /></Row>
       </Card>
 
-      <Card>
-        <H2>Add people</H2>
+      <Card title="Add people">
         {open.length === 0 ? <Muted>Create a campaign first.</Muted> : (
           <>
             <Select label="Campaign" value={targetId} onChange={setTarget} options={open.map((c) => ({ value: c.id, label: `${c.name} (${CHANNEL_NAME[c.channel] ?? c.channel})` }))} />
             <Field label="Where did these people agree to be contacted?" value={consentSource} onChange={setConsentSource} maxLength={100} placeholder="Trade group sign-up sheet, March 2026" />
-            <label style={{ ...textStyles.body, display: 'flex', flexDirection: 'column', gap: spacing.xs }}>
+            <label style={{ ...textStyles.body, color: themeVar.text, display: 'flex', flexDirection: 'column', gap: spacing.xs }}>
               <span>One person per line: name, contact (a CSV file works too)</span>
-              <textarea rows={6} value={pasted} onChange={(e) => setPasted(e.target.value)} style={{ font: 'inherit', padding: spacing.sm, border: `${sizes.borderThin}px solid ${colors.border}`, borderRadius: 8 }} />
+              <textarea rows={6} value={pasted} onChange={(e) => setPasted(e.target.value)} style={{ font: 'inherit', padding: spacing.sm, border: `${sizes.borderThin}px solid ${themeVar.line}`, borderRadius: radius.md }} />
               <input type="file" accept=".csv,.txt,text/csv,text/plain" onChange={(e) => { void readFile(e.target.files?.[0]); e.target.value = ''; }} />
             </label>
             <Switch label="These people agreed to be contacted this way" value={consent} onChange={setConsent} />
@@ -216,8 +215,7 @@ export const Campaigns = ({ master }: { master: boolean }) => {
         )}
       </Card>
 
-      <Card>
-        <H2>Ready to send ({ready.length})</H2>
+      <Card title={`Ready to send (${ready.length})`}>
         <Muted>Copy these into your own SMS, LINE or email tool (or download the file), then mark them as sent so follow-ups can start.</Muted>
         {queue.error ? <Notice kind="error">{queue.error}</Notice> : null}
         <Table
@@ -237,13 +235,12 @@ export const Campaigns = ({ master }: { master: boolean }) => {
         </Row>
       </Card>
 
-      <Card>
-        <H2>Campaigns</H2>
+      <Card title="Campaigns">
         {campaigns.error ? <Notice kind="error">{campaigns.error}</Notice> : null}
         {stop.message ? <Notice kind={stop.message.kind}>{stop.message.text}</Notice> : null}
         {(campaigns.data ?? []).filter((c) => c.channel !== 'poster').length === 0 ? <Muted>{campaigns.loading ? 'Loading…' : 'No campaigns yet.'}</Muted> : null}
         {(campaigns.data ?? []).filter((c) => c.channel !== 'poster').map((c) => (
-          <div key={c.id} style={{ display: 'flex', flexDirection: 'column', gap: spacing.xs, borderTop: `${sizes.borderThin}px solid ${colors.border}`, paddingTop: spacing.sm }}>
+          <div key={c.id} style={{ display: 'flex', flexDirection: 'column', gap: spacing.xs, borderTop: `${sizes.borderThin}px solid ${themeVar.line}`, paddingTop: spacing.sm }}>
             <Row><strong>{c.name}</strong><Muted>{CHANNEL_NAME[c.channel] ?? c.channel} · {c.language === 'th' ? 'Thai' : 'English'} · {c.status === 'active' ? 'Active' : 'Stopped'}</Muted>
               {c.status === 'active' ? <Button label="Stop campaign" variant="secondary" disabled={stop.busy} onClick={() => { if (client) void stop.run(() => client.rpc('stop_campaign', { p_campaign: c.id }), 'Campaign stopped. Waiting messages were dropped.', reloadAll); }} /> : null}
             </Row>
@@ -252,8 +249,7 @@ export const Campaigns = ({ master }: { master: boolean }) => {
         ))}
       </Card>
 
-      <Card>
-        <H2>Posters and QR codes</H2>
+      <Card title="Posters and QR codes">
         <Muted>A poster has its own code. Anyone who scans it opens the partner app (or this website) and the scan, sign-up and first job are counted. No contact details are collected.</Muted>
         <Row>
           <Field label="Poster name" value={posterName} onChange={setPosterName} maxLength={80} placeholder="Market stall, Ari" />
@@ -268,8 +264,7 @@ export const Campaigns = ({ master }: { master: boolean }) => {
         {posters.length === 0 ? <Muted>No posters yet.</Muted> : null}
       </Card>
 
-      <Card>
-        <H2>Do not contact</H2>
+      <Card title="Do not contact">
         <Muted>Add anyone who asked you, outside the link, to stop. They are blocked from every campaign.</Muted>
         <Row>
           <Field label="Phone, email or LINE ID" value={dncContact} onChange={setDncContact} maxLength={120} />
@@ -279,12 +274,11 @@ export const Campaigns = ({ master }: { master: boolean }) => {
       </Card>
 
       {master && form ? (
-        <Card>
-          <H2>Platform settings</H2>
+        <Card title="Platform settings">
           <Muted>Apply to every franchise. The link address is where invitation pages live, for example https://lelelolo.com (it must serve the /invite page of this website).</Muted>
-          <Field label="Invitation link address" value={form.link_base} onChange={(v) => setForm({ ...form, link_base: v })} maxLength={200} />
+          <Field kind="url" label="Invitation link address" value={form.link_base} onChange={(v) => setForm({ ...form, link_base: v })} maxLength={200} />
           <Row>
-            {SETTING_FIELDS.map((f) => <Field key={f.key} label={f.label} value={form[f.key]} inputMode="numeric" onChange={(v) => setForm({ ...form, [f.key]: v })} />)}
+            {SETTING_FIELDS.map((f) => <Field kind="integer" key={f.key} label={f.label} value={form[f.key]} inputMode="numeric" onChange={(v) => setForm({ ...form, [f.key]: v })} />)}
           </Row>
           {settingsProblem ? <Notice kind="error">{settingsProblem}</Notice> : null}
           {saveSettings.message ? <Notice kind={saveSettings.message.kind}>{saveSettings.message.text}</Notice> : null}

@@ -1,18 +1,11 @@
 'use client';
-import { spacing, textStyles } from '@lelelolo/tokens';
-import { formatBaht } from '@lelelolo/types';
+import { spacing } from '@lelelolo/tokens';
+import { formatMoney } from '@lelelolo/types';
 import { getClient } from '../lib/supabase';
 import { useLoad } from '../lib/useLoad';
-import { Card, Notice, Row } from './ui';
+import { Notice, StatCard, StatGrid } from './ui';
 
 type StatsRow = { vendors_total: number; vendors_pending: number; vendors_approved: number; vendors_online: number; customers: number; orders_30d: number; orders_done_30d: number; gross_done_30d_minor: number };
-
-const Tile = ({ label, value }: { label: string; value: string }) => (
-  <div style={{ minWidth: 140, display: 'flex', flexDirection: 'column', gap: spacing.xs }}>
-    <span style={{ ...textStyles.h1 }}>{value}</span>
-    <span style={{ ...textStyles.caption }}>{label}</span>
-  </div>
-);
 
 /** Numbers for one franchise, or for every franchise when `franchiseId` is null (master only). The database refuses anyone else. */
 export const Stats = ({ franchiseId, refreshKey }: { franchiseId: string | null; refreshKey?: number }) => {
@@ -23,20 +16,20 @@ export const Stats = ({ franchiseId, refreshKey }: { franchiseId: string | null;
   }, true, refreshKey);
   const s = data?.[0];
   return (
-    <Card>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: spacing.md }}>
       {error ? <Notice kind="error">{error}</Notice> : null}
       {s ? (
-        <Row gap={spacing.xl}>
-          <Tile label="Providers" value={String(s.vendors_total)} />
-          <Tile label="Waiting for approval" value={String(s.vendors_pending)} />
-          <Tile label="Approved" value={String(s.vendors_approved)} />
-          <Tile label="Online now" value={String(s.vendors_online)} />
-          <Tile label="Customers" value={String(s.customers)} />
-          <Tile label="Orders, last 30 days" value={String(s.orders_30d)} />
-          <Tile label="Done, last 30 days" value={String(s.orders_done_30d)} />
-          <Tile label="Value done, last 30 days" value={formatBaht(Number(s.gross_done_30d_minor))} />
-        </Row>
+        <StatGrid>
+          <StatCard label="Vendors" value={String(s.vendors_total)} />
+          <StatCard label="Waiting for approval" value={String(s.vendors_pending)} tone={s.vendors_pending > 0 ? 'warning' : 'muted'} hint={s.vendors_pending > 0 ? 'Needs a decision' : 'Nothing waiting'} />
+          <StatCard label="Approved" value={String(s.vendors_approved)} tone="success" />
+          <StatCard label="Online now" value={String(s.vendors_online)} tone="success" />
+          <StatCard label="Customers" value={String(s.customers)} />
+          <StatCard label="Orders, last 30 days" value={String(s.orders_30d)} hint="Last 30 days" tone="muted" />
+          <StatCard label="Done, last 30 days" value={String(s.orders_done_30d)} hint="Last 30 days" tone="success" />
+          <StatCard label="Value done, last 30 days" value={formatMoney(Number(s.gross_done_30d_minor))} hint="Last 30 days" tone="muted" />
+        </StatGrid>
       ) : error ? null : <Notice kind="info">Loading…</Notice>}
-    </Card>
+    </div>
   );
 };

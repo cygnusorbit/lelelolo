@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { AccountSettingsRowSchema, toAccountSettings, type AccountSettings } from '@lelelolo/types';
 import { Shell } from '../../../components/Shell';
 import { SosAlerts } from '../../../components/SosAlerts';
-import { Button, Card, Field, H2, Muted, Notice, Row } from '../../../components/ui';
+import { Button, Card, Field, Muted, Notice, Row } from '../../../components/ui';
 import { getClient } from '../../../lib/supabase';
 import { useAction, useLoad } from '../../../lib/useLoad';
 
@@ -32,18 +32,17 @@ export default function AdminSafety() {
   };
   return (
     <Shell area="master" title="Safety and help">
-      <Card>
-        <H2>Emergency numbers and help contact</H2>
+      <Card title="Emergency numbers and help contact">
         <Muted>The Safety Centre in both apps offers to call these numbers after someone presses SOS. The Help Centre shows the support phone and email (leave them empty to hide them).</Muted>
         {settings.error ? <Notice kind="error">{settings.error}</Notice> : null}
         {form ? (
           <>
-            <Field label="Police" value={form.police} onChange={(v) => set({ police: v })} inputMode="numeric" maxLength={6} />
-            <Field label="Ambulance" value={form.ambulance} onChange={(v) => set({ ambulance: v })} inputMode="numeric" maxLength={6} />
-            <Field label="Support phone (optional)" value={form.phone} onChange={(v) => set({ phone: v })} inputMode="tel" maxLength={20} placeholder="+66 2 123 4567" />
-            <Field label="Support email (optional)" value={form.email} onChange={(v) => set({ email: v })} type="email" maxLength={254} placeholder="help@example.com" />
-            <Field label="Most saved places per person" value={form.places} onChange={(v) => set({ places: v })} inputMode="numeric" maxLength={3} />
-            <Field label="Most emergency contacts per person" value={form.contacts} onChange={(v) => set({ contacts: v })} inputMode="numeric" maxLength={2} />
+            <Field kind="integer" label="Police" value={form.police} onChange={(v) => set({ police: v })} inputMode="numeric" maxLength={6} />
+            <Field kind="integer" label="Ambulance" value={form.ambulance} onChange={(v) => set({ ambulance: v })} inputMode="numeric" maxLength={6} />
+            <Field kind="phone" label="Support phone (optional)" value={form.phone} onChange={(v) => set({ phone: v })} inputMode="tel" maxLength={20} placeholder="+66 2 123 4567" />
+            <Field kind="email" label="Support email (optional)" value={form.email} onChange={(v) => set({ email: v })} type="email" maxLength={254} placeholder="help@example.com" />
+            <Field kind="integer" label="Most saved places per person" value={form.places} onChange={(v) => set({ places: v })} inputMode="numeric" maxLength={3} />
+            <Field kind="integer" label="Most emergency contacts per person" value={form.contacts} onChange={(v) => set({ contacts: v })} inputMode="numeric" maxLength={2} />
             {problem ? <Notice kind="error">{problem}</Notice> : null}
             {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
             <Row><Button label={busy ? 'Saving…' : 'Save'} onClick={save} disabled={busy} /></Row>

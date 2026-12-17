@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { getActiveLocale, labelMap } from '@lelelolo/i18n';
-import { DEFAULT_TIME_ZONE, formatLocalDateTime, utcOffsetMinutes } from './booking';
+import { formatLocalDateTime, utcOffsetMinutes } from './booking';
+import { activeTimeZone } from './countrySettings';
 import { isUuid } from './domain';
 
 export type PlatformResult<T> = { ok: true; data: T } | { ok: false; message: string };
@@ -36,7 +37,7 @@ export const toNotificationView = (row: z.infer<typeof NotificationRowSchema>): 
     read: row.read_at !== null, createdAtMs: Date.parse(row.created_at),
   };
 };
-export const notificationTimeText = (ms: number): string => formatLocalDateTime(ms, utcOffsetMinutes(DEFAULT_TIME_ZONE, ms));
+export const notificationTimeText = (ms: number, timeZone: string = activeTimeZone()): string => formatLocalDateTime(ms, utcOffsetMinutes(timeZone, ms));
 export const unreadCount = (items: readonly NotificationView[]): number => items.filter((n) => !n.read).length;
 
 export type NotificationPrefs = { orders: boolean; chat: boolean; alerts: boolean; promotions: boolean };

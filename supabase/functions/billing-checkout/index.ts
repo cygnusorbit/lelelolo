@@ -1,4 +1,4 @@
-// Opens a Stripe page for the signed-in provider: Checkout to start the Pro subscription, or the Customer Portal to change the card or cancel.
+// Opens a Stripe page for the signed-in vendor: Checkout to start the Pro subscription, or the Customer Portal to change the card or cancel.
 // Franchise staff send "target": "franchise" to do the same for their franchise plan (Standard or White-label, chosen by the franchise's plan).
 // The app sends { "mode": "checkout" | "portal", "target"?: "franchise" } with the person's normal sign-in; the answer is { "url": "https://..." } to open in the browser.
 // Secrets (set with `supabase secrets set`, never in the apps): STRIPE_SECRET_KEY (a test key, sk_test_...), BILLING_RETURN_URL (a web page, https://...).
@@ -34,7 +34,7 @@ Deno.serve(async (req) => {
   if (mode !== 'checkout' && mode !== 'portal') return json(400, { error: 'mode must be checkout or portal' });
   const franchise = target === 'franchise';
 
-  // Who is buying: a provider (Pro) or a member of franchise staff (the franchise plan). Each has its own price, customer and metadata.
+  // Who is buying: a vendor (Pro) or a member of franchise staff (the franchise plan). Each has its own price, customer and metadata.
   const { data: info, error } = franchise
     ? await db.rpc('billing_franchise_checkout_info', { p_user: userId })
     : await db.rpc('billing_checkout_info', { p_vendor: userId });

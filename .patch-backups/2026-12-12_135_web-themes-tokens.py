@@ -10,13 +10,14 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from _patchlib import Patch
 
 p = Patch("135_web-themes-tokens")
+p.superseded_if('packages/tokens/src/webThemes.ts', 'WEB_COLOUR_KEYS', "146")
 
 p.create("packages/tokens/src/webThemes.ts", r"""// Website admin themes (Phase 29). A theme changes how the website looks (page, cards, corners, shadow, font), never the
 // accent: the brand colour and the rest of the palette always come from Appearance (applyPalette). The phone apps do not use these.
-// Each staff member picks one on My settings > Theme; it is saved per person (table staff_ui_prefs, migration 0039, Phase 29C).
+// Each staff member picks one on My settings > Theme; it is saved per person (table staff_ui_prefs, migration 0040, Phase 29C).
 import type { Palette, PaletteKey, radius } from './index';
 
-/** Same list as the check on staff_ui_prefs.web_theme (migration 0039): change both together. */
+/** Same list as the check on staff_ui_prefs.web_theme (migration 0040): change both together. */
 export const WEB_THEMES = ['grab', 'sash'] as const;
 export type WebThemeKey = (typeof WEB_THEMES)[number];
 export const DEFAULT_WEB_THEME: WebThemeKey = 'grab';
@@ -136,7 +137,7 @@ p.replace_once("packages/tokens/src/index.ts",
 """export const tokens = { colors, spacing, radius, fontSizes, fontWeights, minHitArea, sizes } as const;
 
 // Website admin themes (Phase 29): page, cards, corners, shadow and font of the website. The accent stays the palette above.
-export * from './webThemes';""")
+export * from './webThemes';""", done_if="export * from './webThemes';")
 
 p.create("docs/WEB_ADMIN_STANDARD.md", r"""# Website admin standard (Master and franchise website, apps/web)
 
@@ -144,7 +145,7 @@ Last updated: 2026-12-12 (Phase 29A). The phone apps follow MASTER_PLAN section 
 
 ## Themes
 - Each staff member picks a theme on **My settings > Theme** and saves it to their own account (table `staff_ui_prefs`,
-  migration 0039). A copy is kept in the browser (`lelelolo.web.theme`) so the page opens in the right theme with no flash.
+  migration 0040). A copy is kept in the browser (`lelelolo.web.theme`) so the page opens in the right theme with no flash.
 - A theme changes the page background, cards, corners, shadow and font. It never changes the accent: the brand colour and the other
   six Appearance colours always come from Appearance.
 - Themes live in `packages/tokens/src/webThemes.ts` (`WEB_THEME_SPEC`). The database accepts the same names (keep both lists equal).
@@ -160,12 +161,26 @@ Last updated: 2026-12-12 (Phase 29A). The phone apps follow MASTER_PLAN section 
 
 Source for Sash: the Sash React admin demo, Dashboard 01, measured in the browser on 2026-12-12.
 
-## How code uses a theme (Phase 29B)
+## How code uses a theme (Phase 29B, done)
 - Website components read CSS variables, never a theme directly: `--lx-page`, `--lx-card`, `--lx-card-border`, `--lx-card-shadow`,
   `--lx-card-radius`, `--lx-control-radius`, `--lx-font` (`WEB_THEME_VARS`). `webThemeVars()` makes the values.
 - Shared pieces stay in `apps/web/src/components/ui.tsx` (Card, Button, Field, Select, Switch, Table, Tabs...). A page never sets its
   own colours, corners, shadows or fonts.
 - Every theme must keep text and soft text at 4.5:1 on its page and cards (test in `webThemes.test.ts`).
+- `apps/web/src/lib/webTheme.ts`: `themeVar` (what components use), `applyWebTheme()` (switch now, no reload), `storedWebTheme()`,
+  `themeBootScript()` (in `<head>` of `app/layout.tsx`, sets the saved theme before the first paint). IBM Plex Sans is self-hosted
+  by `next/font` (CSS variable `--lx-font-plex`).
+- To try a theme before the Theme page exists: in the browser console `localStorage.setItem('lelelolo.web.theme','sash')`, then reload.
+- Not themed on purpose: the phone previews on Appearance (they show the app) and the public shop page banner.
+
+## Saving and the Theme page (Phase 29C, 29D)
+- Page: My settings > Theme (`apps/web/src/app/settings/theme/page.tsx`, access area `staff`). Clicking a theme previews it on that
+  page only (`applyWebTheme(key, false)`); Save theme calls `set_web_theme`; Back to default calls `reset_web_theme`.
+- Database (migration 0040): `get_web_theme()` returns the saved name or null; only Master and franchise staff can save.
+- `useSyncWebTheme` (`lib/useWebTheme.ts`, called by Shell) asks once per signed-in person per tab and puts their saved theme in place,
+  or the default when they never chose one. If the database cannot be asked, the browser copy stays.
+- Adding a theme: add it to `WEB_THEMES` and `WEB_THEME_SPEC` (packages/tokens) and to the check and function in a new migration
+  (same list as 0040). The tests in packages/tokens, apps/web and packages/db-tests fail until all three agree.
 
 ## Page rules (all themes)
 - One page = title (H1), then tabs if the page has more than one box (`Tabs`, one box per tab), then cards.
@@ -181,7 +196,7 @@ p.replace_once("docs/MASTER_PLAN.md",
 - A theme never changes the accent: the brand colour always comes from Appearance. Themes do not affect the phone apps.
 - Full rules: docs/WEB_ADMIN_STANDARD.md.
 
-## 17. Language (follows Grab, 2026-12-12)""")
+## 17. Language (follows Grab, 2026-12-12)""", done_if="## 18. Website admin themes")
 
 p.replace_once("docs/STATUS.md",
 """## Phase 28A (2026-12-12): language like Grab""",
@@ -191,6 +206,6 @@ p.replace_once("docs/STATUS.md",
 - Next: 29B website reads CSS variables (ui.tsx, Shell.tsx, layout.tsx; IBM Plex Sans via next/font), 29C migration 0039 `staff_ui_prefs` + `set_web_theme`, 29D My settings > Theme page, 29E check every page in both themes.
 - Also on 2026-12-12: Appearance (Master and franchise) shows Colours and Text on their own tabs (shared `Tabs` in apps/web `ui.tsx`).
 
-## Phase 28A (2026-12-12): language like Grab""")
+## Phase 28A (2026-12-12): language like Grab""", done_if="## Phase 29 (2026-12-12)")
 
 p.apply()

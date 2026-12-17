@@ -1,8 +1,8 @@
 'use client';
 import { useState } from 'react';
-import { bahtToMinor, formatBaht } from '@lelelolo/types';
+import { currencyLabel, parseMoney, formatMoney } from '@lelelolo/types';
 import { Shell } from '../../../components/Shell';
-import { Button, Card, Field, H2, Muted, Notice, Row, Select, Table } from '../../../components/ui';
+import { Button, Card, Field, Muted, Notice, Row, Select, Table } from '../../../components/ui';
 import { getClient } from '../../../lib/supabase';
 import { useAction, useLoad } from '../../../lib/useLoad';
 
@@ -20,7 +20,7 @@ export default function Fees() {
   const [amount, setAmount] = useState('');
   const [scope, setScope] = useState('');
   const { busy, message, run } = useAction();
-  const minor = model === 'free' ? 0 : bahtToMinor(amount);
+  const minor = model === 'free' ? 0 : parseMoney(amount);
   const scopeName = (id: string | null) => (id === null ? 'Everywhere' : franchises.data?.find((f) => f.id === id)?.name ?? '—');
 
   const add = async () => {
@@ -31,16 +31,15 @@ export default function Fees() {
 
   return (
     <Shell area="master" title="Fee plans">
-      <Card>
-        <H2>Provider plans</H2>
+      <Card title="Vendor plans">
         <Muted>Everything is free during beta. Plans you add here are stored for later and are not charged yet.</Muted>
         {plans.error ? <Notice kind="error">{plans.error}</Notice> : null}
         {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
-        <Table head={['Plan', 'Model', 'Amount', 'Where']} empty="No plans yet." loading={plans.loading} rows={(plans.data ?? []).map((p) => [p.name, modelLabel(p.model), p.model === 'free' ? '—' : formatBaht(p.amount_minor), scopeName(p.franchise_id)])} />
+        <Table head={['Plan', 'Model', 'Amount', 'Where']} empty="No plans yet." loading={plans.loading} rows={(plans.data ?? []).map((p) => [p.name, modelLabel(p.model), p.model === 'free' ? '—' : formatMoney(p.amount_minor), scopeName(p.franchise_id)])} />
         <Row>
           <Field label="Plan name" value={name} onChange={setName} maxLength={60} />
           <Select label="Model" value={model} onChange={setModel} options={MODELS} />
-          {model !== 'free' ? <Field label="Amount in baht" value={amount} onChange={setAmount} inputMode="decimal" maxLength={10} /> : null}
+          {model !== 'free' ? <Field kind="money" label={`Amount (${currencyLabel()})`} value={amount} onChange={setAmount} inputMode="decimal" maxLength={10} /> : null}
           <Select label="Where" value={scope} onChange={setScope} options={[{ value: '', label: 'Everywhere' }, ...(franchises.data ?? []).map((f) => ({ value: f.id, label: f.name }))]} />
           <Button label="Add plan" onClick={() => { void add(); }} disabled={busy || name.trim() === '' || minor === null} />
         </Row>

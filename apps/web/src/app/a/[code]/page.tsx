@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { colors, radius, spacing, textStyles } from '@lelelolo/tokens';
+import { colors, sizes, spacing, textStyles } from '@lelelolo/tokens';
 import { getClient } from '../../../lib/supabase';
+import { themeVar } from '../../../lib/webTheme';
 import { Card, H1, Muted, Notice, Stack } from '../../../components/ui';
 
 /** Public page behind an affiliate's link: it shows the code to type in the lelelolo Partner app. Thai first (Bangkok launch), then English. */
@@ -20,7 +21,7 @@ export default function AffiliateLanding() {
     });
   }, [shown]);
   return (
-    <main style={{ padding: spacing.xl, maxWidth: 560, margin: '0 auto' }}>
+    <main style={{ padding: spacing.xl, maxWidth: sizes.pageNarrow, margin: '0 auto' }}>
       <Stack gap={spacing.lg}>
         <H1>lelelolo</H1>
         {error ? <Notice kind="error">{error}</Notice> : null}
@@ -29,7 +30,7 @@ export default function AffiliateLanding() {
         {ok ? (
           <Card>
             <Muted>คุณได้รับคำเชิญให้เปิดร้านบน lelelolo · You were invited to open a shop on lelelolo.</Muted>
-            <div aria-label={`Code ${shown}`} style={{ ...textStyles.h1, letterSpacing: spacing.xs, background: colors.background, borderRadius: radius.md, padding: spacing.md, textAlign: 'center' }}>{shown}</div>
+            <div aria-label={`Code ${shown}`} style={{ ...textStyles.h1, letterSpacing: spacing.xs, background: themeVar.card, borderRadius: themeVar.controlRadius, padding: spacing.md, textAlign: 'center' }}>{shown}</div>
             <Muted>ดาวน์โหลดแอป lelelolo Partner สมัครด้วยเบอร์โทรศัพท์ แล้วใส่รหัสนี้ในหน้า "โปรแกรมแนะนำ" ก่อนร้านของคุณได้รับการอนุมัติ</Muted>
             <Muted>Get the lelelolo Partner app, sign up with your phone number, and enter this code under "Affiliate program" before your shop is approved.</Muted>
           </Card>

@@ -118,7 +118,7 @@ describe('home promos', () => {
 describe('home widgets and log out everywhere', () => {
   it('the customer list knows the wallet and promos widgets, the wallet first', async () => {
     const rows = await as<{ widget_key: string }>(db, ID.custA, `select widget_key from public.get_home_widgets('customer')`);
-    expect(rows.map((r) => r.widget_key)).toEqual(['wallet', 'services', 'promos', 'request_now', 'promo_invite', 'nearby', 'map_preview', 'coins', 'recent_orders']);
+    expect(rows.map((r) => r.widget_key)).toEqual(['wallet', 'services', 'promos', 'offer_cards', 'notification_prompt', 'request_now', 'promo_invite', 'nearby', 'map_preview', 'coins', 'recent_orders']);
   });
   it('removes every push token of the caller and nobody else\'s', async () => {
     await as(db, ID.custA, `select public.register_push_token('ExponentPushToken[a1]', 'ios', 'customer', 'en')`);

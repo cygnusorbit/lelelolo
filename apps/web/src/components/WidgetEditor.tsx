@@ -1,10 +1,11 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { radius, sizes, spacing, colors, textStyles } from '@lelelolo/tokens';
+import { sizes, spacing, colors, textStyles } from '@lelelolo/tokens';
 import type { HomeApp } from '@lelelolo/types';
+import { themeVar } from '../lib/webTheme';
 import { getClient } from '../lib/supabase';
 import { useAction, useLoad } from '../lib/useLoad';
-import { Button, Card, H2, Muted, Notice, Row, Switch } from './ui';
+import { Button, Card, Muted, Notice, Row, Switch } from './ui';
 
 type WidgetRow = { widget_key: string; enabled: boolean; sort_order: number; from_franchise: boolean };
 type Item = { key: string; enabled: boolean };
@@ -12,12 +13,14 @@ type Item = { key: string; enabled: boolean };
 /** What each widget shows, in the admin's words (the website is English only). */
 const NAMES: Readonly<Record<string, { name: string; help: string }>> = {
   wallet: { name: 'Wallet strip', help: 'Coins, their value and the level, under the search bar (signed-in customers only)' },
-  services: { name: 'Service tiles', help: 'Two rows of category icons; tapping one opens the map on that service' },
+  services: { name: 'Service tiles', help: 'Two rows of five category icons, swipe sideways for more; tapping one opens the map on that service' },
   promos: { name: 'Promos', help: 'Swipeable promo cards (website: Promos); hidden when there are none' },
-  request_now: { name: 'Request now', help: 'Card that starts an instant request' },
+  offer_cards: { name: 'Offer cards', help: 'A row of services with a live Discount price near the customer; the Country settings page has its switch and limit' },
+  notification_prompt: { name: 'Notification prompt', help: 'Card with a Turn on button, shown to signed-in customers while phone notifications are off' },
+  request_now: { name: 'Request now', help: 'Two cards side by side (Request now and Look Around) and the round Request now button that floats above the tabs' },
   promo_invite: { name: 'Invite banner', help: 'Invite a handyman and earn coins' },
-  nearby: { name: 'Near you', help: 'Sideways list of the closest providers' },
-  map_preview: { name: 'Map', help: 'Opens Look Around with the number of providers nearby' },
+  nearby: { name: 'Near you', help: 'Two columns of the closest vendors' },
+  map_preview: { name: 'Map', help: 'Opens Look Around with the number of vendors nearby' },
   coins: { name: 'Coins and level', help: 'Rewards progress (asks guests to sign in)' },
   recent_orders: { name: 'Recent orders', help: 'The last three orders (signed-in customers only)' },
   today: { name: 'Your jobs', help: 'Open, booked today and finished' },
@@ -25,7 +28,7 @@ const NAMES: Readonly<Record<string, { name: string; help: string }>> = {
   upcoming_orders: { name: 'Coming up', help: 'The next three booked jobs' },
   rating: { name: 'Rating', help: 'Average stars and number of reviews' },
 };
-const APP_NAME: Readonly<Record<HomeApp, string>> = { customer: 'Customer app', vendor: 'Provider app' };
+const APP_NAME: Readonly<Record<HomeApp, string>> = { customer: 'Customer app', vendor: 'Vendor app' };
 
 const WidgetList = ({ app, franchiseId, scopeLabel }: { app: HomeApp; franchiseId: string | null; scopeLabel: string }) => {
   const client = getClient();
@@ -54,18 +57,17 @@ const WidgetList = ({ app, franchiseId, scopeLabel }: { app: HomeApp; franchiseI
   };
 
   return (
-    <Card>
-      <H2>{APP_NAME[app]}: home screen</H2>
+    <Card title={`${APP_NAME[app]}: home screen`}>
       {stored.error ? <Notice kind="error">{stored.error}</Notice> : null}
       {inherited ? <Notice kind="info">This franchise uses the platform list now. Saving gives it its own.</Notice> : null}
       {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
       <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: spacing.sm }}>
         {items.map((w, i) => (
-          <li key={w.key} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, padding: spacing.md, background: colors.background, border: `${sizes.borderThin}px solid ${colors.border}`, borderRadius: radius.md }}>
-            <span aria-hidden style={{ ...textStyles.caption, width: sizes.badge, textAlign: 'center' }}>{i + 1}</span>
+          <li key={w.key} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, padding: spacing.md, background: themeVar.card, border: `${sizes.borderThin}px solid ${themeVar.line}`, borderRadius: themeVar.controlRadius }}>
+            <span aria-hidden style={{ ...textStyles.caption, color: themeVar.muted, width: sizes.badge, textAlign: 'center' }}>{i + 1}</span>
             <span style={{ flex: 1, minWidth: sizes.railCard, display: 'flex', flexDirection: 'column', gap: spacing.xs }}>
-              <span style={{ ...textStyles.h3 }}>{NAMES[w.key]?.name ?? w.key}</span>
-              <span style={{ ...textStyles.caption }}>{NAMES[w.key]?.help ?? ''}</span>
+              <span style={{ ...textStyles.h3, color: themeVar.text }}>{NAMES[w.key]?.name ?? w.key}</span>
+              <span style={{ ...textStyles.caption, color: themeVar.muted }}>{NAMES[w.key]?.help ?? ''}</span>
             </span>
             <Switch label={`${w.enabled ? 'Shown' : 'Hidden'}: ${NAMES[w.key]?.name ?? w.key}`} value={w.enabled} onChange={(next) => setItems((cur) => cur.map((x) => (x.key === w.key ? { ...x, enabled: next } : x)))} />
             <Row>

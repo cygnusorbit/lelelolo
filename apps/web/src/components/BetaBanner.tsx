@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { BetaInfoSchema, toBetaInfo } from '@lelelolo/types';
 import { colors, spacing, textStyles } from '@lelelolo/tokens';
 import { getClient } from '../lib/supabase';
+import { themeVar } from '../lib/webTheme';
 
 /** A slim note at the top of every page while the beta is open. Shows nothing when the beta is closed or the server cannot be reached. */
 export const BetaBanner = () => {
@@ -20,5 +21,5 @@ export const BetaBanner = () => {
     return () => { alive = false; };
   }, []);
   if (!text) return null;
-  return <div role="status" style={{ background: colors.primarySoft, ...textStyles.caption, color: colors.text, padding: `${spacing.sm}px ${spacing.lg}px` }}>{text}</div>;
+  return <div role="status" style={{ background: colors.primarySoft, ...textStyles.caption, color: themeVar.text, padding: `${spacing.sm}px ${spacing.lg}px` }}>{text}</div>;
 };

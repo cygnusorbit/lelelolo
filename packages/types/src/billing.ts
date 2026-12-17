@@ -1,7 +1,8 @@
 import { z } from 'zod';
-import { formatBaht } from './orderView';
+import { activeCurrency } from './countrySettings';
+import { currencyDigits, formatMoney } from './money';
 
-/** What a provider sees about their own plan. `canBuy` is true only when the Master switched billing on and Pro is not free for everyone. */
+/** What a vendor sees about their own plan. `canBuy` is true only when the Master switched billing on and Pro is not free for everyone. */
 export const MyBillingSchema = z.object({
   can_buy: z.boolean(), pro: z.boolean(), everyone_pro: z.boolean(), pro_until: z.string().nullable(), price_minor: z.number().nullable(), currency: z.string(),
   status: z.string().nullable(), cancel_at_period_end: z.boolean(), has_subscription: z.boolean(),
@@ -30,13 +31,13 @@ export const MyFranchiseBillingSchema = z.object({
 });
 export type MyFranchiseBilling = z.infer<typeof MyFranchiseBillingSchema>;
 
-/** What franchise staff are told about an overdue plan payment. Stage 0 says nothing; customers, orders and providers are never affected at any stage. */
+/** What franchise staff are told about an overdue plan payment. Stage 0 says nothing; customers, orders and vendors are never affected at any stage. */
 export const describeUnpaidStage = (m: Pick<MyFranchiseBilling, 'unpaid_stage' | 'limit_days' | 'block_days'>): string | null => {
   switch (m.unpaid_stage) {
     case 1: return 'Your last plan payment did not go through. Please update your card; Stripe will try again.';
     case 2: return `Your plan payment is overdue. After ${m.limit_days} days your own branding and invitation campaigns pause.`;
-    case 3: return `Your own branding and invitation campaigns are paused until the plan is paid. After ${m.block_days} days approving new providers pauses too. Customers, orders and providers are not affected.`;
-    case 4: return 'Approving new providers, your own branding and invitation campaigns are paused until the plan is paid. Customers, orders and existing providers are not affected.';
+    case 3: return `Your own branding and invitation campaigns are paused until the plan is paid. After ${m.block_days} days approving new vendors pauses too. Customers, orders and vendors are not affected.`;
+    case 4: return 'Approving new vendors, your own branding and invitation campaigns are paused until the plan is paid. Customers, orders and existing vendors are not affected.';
     default: return null;
   }
 };
@@ -66,15 +67,21 @@ export const BillingReportSchema = z.object({
 export type BillingReport = z.infer<typeof BillingReportSchema>;
 export const refundableMinor = (line: { amount_minor: number; refunded_minor: number }): number => Math.max(0, line.amount_minor - line.refunded_minor);
 
-/** "฿299" style for baht, "299.00 USD" for any other currency. The price is kept in minor units (satang, cents). */
-export const formatPlanPrice = (minor: number, currency: string): string =>
-  currency === 'THB' ? formatBaht(minor) : `${(minor / 100).toFixed(2)} ${currency}`;
+/** A plan price in its own currency ("฿299", "$9.99"): the sign and the decimals follow the currency. The price is kept in minor units. */
+export const formatPlanPrice = (minor: number, currency: string): string => formatMoney(minor, currency);
 
-/** "299" or "299.50" typed by the Master to minor units; null when it is not a positive amount with at most two decimals. */
-export const parsePriceInput = (text: string): number | null => {
+const planDigits = (currency?: string | null): number => { const code = currency ?? activeCurrency(); return code === null ? 2 : currencyDigits(code); };
+/** "299" or "299.50" typed by the Master to minor units; null when it is not a positive amount with no more decimals than the currency has. */
+export const parsePriceInput = (text: string, currency?: string | null): number | null => {
+  const digits = planDigits(currency);
   const clean = text.trim().replace(',', '.');
-  if (!/^\d{1,7}(\.\d{1,2})?$/.test(clean)) return null;
-  const minor = Math.round(Number(clean) * 100);
+  if (!(digits === 0 ? /^\d{1,7}$/ : new RegExp(`^\\d{1,7}(\\.\\d{1,${digits}})?$`)).test(clean)) return null;
+  const minor = Math.round(Number(clean) * 10 ** digits);
   return minor > 0 ? minor : null;
 };
-export const priceInputText = (minor: number | null): string => (minor === null ? '' : (minor % 100 === 0 ? String(minor / 100) : (minor / 100).toFixed(2)));
+export const priceInputText = (minor: number | null, currency?: string | null): string => {
+  if (minor === null) return '';
+  const digits = planDigits(currency);
+  const unit = 10 ** digits;
+  return minor % unit === 0 ? String(minor / unit) : (minor / unit).toFixed(digits);
+};

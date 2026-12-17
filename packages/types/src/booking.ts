@@ -1,3 +1,4 @@
+import { activeTimeZone } from './countrySettings';
 import { z } from 'zod';
 import { translate, type TranslationKey } from '@lelelolo/i18n';
 import { paymentMethods } from './domain';
@@ -14,7 +15,7 @@ export const ScheduleSlotSchema = z.object({
   end: z.string().regex(/^\d{2}:\d{2}$/),
 });
 
-/** Offset from UTC in minutes for an IANA time zone at a given instant (Asia/Bangkok = 420). Uses the phone's own time zone data. */
+/** Offset from UTC in minutes for an IANA time zone at a given instant (Asia/Bangkok = 420, America/New_York = -300 or -240). Uses the phone's own time zone data. */
 export const utcOffsetMinutes = (timeZone: string, atMs: number): number => {
   const parts = new Intl.DateTimeFormat('en-US', {
     timeZone, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric',
@@ -24,10 +25,15 @@ export const utcOffsetMinutes = (timeZone: string, atMs: number): number => {
   return Math.round((localAsUtc - Math.floor(atMs / 1000) * 1000) / MS_PER_MINUTE);
 };
 
-/** Same default as franchises.timezone in 0003. Used only when the database does not say. */
-export const DEFAULT_TIME_ZONE = 'Asia/Bangkok';
+/** "2026-12-31" to the last second of that day in the time zone, with its offset ("2026-12-31T23:59:59+07:00"). */
+export const endOfLocalDayIso = (date: string, timeZone: string = activeTimeZone()): string => {
+  const offset = utcOffsetMinutes(timeZone, Date.parse(`${date}T12:00:00Z`));
+  const abs = Math.abs(offset);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date}T23:59:59${offset < 0 ? '-' : '+'}${pad(Math.floor(abs / 60))}:${pad(abs % 60)}`;
+};
 
-export type CalendarDay = { year: number; month: number; day: number }; // month 1-12, the provider's local calendar date
+export type CalendarDay = { year: number; month: number; day: number }; // month 1-12, the vendor's local calendar date
 export type TimeRange = { startMs: number; endMs: number };
 
 export type BookableItem = { durationMinutes?: number | undefined; quantity: number };
@@ -38,7 +44,7 @@ export const bookingDurationMinutes = (items: readonly BookableItem[]): number =
 
 export const weekdayOf = (day: CalendarDay): number => new Date(Date.UTC(day.year, day.month - 1, day.day)).getUTCDay();
 
-/** UTC milliseconds of local midnight, for a fixed offset from UTC in minutes (Bangkok = +420). The database stays the authority. */
+/** UTC milliseconds of local midnight, for a fixed offset from UTC in minutes (+420 for Asia/Bangkok). The database stays the authority. */
 export const localMidnightMs = (day: CalendarDay, utcOffsetMinutes: number): number =>
   Date.UTC(day.year, day.month - 1, day.day) - utcOffsetMinutes * MS_PER_MINUTE;
 
@@ -73,7 +79,7 @@ export const bookableStarts = (input: BookableStartsInput): number[] => {
   return [...found].sort((a, b) => a - b);
 };
 
-/** "HH:MM" of a UTC instant in the provider's local time. */
+/** "HH:MM" of a UTC instant in the vendor's local time. */
 export const formatLocalTime = (ms: number, utcOffsetMinutes: number): string => {
   const d = new Date(ms + utcOffsetMinutes * MS_PER_MINUTE);
   return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
@@ -83,7 +89,7 @@ export const formatLocalTime = (ms: number, utcOffsetMinutes: number): string =>
 /** "Fri 11 Dec" for a calendar day. */
 export const formatDay = (day: CalendarDay): string => `${translate(`date.weekday.${weekdayOf(day)}` as TranslationKey)} ${day.day} ${translate(`date.month.${day.month}` as TranslationKey)}`;
 
-/** "Fri 11 Dec, 10:00" for an instant, in the provider's local time. */
+/** "Fri 11 Dec, 10:00" for an instant, in the vendor's local time. */
 export const formatLocalDateTime = (ms: number, utcOffsetMinutes: number): string => {
   const d = new Date(ms + utcOffsetMinutes * MS_PER_MINUTE);
   const day = { year: d.getUTCFullYear(), month: d.getUTCMonth() + 1, day: d.getUTCDate() };

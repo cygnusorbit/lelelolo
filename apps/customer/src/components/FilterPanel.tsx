@@ -1,11 +1,12 @@
-import { ScrollView, Text, View } from 'react-native';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { useState } from 'react';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useT, type TranslationKey } from '@lelelolo/i18n';
-import { colors, spacing, nativeText } from '@lelelolo/tokens';
-import { Button, Chip, StepSlider, ToggleSwitch } from '@lelelolo/ui';
+import { colors, sizes, spacing, nativeText } from '@lelelolo/tokens';
+import { BottomSheet, Button, Chip, StepSlider, ToggleSwitch } from '@lelelolo/ui';
 import type { SortKey } from '@lelelolo/discovery';
+import { formatMoney, majorToMinor } from '@lelelolo/types';
 import type { CategoryInfo } from '../data/seed';
-import { PRICE_STEPS_BAHT, RADIUS_STEPS_M, RATING_STEPS } from '../state/useLookAround';
+import { PRICE_STEPS, RADIUS_STEPS_M, RATING_STEPS } from '../state/useLookAround';
 
 type Props = {
   categories: readonly CategoryInfo[];
@@ -17,7 +18,7 @@ type Props = {
   sort: SortKey;
   minRating: number | undefined;
   kind: 'service' | 'product' | undefined;
-  priceMaxBaht: number | undefined;
+  priceMaxMajor: number | undefined;
   onToggleCategory: (id: string) => void;
   onSelectAll: () => void;
   onClear: () => void;
@@ -27,76 +28,110 @@ type Props = {
   onSort: (s: SortKey) => void;
   onMinRating: (r: number | undefined) => void;
   onKind: (k: 'service' | 'product' | undefined) => void;
-  onPriceMax: (baht: number | undefined) => void;
+  onPriceMax: (major: number | undefined) => void;
   onResetFilters: () => void;
   onClose: () => void;
 };
 
 const SORTS: ReadonlyArray<{ key: SortKey; label: TranslationKey }> = [
+  { key: 'recommended', label: 'f.recommended' },
   { key: 'nearest', label: 'f.nearest' },
   { key: 'top_rated', label: 'f.topRated' },
   { key: 'lowest_price', label: 'f.lowestPrice' },
 ];
 
-const Heading = ({ children }: { children: string }) => (
-  <Text style={{ ...nativeText.label, color: colors.textMuted, marginTop: spacing.lg }}>{children.toUpperCase()}</Text>
+type GroupKey = 'categories' | 'radius' | 'show' | 'type' | 'price' | 'rating' | 'sort';
+const GROUPS: ReadonlyArray<{ key: GroupKey; label: TranslationKey }> = [
+  { key: 'categories', label: 'f.categories' },
+  { key: 'radius', label: 'f.radius' },
+  { key: 'show', label: 'f.show' },
+  { key: 'type', label: 'f.type' },
+  { key: 'price', label: 'f.price' },
+  { key: 'rating', label: 'f.rating' },
+  { key: 'sort', label: 'f.sortBy' },
+];
+
+const SHEET_HEIGHT = '85%';
+const GROUP_COLUMN_WIDTH = '32%';
+
+const Chips = ({ children }: { children: React.ReactNode }) => <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>{children}</View>;
+
+/** One group in the list on the left. The picked one has a soft brand background and a bar on its right edge, like Grab. */
+const GroupTab = ({ label, picked, onPress }: { label: string; picked: boolean; onPress: () => void }) => (
+  <Pressable
+    accessibilityRole="tab"
+    accessibilityState={{ selected: picked }}
+    onPress={onPress}
+    style={{ minHeight: sizes.listRow, justifyContent: 'center', paddingLeft: spacing.lg, paddingRight: spacing.sm, backgroundColor: picked ? colors.primarySoft : colors.background, borderRightWidth: picked ? spacing.xs : 0, borderRightColor: colors.primaryInk }}
+  >
+    <Text style={{ ...(picked ? nativeText.h3 : nativeText.row), color: picked ? colors.primaryInk : colors.text }}>{label}</Text>
+  </Pressable>
 );
 
-/** Slide toggles instead of check marks (project rule 4). Counts follow the radius and the other filters. */
+/** The filters as a bottom sheet (Grab "All filters"): groups on the left, the picked group's choices on the right. Slide toggles instead of check marks (project rule 4). Counts follow the radius and the other filters. */
 export const FilterPanel = (p: Props) => {
   const t = useT();
+  const [group, setGroup] = useState<GroupKey>('categories');
   return (
-  // A Modal is its own root: it needs its own provider, and its content must clear the status bar and notch itself.
-  <SafeAreaProvider><SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: colors.background }}>
-  <ScrollView contentContainerStyle={{ padding: spacing.lg, gap: spacing.xs }} style={{ backgroundColor: colors.background }}>
-    <Heading>{t('f.categories')}</Heading>
-    <View style={{ flexDirection: 'row', gap: spacing.sm }}>
-      <View style={{ flex: 1 }}><Button label={t('f.selectAll')} variant="secondary" onPress={p.onSelectAll} /></View>
-      <View style={{ flex: 1 }}><Button label={t('f.clear')} variant="secondary" onPress={p.onClear} /></View>
-    </View>
-    {p.categories.map((c) => (
-      <ToggleSwitch key={c.id} label={`${c.name} (${p.counts[c.id] ?? 0})`} value={p.selected.includes(c.id)} onValueChange={() => p.onToggleCategory(c.id)} />
-    ))}
-
-    <Heading>{t('f.radius')}</Heading>
-    <StepSlider label={t('f.searchRadius')} steps={RADIUS_STEPS_M} value={p.radiusM} onValueChange={p.onRadius} formatValue={(m) => t('unit.km', { n: m / 1000 })} />
-
-    <Heading>{t('f.show')}</Heading>
-    <ToggleSwitch label={t('f.availableNow')} value={p.availableNow} onValueChange={p.onAvailableNow} />
-    <ToggleSwitch label={t('f.verifiedOnly')} value={p.verifiedOnly} onValueChange={p.onVerifiedOnly} />
-
-    <Heading>{t('f.type')}</Heading>
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-      <Chip label={t('f.typeAll')} selected={p.kind === undefined} onPress={() => p.onKind(undefined)} />
-      <Chip label={t('f.typeServices')} selected={p.kind === 'service'} onPress={() => p.onKind('service')} />
-      <Chip label={t('f.typeProducts')} selected={p.kind === 'product'} onPress={() => p.onKind('product')} />
-    </View>
-
-    <Heading>{t('f.price')}</Heading>
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-      <Chip label={t('f.any')} selected={p.priceMaxBaht === undefined} onPress={() => p.onPriceMax(undefined)} />
-      {PRICE_STEPS_BAHT.map((b) => <Chip key={b} label={t('f.priceUpTo', { n: b })} selected={p.priceMaxBaht === b} onPress={() => p.onPriceMax(b)} />)}
-    </View>
-
-    <Heading>{t('f.rating')}</Heading>
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-      <Chip label={t('f.any')} selected={p.minRating === undefined} onPress={() => p.onMinRating(undefined)} />
-      {RATING_STEPS.map((r) => <Chip key={r} label={t('f.ratingAtLeast', { n: r })} selected={p.minRating === r} onPress={() => p.onMinRating(r)} />)}
-    </View>
-    <Text style={{ ...nativeText.caption }}>{t('f.ratingHint')}</Text>
-
-    <Heading>{t('f.sortBy')}</Heading>
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-      {SORTS.map((s) => (
-        <Chip key={s.key} label={t(s.label)} selected={s.key === p.sort} onPress={() => p.onSort(s.key)} />
-      ))}
-    </View>
-
-    <View style={{ marginTop: spacing.xl, gap: spacing.sm }}>
-      <Button label={t('f.resetFilters')} variant="secondary" onPress={p.onResetFilters} />
-      <Button label={t('f.showResults')} onPress={p.onClose} />
-    </View>
-  </ScrollView>
-  </SafeAreaView></SafeAreaProvider>
+    <BottomSheet title={t('v.filters')} closeLabel={t('f.showResults')} onClose={p.onClose} height={SHEET_HEIGHT}>
+          <View style={{ flex: 1, flexDirection: 'row', borderTopWidth: sizes.borderThin, borderTopColor: colors.border }}>
+            <ScrollView style={{ width: GROUP_COLUMN_WIDTH, flexGrow: 0, borderRightWidth: sizes.borderThin, borderRightColor: colors.border }} accessibilityRole="tablist">
+              {GROUPS.map((g) => <GroupTab key={g.key} label={t(g.label)} picked={g.key === group} onPress={() => setGroup(g.key)} />)}
+            </ScrollView>
+            <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, gap: spacing.sm }}>
+              {group === 'categories' ? (
+                <>
+                  <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+                    <View style={{ flex: 1 }}><Button label={t('f.selectAll')} variant="secondary" size="small" onPress={p.onSelectAll} /></View>
+                    <View style={{ flex: 1 }}><Button label={t('f.clear')} variant="secondary" size="small" onPress={p.onClear} /></View>
+                  </View>
+                  {p.categories.map((c) => (
+                    <ToggleSwitch key={c.id} label={`${c.name} (${p.counts[c.id] ?? 0})`} value={p.selected.includes(c.id)} onValueChange={() => p.onToggleCategory(c.id)} />
+                  ))}
+                </>
+              ) : null}
+              {group === 'radius' ? (
+                <StepSlider label={t('f.searchRadius')} steps={RADIUS_STEPS_M} value={p.radiusM} onValueChange={p.onRadius} formatValue={(m) => t('unit.km', { n: m / 1000 })} />
+              ) : null}
+              {group === 'show' ? (
+                <>
+                  <ToggleSwitch label={t('f.availableNow')} value={p.availableNow} onValueChange={p.onAvailableNow} />
+                  <ToggleSwitch label={t('f.verifiedOnly')} value={p.verifiedOnly} onValueChange={p.onVerifiedOnly} />
+                </>
+              ) : null}
+              {group === 'type' ? (
+                <Chips>
+                  <Chip label={t('f.typeAll')} selected={p.kind === undefined} onPress={() => p.onKind(undefined)} />
+                  <Chip label={t('f.typeServices')} selected={p.kind === 'service'} onPress={() => p.onKind('service')} />
+                  <Chip label={t('f.typeProducts')} selected={p.kind === 'product'} onPress={() => p.onKind('product')} />
+                </Chips>
+              ) : null}
+              {group === 'price' ? (
+                <Chips>
+                  <Chip label={t('f.any')} selected={p.priceMaxMajor === undefined} onPress={() => p.onPriceMax(undefined)} />
+                  {PRICE_STEPS.map((b) => <Chip key={b} label={t('f.priceUpTo', { amount: formatMoney(majorToMinor(b)) })} selected={p.priceMaxMajor === b} onPress={() => p.onPriceMax(b)} />)}
+                </Chips>
+              ) : null}
+              {group === 'rating' ? (
+                <>
+                  <Chips>
+                    <Chip label={t('f.any')} selected={p.minRating === undefined} onPress={() => p.onMinRating(undefined)} />
+                    {RATING_STEPS.map((r) => <Chip key={r} label={t('f.ratingAtLeast', { n: r })} selected={p.minRating === r} onPress={() => p.onMinRating(r)} />)}
+                  </Chips>
+                  <Text style={{ ...nativeText.caption }}>{t('f.ratingHint')}</Text>
+                </>
+              ) : null}
+              {group === 'sort' ? (
+                <Chips>
+                  {SORTS.map((s) => <Chip key={s.key} label={t(s.label)} selected={s.key === p.sort} onPress={() => p.onSort(s.key)} />)}
+                </Chips>
+              ) : null}
+            </ScrollView>
+          </View>
+          <View style={{ flexDirection: 'row', gap: spacing.sm, padding: spacing.lg, borderTopWidth: sizes.borderThin, borderTopColor: colors.border }}>
+            <View style={{ flex: 1 }}><Button label={t('f.resetFilters')} variant="secondary" onPress={p.onResetFilters} /></View>
+            <View style={{ flex: 1 }}><Button label={t('f.showResults')} onPress={p.onClose} /></View>
+          </View>
+    </BottomSheet>
   );
 };

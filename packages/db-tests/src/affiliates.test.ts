@@ -125,6 +125,20 @@ describe('franchise referrals, what people see, flags', () => {
     expect(await errorOf(db, 'anon', 'select public.my_affiliate()')).not.toBeNull();
   });
 
+  it('no self-referral, and the first code used wins (MASTER_PLAN Release 1.1 rules)', async () => {
+    await unapprove();
+    const own = await apply(ID.vendorA2);
+    await approve(ID.vendorA2, 1000);
+    expect(await errorOf(db, ID.vendorA2, `select public.use_referral_code('${own}')`)).toContain('you cannot use your own code');
+    const other = await apply(ID.custA);
+    await approve(ID.custA, 1000);
+    const fresh = '00000000-0000-0000-0000-0000000000a8';
+    await su(`insert into profiles (id, role, franchise_id, display_name) values ('${fresh}', 'vendor', '${ID.fA}', 'New A4');
+      insert into vendors (id, franchise_id, shop_name, category_id, approved, published) values ('${fresh}', '${ID.fA}', 'Shop A4', '${ID.cat}', false, false)`);
+    expect(await errorOf(db, fresh, `select public.use_referral_code('${other}')`)).toBeNull();
+    expect(await errorOf(db, fresh, `select public.use_referral_code('${own}')`)).toContain('you already used a code');
+    expect(await as(db, fresh, 'select public.my_referral_code() as c')).toEqual([{ c: other }]);
+  });
   it('more sign-ups in a day than the Master allows raises one flag; only the Master sees and settles it', async () => {
     await as(db, ID.master, settings(14, 0, 0, 'null', 1));
     const c = await referred();

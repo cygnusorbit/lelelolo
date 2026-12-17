@@ -3,7 +3,7 @@ import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, spacing, nativeText } from '@lelelolo/tokens';
 import {
-  affiliateShareText, emptyPayoutDetails, formatBaht, payoutDetailsProblem,
+  affiliateShareText, emptyPayoutDetails, formatMoney, payoutDetailsProblem,
   type AffiliateSummary, type PayoutDetailsDraft, type PayoutDetailsProblem,
 } from '@lelelolo/types';
 import { Button } from './Button';
@@ -28,7 +28,7 @@ const Note = ({ text, danger = false }: { text: string; danger?: boolean }) => (
 );
 const PROBLEM_KEY = { name: 'aff.pay.badName', number: 'aff.pay.badNumber', bank: 'aff.pay.badBank', taxId: 'aff.pay.badTaxId' } as const satisfies Record<PayoutDetailsProblem, string>;
 
-/** Providers whose shop is not approved yet: enter the affiliate code they were given (once). Shows the code once used. */
+/** Vendors whose shop is not approved yet: enter the affiliate code they were given (once). Shows the code once used. */
 const ReferralCodeCard = ({ actions }: { actions: AffiliateActions }) => {
   const t = useT();
   const [used, setUsed] = useState<string | null | undefined>(undefined);
@@ -79,10 +79,10 @@ const PayoutDetailsCard = ({ actions, saved, onSaved }: { actions: AffiliateActi
       <Text accessibilityRole="header" style={{ ...nativeText.h2 }}>{t('aff.pay.title')}</Text>
       <Note text={saved ? t('aff.pay.haveSaved') : t('aff.pay.help')} />
       <ToggleSwitch label={d.method === 'bank' ? t('aff.pay.bank') : t('aff.pay.promptpay')} value={d.method === 'bank'} onValueChange={(on) => setD({ ...d, method: on ? 'bank' : 'promptpay' })} />
-      <TextField label={t('aff.pay.name')} value={d.accountName} onChangeText={(v) => setD({ ...d, accountName: v })} maxLength={100} />
-      <TextField label={d.method === 'bank' ? t('aff.pay.accountNumber') : t('aff.pay.promptpayNumber')} value={d.accountNumber} onChangeText={(v) => setD({ ...d, accountNumber: v })} keyboardType="number-pad" maxLength={30} />
+      <TextField kind="name" label={t('aff.pay.name')} value={d.accountName} onChangeText={(v) => setD({ ...d, accountName: v })} maxLength={100} />
+      <TextField kind="integer" label={d.method === 'bank' ? t('aff.pay.accountNumber') : t('aff.pay.promptpayNumber')} value={d.accountNumber} onChangeText={(v) => setD({ ...d, accountNumber: v })} keyboardType="number-pad" maxLength={30} />
       {d.method === 'bank' ? <TextField label={t('aff.pay.bankName')} value={d.bankName} onChangeText={(v) => setD({ ...d, bankName: v })} maxLength={60} /> : null}
-      <TextField label={t('aff.pay.taxId')} value={d.taxId} onChangeText={(v) => setD({ ...d, taxId: v })} keyboardType="number-pad" maxLength={17} />
+      <TextField kind="integer" label={t('aff.pay.taxId')} value={d.taxId} onChangeText={(v) => setD({ ...d, taxId: v })} keyboardType="number-pad" maxLength={17} />
       {note ? <Note text={note.text} danger={note.bad} /> : null}
       <Button label={busy ? t('common.sending') : t('aff.pay.save')} disabled={busy} onPress={() => { void save(); }} />
     </Card>
@@ -126,17 +126,17 @@ export const AffiliatePanel = ({ actions, canUseCode }: { actions: AffiliateActi
             <View style={{ gap: spacing.md }}>
               <SectionHeader title={t('aff.earnings')} />
               <StatRow stats={[
-                { label: t('aff.pending', { days: s.refundWindowDays }), value: formatBaht(s.pendingMinor) },
-                { label: t('aff.approved'), value: formatBaht(s.approvedMinor) },
-                { label: t('aff.paid'), value: formatBaht(s.paidMinor) },
+                { label: t('aff.pending', { days: s.refundWindowDays }), value: formatMoney(s.pendingMinor) },
+                { label: t('aff.approved'), value: formatMoney(s.approvedMinor) },
+                { label: t('aff.paid'), value: formatMoney(s.paidMinor) },
               ]} />
               <Note text={t('aff.signups', { providers: s.providers, franchises: s.franchises })} />
               <Note text={t('aff.howItWorks')} />
               {s.payouts.length > 0 ? <SectionHeader title={t('aff.payouts')} /> : null}
               {s.payouts.map((p) => (
                 <Card key={p.period}>
-                  <Text style={{ ...nativeText.h3 }}>{p.period} · {formatBaht(p.netMinor)}</Text>
-                  <Note text={t(p.status === 'paid' ? 'aff.payout.paid' : 'aff.payout.due', { gross: formatBaht(p.grossMinor), tax: formatBaht(p.withholdingMinor) })} />
+                  <Text style={{ ...nativeText.h3 }}>{p.period} · {formatMoney(p.netMinor)}</Text>
+                  <Note text={t(p.status === 'paid' ? 'aff.payout.paid' : 'aff.payout.due', { gross: formatMoney(p.grossMinor), tax: formatMoney(p.withholdingMinor) })} />
                 </Card>
               ))}
               <PayoutDetailsCard actions={actions} saved={s.hasPayoutDetails} onSaved={() => { void load(); }} />

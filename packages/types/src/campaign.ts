@@ -128,7 +128,7 @@ export const MAX_INVITE_TRIES = 20;
 
 export type PendingInvite = { token: string; tries: number };
 
-/** Reads the invitation a provider's phone remembered (stored text), or null for anything that is not one. */
+/** Reads the invitation a vendor's phone remembered (stored text), or null for anything that is not one. */
 export const parsePendingInvite = (raw: string | null): PendingInvite | null => {
   if (!raw) return null;
   try {

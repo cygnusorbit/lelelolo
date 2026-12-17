@@ -18,6 +18,9 @@ describe('notificationTarget', () => {
     expect(notificationTarget('customer', { requestId: A })).toBe(`/request/${A}`);
     expect(notificationTarget('vendor', { requestId: A })).toBe('/requests');
     expect(notificationTarget('vendor', { requestId: 'x; drop table' })).toBeNull();
+    expect(notificationTarget('vendor', { screen: 'team' })).toBe('/team');
+    expect(notificationTarget('customer', { screen: 'team' })).toBeNull();
+    expect(notificationTarget('vendor', { screen: '../x' })).toBeNull();
   });
   it('ignores anything that is not a plain id, so a forged notification cannot steer the app', () => {
     for (const bad of [{ orderId: '../../sign-in' }, { orderId: `${A}/x` }, { orderId: 5 }, {}, null, 'text', undefined]) expect(notificationTarget('customer', bad)).toBeNull();

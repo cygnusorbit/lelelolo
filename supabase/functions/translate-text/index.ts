@@ -1,4 +1,4 @@
-// Translates the text providers typed (shop names, service titles) into the app language. Body: { "texts": ["..."], "target": "en" | "th" } with the person's normal
+// Translates the text vendors typed (shop names, service titles) into the app language. Body: { "texts": ["..."], "target": "en" | "th" } with the person's normal
 // sign-in; the answer is { translations: ["..."] } in the same order. Each text is translated once and kept in text_translations (by hash), so the cost stays small.
 // A person can ask for at most TRANSLATE_LIMITS.dailyTexts new texts a day (translate_usage).
 // Secrets: ANTHROPIC_API_KEY (set it as a Supabase secret, never in a chat or in the app). Without it the function answers 503 and the apps show the original text.

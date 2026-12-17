@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, spacing, nativeText } from '@lelelolo/tokens';
 import {
-  DEFAULT_DISPATCH, formatBaht, formatCountdown, formatDistance, isRequestOpen, requestSecondsLeft, searchRadiusMeters, type DispatchSettings,
+  DEFAULT_DISPATCH, formatMoney, formatCountdown, formatDistance, isRequestOpen, requestSecondsLeft, searchRadiusMeters, type DispatchSettings,
 } from '@lelelolo/types';
 import { Button, Card, confirmAction, Screen, TranslatedText } from '@lelelolo/ui';
 import { useRequest } from '../../src/state/session';
@@ -66,7 +66,7 @@ export default function RequestScreen() {
       {offers.map((o) => (
         <Card key={o.id}>
           <TranslatedText style={{ ...nativeText.h2 }} text={o.shopName} />
-          <Text style={{ ...nativeText.body }}>{t('c.req.offerLine', { price: formatBaht(o.priceMinor), minutes: o.etaMinutes })}{o.distanceM !== null ? t('c.req.away', { distance: formatDistance(o.distanceM) }) : ''}</Text>
+          <Text style={{ ...nativeText.body }}>{t('c.req.offerLine', { price: formatMoney(o.priceMinor), minutes: o.etaMinutes })}{o.distanceM !== null ? t('c.req.away', { distance: formatDistance(o.distanceM) }) : ''}</Text>
           {open ? <Button label={busy ? t('c.req.choosing') : t('c.req.choose')} onPress={() => { void choose(o.id); }} disabled={busy} /> : null}
         </Card>
       ))}

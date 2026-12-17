@@ -1,4 +1,4 @@
-/** Limits for translating provider-typed text. The same numbers are in supabase/functions/_shared/translate.ts; packages/db-tests checks they agree. */
+/** Limits for translating vendor-typed text. The same numbers are in supabase/functions/_shared/translate.ts; packages/db-tests checks they agree. */
 export const TRANSLATE_LIMITS = { maxTexts: 20, maxChars: 300, dailyTexts: 400 } as const;
 
 export type TranslateTarget = 'en' | 'th';

@@ -1,14 +1,17 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Text, View } from 'react-native';
+import { Share, Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, spacing, nativeText } from '@lelelolo/tokens';
 import { customerCanCancel, distanceMeters, photoLabel } from '@lelelolo/types';
-import { Button, Card, OrderDetailView, PhotoGrid, Screen, TrackingCard, confirmAction } from '@lelelolo/ui';
+import { Button, Card, OrderDetailView, bookingId, PhotoGrid, Screen, TrackingCard, confirmAction } from '@lelelolo/ui';
+import { OrderDriver } from '../../src/components/OrderDriver';
 import { OrderReview } from '../../src/components/OrderReview';
 import { OrderTrust } from '../../src/components/OrderTrust';
 import { Safety } from '../../src/components/Safety';
+import { TrackingMap } from '../../src/components/TrackingMap';
 import { currentPosition } from '../../src/state/device';
+import { useRoadRoute } from '../../src/state/useRoadRoute';
 import { useApis, useOrderDetail, useOrderPhotos, useVendorLocation } from '../../src/state/session';
 
 export default function OrderDetail() {
@@ -23,7 +26,8 @@ export default function OrderDetail() {
   const { photos } = useOrderPhotos(id);
   const [mine, setMine] = useState<{ lat: number; lng: number } | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
-  // My own position is read once while the provider is on the way, only to work out the distance. It is never sent or stored.
+  const road = useRoadRoute(id, onTheWay, vendorLocation, mine);
+  // My own position is read once while the vendor is on the way, to work out the distance. It is sent only to ask for the road route (when the Master has switched that on), and never stored.
   useEffect(() => {
     if (!onTheWay) return undefined;
     let alive = true;
@@ -52,6 +56,7 @@ export default function OrderDetail() {
     <Screen scroll>
       <OrderDetailView
         order={order} items={detail.items} extras={detail.extras}
+        onShareId={() => { void Share.share({ message: bookingId(order.id) }).catch(() => undefined); }}
         extraActions={(x) => (
           <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             <View style={{ flex: 1 }}><Button label={t('common.approve')} onPress={() => { void decide(x.id, 'approved'); }} /></View>
@@ -59,7 +64,9 @@ export default function OrderDetail() {
           </View>
         )}
       />
-      {onTheWay ? <TrackingCard distanceM={vendorLocation && mine ? distanceMeters(vendorLocation, mine) : null} updatedAtMs={vendorLocation?.updatedAtMs ?? null} nowMs={nowMs} /> : null}
+      <OrderDriver order={order} />
+      {onTheWay && vendorLocation && mine ? <TrackingMap vendor={vendorLocation} mine={mine} road={road?.points ?? null} /> : null}
+      {onTheWay ? <TrackingCard distanceM={vendorLocation && mine ? distanceMeters(vendorLocation, mine) : null} updatedAtMs={vendorLocation?.updatedAtMs ?? null} nowMs={nowMs} road={road} /> : null}
       {photos.length > 0 ? <Card><Text style={{ ...nativeText.h2 }}>{t('common.photos')}</Text><PhotoGrid photos={photos.map((p) => ({ id: p.id, url: p.url, label: photoLabel[p.kind] }))} /></Card> : null}
       {problem ?? error ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{problem ?? error}</Text> : null}
       <OrderTrust order={order} onChanged={() => { void reload(); }} />

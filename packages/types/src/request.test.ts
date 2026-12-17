@@ -9,7 +9,7 @@ describe('requestStatusText', () => {
     expect(requestStatusText({ status: 'open', expiresAtMs: NOW - 1 }, NOW)).toBe('Expired');
   });
   it('shows chosen and cancelled whatever the clock says', () => {
-    expect(requestStatusText({ status: 'matched', expiresAtMs: NOW - 5 }, NOW)).toBe('Provider chosen');
+    expect(requestStatusText({ status: 'matched', expiresAtMs: NOW - 5 }, NOW)).toBe('Vendor chosen');
     expect(requestStatusText({ status: 'cancelled', expiresAtMs: NOW + 5 }, NOW)).toBe('Cancelled');
   });
 });

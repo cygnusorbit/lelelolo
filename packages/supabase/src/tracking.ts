@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { translate } from '@lelelolo/i18n';
+import { RoadRouteSchema, type GeoPoint, type RoadRoute } from '@lelelolo/types';
 import { z } from 'zod';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
@@ -8,7 +9,7 @@ const Row = z.object({ lat: z.number(), lng: z.number(), updated_at: z.string() 
 const toLive = (r: z.infer<typeof Row>): LiveLocation => ({ lat: r.lat, lng: r.lng, updatedAtMs: Date.parse(r.updated_at) });
 
 /**
- * The provider's live location for one order. The database only accepts and shows it while the order is "on the way"
+ * The vendor's live location for one order. The database only accepts and shows it while the order is "on the way"
  * and deletes it the moment the order moves on, so nothing here needs to enforce that again.
  */
 export const createTrackingApi = (client: SupabaseClient) => ({
@@ -25,6 +26,14 @@ export const createTrackingApi = (client: SupabaseClient) => ({
     if (data === null) return ok(null);
     const row = Row.safeParse(data);
     return row.success ? ok(toLive(row.data)) : unexpected();
+  },
+
+  /** The road route from the Vendor to the Customer's own position (sent only to ask, never stored). Null when it is not available: switched off, no key, limit reached or no answer. The order page then keeps the straight line. */
+  async roadRoute(orderId: string, mine: GeoPoint): Promise<ApiResult<RoadRoute | null>> {
+    const { data, error } = await client.functions.invoke('route-eta', { body: { orderId, lat: mine.lat, lng: mine.lng } });
+    if (error) return ok(null);
+    const parsed = RoadRouteSchema.safeParse(data);
+    return ok(parsed.success ? parsed.data : null);
   },
 
   subscribe(orderId: string, onLocation: (l: LiveLocation | null) => void): () => void {

@@ -3,12 +3,13 @@ import { useEffect, useState } from 'react';
 import { ProSettingsRowSchema, parsePalette } from '@lelelolo/types';
 import { Shell } from '../../../components/Shell';
 import { BillingSettingsCard } from '../../../components/BillingSettingsCard';
+import { PaymentMethodsCard } from '../../../components/PaymentMethodsCard';
 import { ProRoster } from '../../../components/ProRoster';
-import { Area, Button, Card, Field, H2, Muted, Notice, Row, Switch } from '../../../components/ui';
+import { Area, Button, Card, Field, Muted, Notice, Row, Switch } from '../../../components/ui';
 import { getClient } from '../../../lib/supabase';
 import { useAction, useLoad } from '../../../lib/useLoad';
 
-/** The Master's Pro switch: is everyone Pro (the beta), how strong the search boost is, and which shop colours Pro providers may pick. */
+/** The Master's Pro switch: is everyone Pro (the beta), how strong the search boost is, and which shop colours Pro vendors may pick. */
 export default function Plans() {
   const client = getClient();
   const settings = useLoad(async () => {
@@ -39,18 +40,18 @@ export default function Plans() {
 
   return (
     <Shell area="master" title="Pro and plans">
-      <Card>
-        <H2>Pro settings</H2>
-        <Muted>While "Everyone has Pro" is on (the beta), every provider can use the Pro tools: the customer list and reminders, the daily earnings chart, shop visits, best sellers and shop colours. Turn it off when paid plans start; after that only providers with a Pro date keep them.</Muted>
+      <Card title="Pro settings">
+        <Muted>While "Everyone has Pro" is on (the beta), every vendor can use the Pro tools: the customer list and reminders, the daily earnings chart, shop visits, best sellers and shop colours. Turn it off when paid plans start; after that only vendors with a Pro date keep them.</Muted>
         {settings.error ? <Notice kind="error">{settings.error}</Notice> : null}
         {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
-        <Switch label={everyone ? 'Everyone has Pro' : 'Only providers with a Pro date'} value={everyone} disabled={busy} onChange={setEveryone} />
-        <Row><Field label="Search boost for Pro providers (0 to 50 percent)" inputMode="numeric" value={boost} onChange={setBoost} maxLength={2} /></Row>
-        <Muted>The boost makes a Pro provider count as that much closer when customers sort by nearest, and wins ties when they sort by top rated. It never lets a provider outside the chosen radius appear. It has no effect while everyone has Pro, and 0 turns it off.</Muted>
-        <Area label="Shop colours Pro providers may pick (up to 12)" value={palette} onChange={setPalette} rows={4} />
+        <Switch label={everyone ? 'Everyone has Pro' : 'Only vendors with a Pro date'} value={everyone} disabled={busy} onChange={setEveryone} />
+        <Row><Field kind="integer" label="Search boost for Pro vendors (0 to 50 percent)" inputMode="numeric" value={boost} onChange={setBoost} maxLength={2} /></Row>
+        <Muted>The boost makes a Pro vendor count as that much closer when customers sort by nearest, and wins ties when they sort by top rated. It never lets a vendor outside the chosen radius appear. It has no effect while everyone has Pro, and 0 turns it off.</Muted>
+        <Area label="Shop colours Pro vendors may pick (up to 12)" value={palette} onChange={setPalette} rows={4} />
         {problem ? <Notice kind="error">{problem}</Notice> : null}
         <Row><Button label="Save Pro settings" onClick={() => { void save(); }} disabled={busy} /></Row>
       </Card>
+      <PaymentMethodsCard />
       <BillingSettingsCard />
       <ProRoster />
     </Shell>

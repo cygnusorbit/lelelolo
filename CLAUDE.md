@@ -42,6 +42,12 @@ are the master plan and the live status. They already answer most questions.
 16. Reuse existing components, CSS tokens and helpers (packages/tokens, packages/ui). No new variant of something that exists. Never hard-code colours, spacing, sizes or fonts outside the tokens.
 17. When a decision changes (style, data source, rule), tell the user which doc to update so docs never fall behind code.
 18. Never say you cannot access the user's computer without first trying a tool call. If a tool fails, show the exact error. If tools are deferred, load them and retry once before reporting a problem.
+19. docs/MASTER_PLAN.md is the only source of names. Its "Names" table lists every role, page, menu item and button label. Use those exact words in screens, menus, code identifiers, docs and replies. Never swap in a synonym (for example "Provider" for "Vendor").
+20. If a name is not in the Names table, STOP and ask the user. Propose the name with the plan line it comes from, then wait. Never pick a name on the user's behalf.
+21. Before building or changing any screen, quote the plan line and the name being followed, in the first lines of the reply.
+22. COVERAGE CHECK before calling any phase done: list every role in MASTER_PLAN section 3 (Master, Franchise, Vendor, Customer, Driver, Affiliate / Reseller). For each role, name the screen (web or app) where the plan says that role does its work. A role or plan sentence with no screen is a GAP: report it in the same reply, do not wait to be asked. `npm run docs:check` runs the part of this that a script can check.
+23. If there is any difference between the code and the plan (a name, a feature, a role), tell the user at once in the same reply. Never fix it silently and never skip it.
+24. End every reply with a third list, "Names used", giving each name with its plan line, next to "Verified" and "Not verified / risks".
 
 ## Keeping the docs true (this is what makes new sessions consistent)
 - docs/MASTER_PLAN.md is the MASTER copy of the design. The claude.ai Project doc

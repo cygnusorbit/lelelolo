@@ -20,14 +20,14 @@ export type QueueItem = DocumentView & { vendorId: string; shopName: string };
 
 const MIME_BY_EXT: Readonly<Record<string, string>> = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', pdf: 'application/pdf' };
 
-/** Provider documents, the franchise review queue and the Master's per-category requirements (Phase 21B). */
+/** Vendor documents, the franchise review queue and the Master's per-category requirements (Phase 21B). */
 export const createVerificationApi = (client: SupabaseClient, readFile: ReadFile = readWithFetch) => {
   const call = async (fn: string, args: Record<string, unknown>): Promise<ApiResult<null>> => {
     const { error } = await client.rpc(fn, args);
     return error ? failed(error) : ok(null);
   };
   return {
-    /** What a provider's category asks for. */
+    /** What a vendor's category asks for. */
     async myRequirements(vendorId: string): Promise<ApiResult<string[]>> {
       const { data, error } = await client.from('vendors').select('categories(required_documents)').eq('id', vendorId).maybeSingle();
       if (error) return failed(error);
@@ -40,7 +40,7 @@ export const createVerificationApi = (client: SupabaseClient, readFile: ReadFile
       const parsed = z.array(DocumentRowSchema).safeParse(data ?? []);
       return parsed.success ? ok(parsed.data.map(toDocumentView)) : unexpected();
     },
-    /** Uploads one file into the provider's private folder, then records it against the named requirement. */
+    /** Uploads one file into the vendor's private folder, then records it against the named requirement. */
     async submit(userId: string, label: string, uri: string, type: string): Promise<ApiResult<null>> {
       let bytes: ArrayBuffer;
       try { bytes = await readFile(uri); } catch { return { ok: false, message: translate('photo.readFailedPick') }; }
@@ -68,7 +68,7 @@ export const createVerificationApi = (client: SupabaseClient, readFile: ReadFile
     },
     review: (documentId: string, approve: boolean, reason: string): Promise<ApiResult<null>> => call('review_vendor_document', { p_document: documentId, p_approve: approve, p_reason: approve ? null : reason.trim() }),
     async listCategories(): Promise<ApiResult<CategoryRequirements[]>> {
-      const { data, error } = await client.from('categories').select('id, name, required_documents, disclaimer_en, disclaimer_th, privacy_level').order('name');
+      const { data, error } = await client.from('categories').select('id, name, required_documents, disclaimer_en, disclaimer_th, privacy_level').order('sort_order');
       if (error) return failed(error);
       const parsed = z.array(RequirementsRowSchema).safeParse(data ?? []);
       if (!parsed.success) return unexpected();

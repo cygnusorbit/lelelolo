@@ -100,12 +100,15 @@ const Rating = () => {
   if (!stats) return null;
   const shown = stats.average !== null && stats.count >= MIN_REVIEWS_FOR_AVERAGE;
   return (
+    <View style={{ gap: spacing.md }}>
     <EmptyState
       title={t('vhome.rating')}
       help={shown ? t('vhome.ratingValue', { avg: (Math.round((stats.average ?? 0) * 10) / 10).toFixed(1), n: stats.count }) : t('vhome.ratingNew', { n: stats.count, min: MIN_REVIEWS_FOR_AVERAGE })}
       actionLabel={t('vhome.seeReviews')}
       onAction={() => router.push('/reviews')}
     />
+    <Button label={t('rank.title')} variant="secondary" onPress={() => router.push('/my-ranking')} />
+    </View>
   );
 };
 
@@ -130,7 +133,7 @@ const Coins = () => {
   );
 };
 
-/** One provider home widget. The list and order come from the admin (website: Widgets). */
+/** One vendor home widget. The list and order come from the admin (website: Widgets). */
 export const VendorWidgetView = ({ kind, online }: { kind: VendorWidget; online: boolean }) => {
   switch (kind) {
     case 'today': return <Today />;

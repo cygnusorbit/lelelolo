@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { PlaceAlertRowSchema, toPlaceAlert, type PlaceAlert } from '@lelelolo/types';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
-/** Alerts a customer asks for: new providers of a category near a saved place (Phase 23). Favourite-shop alerts are in the shop front API. */
+/** Alerts a customer asks for: new vendors of a category near a saved place (Phase 23). Favourite-shop alerts are in the shop front API. */
 export const createAlertsApi = (client: SupabaseClient) => ({
   async placeAlerts(): Promise<ApiResult<PlaceAlert[]>> {
     const { data, error } = await client.from('place_alerts').select('id, place_id, category_id, radius_m').order('created_at');

@@ -17,7 +17,7 @@ import type { CSSProperties, ReactNode } from 'react';
 """'use client';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
-""")
+""", done_if="import { useEffect, useId, useRef, useState } from 'react';")
 
 p.replace_once(UI,
 """export const Notice = ({ kind, children }""",
@@ -75,7 +75,7 @@ export const Tabs = ({ items }: { items: readonly TabItem[] }) => {
   );
 };
 
-export const Notice = ({ kind, children }""")
+export const Notice = ({ kind, children }""", done_if="export const Tabs = ")
 
 p.replace_once("apps/web/src/app/admin/appearance/page.tsx",
 """import { TextEditor } from '../../../components/TextEditor';

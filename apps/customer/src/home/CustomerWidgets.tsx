@@ -4,21 +4,23 @@ import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { displayRating, type SearchResult } from '@lelelolo/discovery';
 import { colors, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
-import { formatDistance, sortOrdersForInbox, type CustomerWidget, type Progress, type PromoView } from '@lelelolo/types';
-import { AppIcon, Banner, Button, cardBoxStyle, EmptyState, OrderListItem, ProgressCard, PromoCarousel, SectionHeader, ServiceTile, TileGrid, TranslatedText, WalletStrip } from '@lelelolo/ui';
+import { formatDistance, formatMoney, sortOrdersForInbox, type CustomerWidget, type GeoPoint, type OfferCard, type Progress, type PromoView } from '@lelelolo/types';
+import { usePromoOpen } from '../state/usePromoOpen';
+import { AppIcon, Banner, Button, cardBoxStyle, EmptyState, OrderListItem, PriceTag, ProgressCard, PromoCarousel, PromoRow, ServiceTile, SectionHeader, ShortcutCard, TileGrid, TranslatedText, WalletStrip } from '@lelelolo/ui';
 import { useCatalog, type Catalog } from '../data/useCatalog';
 import { useApis, useAuth, useOrders } from '../state/session';
 import { useLookAround } from '../state/useLookAround';
+import { useNotificationPrompt } from '../state/PushRegistration';
 import { useRouteByPosition } from '../state/useRouteByPosition';
 import { useSearchCenter } from '../state/useSearchCenter';
 import { formatPrice } from '../components/VendorCard';
 import { categoryIcon } from './categoryIcon';
 
-const SERVICE_TILES = 7; // plus "All": two rows of four
-const NEARBY_COUNT = 8;
+const NEARBY_COUNT = 8; // two columns of four
+const FEED_PHOTO_RATIO = 4 / 3;
 const RECENT_ORDERS = 3;
 
-export type HomeData = { catalog: Catalog; nearby: readonly SearchResult[]; signedIn: boolean; categoryName: (id: string) => string; openShop: (v: SearchResult) => void; photoUrl: (path: string) => string | null; progress: Progress | null };
+export type HomeData = { catalog: Catalog; nearby: readonly SearchResult[]; signedIn: boolean; categoryName: (id: string) => string; categoryIconName: (id: string) => ReturnType<typeof categoryIcon>; openShop: (v: SearchResult) => void; photoUrl: (path: string) => string | null; iconUrl: (path: string) => string | null; progress: Progress | null; center: GeoPoint; openVendor: (id: string, name: string) => void };
 
 /** Loaded once for the whole home screen, so the widgets share one catalog and one location fix. */
 export const useHomeData = (): HomeData => {
@@ -31,17 +33,23 @@ export const useHomeData = (): HomeData => {
   const signedIn = status === 'signed_in';
   useRouteByPosition(signedIn, source, center);
   const progress = useProgress(signedIn);
+  const openVendor = (id: string, name: string) => {
+    if (!signedIn) { router.push('/sign-in'); return; }
+    router.push({ pathname: '/order/[vendorId]', params: { vendorId: id, name } });
+  };
   const names = useMemo(() => new Map(catalog.categories.map((c) => [c.id, c.name])), [catalog.categories]);
+  const icons = useMemo(() => new Map(catalog.categories.map((c) => [c.id, categoryIcon(c.name, c.icon)])), [catalog.categories]);
   return {
     catalog,
     nearby: la.results.slice(0, NEARBY_COUNT),
     signedIn,
     categoryName: (id) => names.get(id) ?? '',
-    openShop: (v) => {
-      if (!signedIn) { router.push('/sign-in'); return; }
-      router.push({ pathname: '/order/[vendorId]', params: { vendorId: v.id, name: v.name } });
-    },
+    categoryIconName: (id) => icons.get(id) ?? categoryIcon(''),
+    openShop: (v) => openVendor(v.id, v.name),
+    openVendor,
+    center,
     photoUrl: (path) => (apis ? apis.shop.publicPhotoUrl(path) : null),
+    iconUrl: (path) => (apis ? apis.shop.categoryIconUrl(path) : null),
     progress,
   };
 };
@@ -69,7 +77,6 @@ const Wallet = ({ data }: { data: HomeData }) => {
 
 /** The admin's promotions (website: Promos), swipeable. Nothing is drawn when there are none. */
 const Promos = ({ data }: { data: HomeData }) => {
-  const router = useRouter();
   const apis = useApis();
   const [promos, setPromos] = useState<PromoView[]>([]);
   useFocusEffect(useCallback(() => {
@@ -78,42 +85,92 @@ const Promos = ({ data }: { data: HomeData }) => {
     void apis.account.promos().then((r) => { if (alive && r.ok) setPromos(r.data); });
     return () => { alive = false; };
   }, [apis]));
-  const open = (p: PromoView) => {
-    switch (p.action) {
-      case 'look_around': router.push('/look-around'); return;
-      case 'request_now': router.push(data.signedIn ? '/request/new' : '/sign-in'); return;
-      case 'rewards': case 'invite': router.push('/rewards'); return;
-      case 'affiliate': router.push(data.signedIn ? '/affiliate' : '/sign-in'); return;
-      case 'category': router.push(p.categoryId ? { pathname: '/look-around', params: { category: p.categoryId } } : '/look-around'); return;
-      default: {
-        const unknown: never = p.action;
-        return unknown;
-      }
-    }
-  };
-  return <PromoCarousel promos={promos} onOpen={open} />;
+  const open = usePromoOpen(data.signedIn);
+  const pictureUrl = (path: string) => (apis ? apis.account.promoPictureUrl(path) : null);
+  // Hero banners (with a picture) sit in the big spot first; every other promo goes in the carousel below.
+  const heroes = promos.filter((x) => x.placement === 'hero' && x.picturePath !== null);
+  const cards = promos.filter((x) => !heroes.includes(x));
+  return (
+    <>
+      <PromoCarousel promos={heroes} onOpen={open} pictureUrl={pictureUrl} hero />
+      {heroes.length > 0 ? <PromoRow promos={cards} onOpen={open} pictureUrl={pictureUrl} /> : <PromoCarousel promos={cards} onOpen={open} pictureUrl={pictureUrl} />}
+    </>
+  );
+};
+
+/** Offer cards: services with a live Discount price near the Customer, a sideways row. The Master's switch and limit are on the Country settings page; nothing is drawn when there are none. */
+const OfferCards = ({ data }: { data: HomeData }) => {
+  const t = useT();
+  const apis = useApis();
+  const [cards, setCards] = useState<OfferCard[]>([]);
+  const { lat, lng } = data.center;
+  useFocusEffect(useCallback(() => {
+    if (!apis) return undefined;
+    let alive = true;
+    void apis.shopFront.offerCards({ lat, lng }).then((r) => { if (alive && r.ok) setCards(r.data); });
+    return () => { alive = false; };
+  }, [apis, lat, lng]));
+  if (cards.length === 0) return null;
+  return (
+    <View style={{ gap: spacing.md }}>
+      <SectionHeader title={t('home.offerCards')} />
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.md }}>
+        {cards.map((c) => (
+          <Pressable key={c.offerId} accessibilityRole="button" accessibilityLabel={`${c.title}, ${c.shopName}`} onPress={() => data.openVendor(c.vendorId, c.shopName)} style={({ pressed }) => ({ ...cardBoxStyle(), width: sizes.railCard, padding: spacing.sm, gap: spacing.xs, opacity: pressed ? 0.85 : 1 })}>
+            {apis && c.photoPath ? (
+              <Image accessibilityIgnoresInvertColors source={{ uri: apis.shopFront.imageUrl(c.photoPath) }} style={{ width: '100%', aspectRatio: FEED_PHOTO_RATIO, borderRadius: radius.md, backgroundColor: colors.primarySoft }} />
+            ) : (
+              <View style={{ width: '100%', aspectRatio: FEED_PHOTO_RATIO, borderRadius: radius.md, backgroundColor: colors.primarySoft }} />
+            )}
+            <TranslatedText numberOfLines={2} style={{ ...nativeText.h3 }} text={c.title} />
+            <PriceTag pay={formatMoney(c.payMinor)} normal={formatMoney(c.priceMinor)} percent={c.discountPercent} />
+            <Text numberOfLines={1} style={{ ...nativeText.caption }}>{c.shopName}{c.distanceM !== null ? ` · ${formatDistance(c.distanceM)}` : ''}</Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+    </View>
+  );
 };
 
 const Services = ({ data }: { data: HomeData }) => {
   const t = useT();
   const router = useRouter();
+  const apis = useApis();
+  const [percents, setPercents] = useState<Record<string, number>>({});
+  // Service badge: the biggest live discount in that service, in the Customer's Country (nothing is drawn when there is none).
+  useFocusEffect(useCallback(() => {
+    if (!apis) return undefined;
+    let alive = true;
+    void apis.shopFront.categoryPercents().then((r) => { if (alive && r.ok) setPercents(r.data); });
+    return () => { alive = false; };
+  }, [apis]));
   return (
-    <View style={{ gap: spacing.md }}>
-      <SectionHeader title={t('home.services')} />
-      <TileGrid>
-        {data.catalog.categories.slice(0, SERVICE_TILES).map((c) => (
-          <ServiceTile key={c.id} icon={categoryIcon(c.name)} label={c.name} onPress={() => router.push({ pathname: '/look-around', params: { category: c.id } })} />
-        ))}
-        <ServiceTile icon="grid-outline" label={t('home.allServices')} onPress={() => router.push('/look-around')} />
-      </TileGrid>
-    </View>
+    <TileGrid>
+      {data.catalog.categories.map((c) => (
+        <ServiceTile key={c.id} icon={categoryIcon(c.name, c.icon)} imageUrl={c.iconPath ? data.iconUrl(c.iconPath) : null} label={c.name} badge={percents[c.id] ? t('price.off', { n: percents[c.id] ?? 0 }) : undefined} onPress={() => router.push({ pathname: '/look-around', params: { category: c.id } })} />
+      ))}
+      <ServiceTile icon="grid-outline" label={t('home.allServices')} onPress={() => router.push('/look-around')} />
+    </TileGrid>
   );
 };
 
 const RequestNow = ({ data }: { data: HomeData }) => {
   const t = useT();
   const router = useRouter();
-  return <Banner tone="strong" icon="flash" title={t('home.requestNow.title')} body={t('home.requestNow.body')} actionLabel={t('c.home.requestNow')} onPress={() => router.push(data.signedIn ? '/request/new' : '/sign-in')} />;
+  return (
+    <View style={{ flexDirection: 'row', gap: spacing.md }}>
+      <ShortcutCard icon="flash" line={t('home.requestNow.title')} title={t('c.home.requestNow')} onPress={() => router.push(data.signedIn ? '/request/new' : '/sign-in')} />
+      <ShortcutCard icon="map-outline" line={t('home.lookAround.line')} title={t('c.home.title')} onPress={() => router.push('/look-around')} />
+    </View>
+  );
+};
+
+/** Shown to a signed-in customer while phone notifications are off (website: Home widgets, Notification prompt). */
+const NotificationPrompt = () => {
+  const t = useT();
+  const { show, turnOn } = useNotificationPrompt();
+  if (!show) return null;
+  return <Banner icon="notifications-outline" title={t('home.notify.title')} body={t('home.notify.body')} actionLabel={t('home.notify.action')} onPress={() => { void turnOn(); }} />;
 };
 
 const PromoInvite = () => {
@@ -122,7 +179,7 @@ const PromoInvite = () => {
   return <Banner icon="gift-outline" title={t('home.promo.title')} body={t('home.promo.body')} actionLabel={t('home.seeRewards')} onPress={() => router.push('/rewards')} />;
 };
 
-const NearbyCard = ({ vendor, categoryName, photoUrl, onPress }: { vendor: SearchResult; categoryName: string; photoUrl: string | null; onPress: () => void }) => {
+const NearbyCard = ({ vendor, categoryName, iconName, photoUrl, onPress }: { vendor: SearchResult; categoryName: string; iconName: ReturnType<typeof categoryIcon>; photoUrl: string | null; onPress: () => void }) => {
   const t = useT();
   const rating = displayRating(vendor);
   return (
@@ -130,18 +187,22 @@ const NearbyCard = ({ vendor, categoryName, photoUrl, onPress }: { vendor: Searc
       accessibilityRole="button"
       accessibilityLabel={`${vendor.name}, ${categoryName}, ${formatDistance(vendor.distanceM)}`}
       onPress={onPress}
-      style={({ pressed }) => ({ ...cardBoxStyle(), width: sizes.railCard, gap: spacing.xs, opacity: pressed ? 0.85 : 1 })}
+      style={({ pressed }) => ({ ...cardBoxStyle(), width: '48%', padding: spacing.sm, gap: spacing.xs, opacity: pressed ? 0.85 : 1 })}
     >
       {photoUrl ? (
-        <Image accessibilityIgnoresInvertColors source={{ uri: photoUrl }} style={{ width: '100%', height: sizes.cardPhoto, borderRadius: radius.md, backgroundColor: colors.primarySoft }} />
+        <Image accessibilityIgnoresInvertColors source={{ uri: photoUrl }} style={{ width: '100%', aspectRatio: FEED_PHOTO_RATIO, borderRadius: radius.md, backgroundColor: colors.primarySoft }} />
       ) : (
-        <View style={{ width: '100%', height: sizes.cardPhoto, borderRadius: radius.md, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-          <AppIcon name={categoryIcon(categoryName)} size={sizes.tileIcon} color={colors.primaryInk} />
+        <View style={{ width: '100%', aspectRatio: FEED_PHOTO_RATIO, borderRadius: radius.md, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+          <AppIcon name={iconName} size={sizes.serviceIcon} color={colors.primaryInk} />
         </View>
       )}
-      <TranslatedText numberOfLines={1} style={{ ...nativeText.h3 }} text={vendor.name} />
-      <Text numberOfLines={1} style={{ ...nativeText.caption }}>{categoryName} · {formatDistance(vendor.distanceM)}</Text>
-      <Text numberOfLines={1} style={{ ...nativeText.caption, color: colors.text }}>{rating === null ? t('v.new') : `★ ${rating} (${vendor.reviewCount})`} · {formatPrice(vendor.minPriceMinor)}</Text>
+      {vendor.sponsored ? <Text style={{ ...nativeText.label, color: colors.textMuted }}>{t('v.sponsored')}</Text> : null}
+      <TranslatedText numberOfLines={2} style={{ ...nativeText.h3 }} text={vendor.name} />
+      <Text numberOfLines={1} style={{ ...nativeText.body }}>{rating === null ? t('v.new') : `★ ${rating} (${vendor.reviewCount})`} · {formatPrice(vendor.minPriceMinor)}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
+        <AppIcon name={iconName} size={sizes.icon} color={colors.textMuted} />
+        <Text numberOfLines={1} style={{ ...nativeText.caption, flex: 1 }}>{categoryName} · {formatDistance(vendor.distanceM)}</Text>
+      </View>
     </Pressable>
   );
 };
@@ -153,11 +214,9 @@ const Nearby = ({ data }: { data: HomeData }) => {
     <View style={{ gap: spacing.md }}>
       <SectionHeader title={t('home.nearby')} actionLabel={t('home.seeAll')} onAction={() => router.push('/look-around')} />
       {data.nearby.length === 0 ? <EmptyState title={t('home.nearbyEmpty')} /> : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.md }} style={{ marginHorizontal: -spacing.lg }}>
-          <View style={{ width: spacing.lg - spacing.md }} />
-          {data.nearby.map((v) => <NearbyCard key={v.id} vendor={v} categoryName={data.categoryName(v.categoryId)} photoUrl={v.photoPath ? data.photoUrl(v.photoPath) : null} onPress={() => data.openShop(v)} />)}
-          <View style={{ width: spacing.lg - spacing.md }} />
-        </ScrollView>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.md }}>
+          {data.nearby.map((v) => <NearbyCard key={v.id} vendor={v} categoryName={data.categoryName(v.categoryId)} iconName={data.categoryIconName(v.categoryId)} photoUrl={v.photoPath ? data.photoUrl(v.photoPath) : null} onPress={() => data.openShop(v)} />)}
+        </View>
       )}
     </View>
   );
@@ -219,6 +278,8 @@ export const CustomerWidgetView = ({ kind, data }: { kind: CustomerWidget; data:
     case 'wallet': return <Wallet data={data} />;
     case 'services': return <Services data={data} />;
     case 'promos': return <Promos data={data} />;
+    case 'offer_cards': return <OfferCards data={data} />;
+    case 'notification_prompt': return <NotificationPrompt />;
     case 'request_now': return <RequestNow data={data} />;
     case 'promo_invite': return <PromoInvite />;
     case 'nearby': return <Nearby data={data} />;

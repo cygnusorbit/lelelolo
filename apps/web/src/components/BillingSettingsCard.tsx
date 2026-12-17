@@ -11,7 +11,7 @@ const FeePlansSchema = z.array(z.object({ id: z.string(), name: z.string(), mode
 
 /**
  * Stripe Billing for the Pro plan. Test mode first: the secret key and webhook secret live in Supabase secrets, never here. The Master creates the
- * monthly Price in Stripe, pastes its id (price_...), sets the price shown to providers, and switches billing on once "Everyone has Pro" is off.
+ * monthly Price in Stripe, pastes its id (price_...), sets the price shown to vendors, and switches billing on once "Everyone has Pro" is off.
  */
 export const BillingSettingsCard = () => {
   const client = getClient();
@@ -32,7 +32,7 @@ export const BillingSettingsCard = () => {
   const { busy, message, run } = useAction();
   const [on, setOn] = useState(false);
   const [price, setPrice] = useState('');
-  const [currency, setCurrency] = useState('THB');
+  const [currency, setCurrency] = useState('');
   const [priceId, setPriceId] = useState('');
   const [feePlan, setFeePlan] = useState('');
   const [stdPrice, setStdPrice] = useState('');
@@ -78,16 +78,15 @@ export const BillingSettingsCard = () => {
 
   const s = settings.data;
   return (
-    <Card>
-      <H2>Billing (Stripe, test mode)</H2>
-      <Muted>Providers pay for Pro monthly on a Stripe page. While "Everyone has Pro" is on, or billing is off, nothing is sold and nothing is charged. A payment moves the provider's Pro date forward; a later date you set by hand is never shortened.</Muted>
+    <Card title="Billing (Stripe, test mode)">
+      <Muted>Vendors pay for Pro monthly on a Stripe page. While "Everyone has Pro" is on, or billing is off, nothing is sold and nothing is charged. A payment moves the vendor's Pro date forward; a later date you set by hand is never shortened.</Muted>
       <Muted>Set up in Stripe (test mode): create a product "Pro" with a monthly Price, paste the Price id below, and send the Stripe events customer.subscription.created, updated, deleted, invoice.paid, invoice.payment_failed and charge.refunded to the stripe-webhook function. The Stripe keys are set as Supabase secrets, never on this page (see docs/RELEASE_RUNBOOK.md).</Muted>
       {settings.error ? <Notice kind="error">{settings.error}</Notice> : null}
       {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
-      {s ? <Muted>{s.active_subscribers} paying now{s.pro_price_minor !== null ? ` · price shown to providers: ${formatPlanPrice(s.pro_price_minor, s.currency)} a month` : ''}{s.everyone_pro ? ' · "Everyone has Pro" is still on' : ''}</Muted> : null}
+      {s ? <Muted>{s.active_subscribers} paying now{s.pro_price_minor !== null ? ` · price shown to vendors: ${formatPlanPrice(s.pro_price_minor, s.currency)} a month` : ''}{s.everyone_pro ? ' · "Everyone has Pro" is still on' : ''}</Muted> : null}
       <Switch label={on ? 'Billing is on' : 'Billing is off'} value={on} disabled={busy} onChange={setOn} />
       <Row>
-        <Field label="Monthly price" inputMode="decimal" value={price} onChange={setPrice} placeholder="299" maxLength={10} />
+        <Field kind="money" currency={currency} label="Monthly price" inputMode="decimal" value={price} onChange={setPrice} placeholder="299" maxLength={10} />
         <Field label="Currency (three letters)" value={currency} onChange={(v) => setCurrency(v.toUpperCase())} maxLength={3} />
       </Row>
       <Row><Field label="Stripe Price id (price_...)" value={priceId} onChange={setPriceId} placeholder="price_..." maxLength={80} /></Row>
@@ -100,11 +99,11 @@ export const BillingSettingsCard = () => {
       <H2>Franchise plans</H2>
       <Muted>Each franchise pays monthly for its own plan (Standard or White-label) on Stripe's page, in the same currency and under the same on/off switch as Pro. Paying only records the paid-until date: it never locks a franchise or changes its plan. {s ? `${s.franchise_subscribers} paying now.` : ''}</Muted>
       <Row>
-        <Field label="Standard monthly price" inputMode="decimal" value={stdPrice} onChange={setStdPrice} placeholder="499" maxLength={10} />
+        <Field kind="money" currency={currency} label="Standard monthly price" inputMode="decimal" value={stdPrice} onChange={setStdPrice} placeholder="499" maxLength={10} />
         <Field label="Standard Stripe Price id" value={stdId} onChange={setStdId} placeholder="price_..." maxLength={80} />
       </Row>
       <Row>
-        <Field label="White-label monthly price" inputMode="decimal" value={wlPrice} onChange={setWlPrice} placeholder="1499" maxLength={10} />
+        <Field kind="money" currency={currency} label="White-label monthly price" inputMode="decimal" value={wlPrice} onChange={setWlPrice} placeholder="1499" maxLength={10} />
         <Field label="White-label Stripe Price id" value={wlId} onChange={setWlId} placeholder="price_..." maxLength={80} />
       </Row>
       <Row>

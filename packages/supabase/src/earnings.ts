@@ -6,7 +6,7 @@ import {
 } from '@lelelolo/types';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
-/** Earnings, customers, rebook reminders, shop visits and the provider's Pro plan (Phase 22). */
+/** Earnings, customers, rebook reminders, shop visits and the vendor's Pro plan (Phase 22). */
 export const createEarningsApi = (client: SupabaseClient) => {
   const call = async (fn: string, args: Record<string, unknown>): Promise<ApiResult<null>> => {
     const { error } = await client.rpc(fn, args);

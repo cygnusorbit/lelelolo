@@ -13,7 +13,7 @@ const functionError = async (error: unknown): Promise<string> => {
   return '';
 };
 
-/** The provider's plan: what they have, and a link to Stripe's own page to start Pro or manage it. No card details ever pass through the app. */
+/** The vendor's plan: what they have, and a link to Stripe's own page to start Pro or manage it. No card details ever pass through the app. */
 export const createBillingApi = (client: SupabaseClient) => {
   const open = async (mode: 'checkout' | 'portal'): Promise<ApiResult<string>> => {
     const { data, error } = await client.functions.invoke('billing-checkout', { body: { mode } });

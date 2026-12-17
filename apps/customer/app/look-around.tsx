@@ -3,13 +3,17 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Modal, Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, spacing, nativeText } from '@lelelolo/tokens';
-import { Screen } from '@lelelolo/ui';
+import { Chip, Screen } from '@lelelolo/ui';
 import { useCatalog } from '../src/data/useCatalog';
 import { useApis, useAuth } from '../src/state/session';
 import { useLookAround } from '../src/state/useLookAround';
 import { useRememberedView } from '../src/state/useRememberedView';
+import { useMapScope, type MapScope } from '../src/state/useMapScope';
 import { useSearchCenter } from '../src/state/useSearchCenter';
+import { useShopsWithOffers } from '../src/state/useShopsWithOffers';
 import { FilterPanel } from '../src/components/FilterPanel';
+import { QuickChips } from '../src/components/QuickChips';
+import { ShowOnMapSheet, scopeTitleKey } from '../src/components/ShowOnMapSheet';
 import { VendorCard } from '../src/components/VendorCard';
 import { VendorGrid } from '../src/components/VendorGrid';
 import { MapBoundary } from '../src/components/MapBoundary';
@@ -21,12 +25,21 @@ export default function LookAround() {
   const [mode, setMode] = useRememberedView();
   const { center, source } = useSearchCenter();
   const { vendors, categories, source: catalogSource } = useCatalog();
-  const { category } = useLocalSearchParams<{ category?: string }>();
-  const la = useLookAround(vendors, center, category ? [category] : []);
+  const { category, q } = useLocalSearchParams<{ category?: string; q?: string }>();
   const router = useRouter();
   const { status } = useAuth();
   const apis = useApis();
+  const [scope, setScope] = useState<MapScope>('all');
+  const offerShops = useShopsWithOffers();
+  const la = useLookAround(vendors, center, category ? [category] : [], { query: q, categories, vendorIds: useMapScope(scope) });
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [scopeOpen, setScopeOpen] = useState(false);
+  // Favourites and Ordered before need a signed-in person; a guest is sent to Sign in instead.
+  const pickScope = (s: MapScope) => {
+    if (s !== 'all' && status !== 'signed_in') { setScopeOpen(false); router.push('/sign-in'); return; }
+    setScope(s);
+    setScopeOpen(false);
+  };
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = la.results.find((r) => r.id === selectedId) ?? null;
   const [chatError, setChatError] = useState<string | null>(null);
@@ -57,7 +70,9 @@ export default function LookAround() {
       <Text style={{ ...nativeText.caption }}>
         {t('c.home.beta', { source: catalogSource === 'live' ? t('c.home.live') : t('c.home.sample'), denied: source === 'denied' ? t('c.home.locOff') : '', n: la.results.length })}
       </Text>
-      <ViewSwitch mode={mode} onChange={setMode} onOpenFilters={() => setFiltersOpen(true)} />
+      <ViewSwitch mode={mode} onChange={setMode} onOpenFilters={() => setFiltersOpen(true)} scopeLabel={t(scopeTitleKey(scope))} onOpenScope={() => setScopeOpen(true)} />
+      <QuickChips availableNow={la.filters.availableNow} verifiedOnly={la.filters.verifiedOnly} sort={la.filters.sort} onAvailableNow={la.setAvailableNow} onVerifiedOnly={la.setVerifiedOnly} onSort={la.setSort} />
+      {q ? <Chip label={q} selected onPress={() => router.setParams({ q: undefined })} /> : null}
       {chatError ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.caption, color: colors.danger }}>{chatError}</Text> : null}
       <View style={{ flex: 1, marginHorizontal: -spacing.lg }}>
         {mode === 'map' ? (
@@ -65,22 +80,25 @@ export default function LookAround() {
             <VendorMap center={center} results={la.results} categories={categories} selectedId={selectedId} photoUrl={photoUrl} onSelect={setSelectedId} onBoundsChange={la.setBounds} />
           </MapBoundary>
         ) : (
-          <VendorGrid results={la.results} categories={categories} photoUrl={photoUrl} onOrder={goOrder} onChat={(id) => { void goChat(id); }} />
+          <VendorGrid results={la.results} categories={categories} photoUrl={photoUrl} offerShops={offerShops} onOrder={goOrder} onChat={(id) => { void goChat(id); }} />
         )}
         {mode === 'map' && selected ? (
           <View style={{ position: 'absolute', left: spacing.lg, right: spacing.lg, bottom: spacing.lg }}>
-            <VendorCard vendor={selected} categoryName={categories.find((c) => c.id === selected.categoryId)?.name ?? ''} photoUrl={selected.photoPath ? photoUrl(selected.photoPath) : null} onOrder={() => goOrder(selected.id)} onChat={() => { void goChat(selected.id); }} />
+            <VendorCard vendor={selected} categoryName={categories.find((c) => c.id === selected.categoryId)?.name ?? ''} photoUrl={selected.photoPath ? photoUrl(selected.photoPath) : null} tag={offerShops.has(selected.id) ? (offerShops.get(selected.id) ? t('v.offerTagPercent', { n: offerShops.get(selected.id) ?? 0 }) : t('v.offerTag')) : undefined} onOrder={() => goOrder(selected.id)} onChat={() => { void goChat(selected.id); }} />
           </View>
         ) : null}
       </View>
-      <Modal visible={filtersOpen} animationType="slide" onRequestClose={() => setFiltersOpen(false)}>
+      <Modal visible={scopeOpen} transparent animationType="slide" onRequestClose={() => setScopeOpen(false)}>
+        <ShowOnMapSheet scope={scope} onPick={pickScope} onClose={() => setScopeOpen(false)} />
+      </Modal>
+      <Modal visible={filtersOpen} transparent animationType="slide" onRequestClose={() => setFiltersOpen(false)}>
         <FilterPanel
           categories={categories} counts={la.counts} selected={la.filters.categoryIds} radiusM={la.filters.radiusM}
           availableNow={la.filters.availableNow} verifiedOnly={la.filters.verifiedOnly} sort={la.filters.sort}
-          minRating={la.filters.minRating} kind={la.filters.kind} priceMaxBaht={la.priceMaxBaht}
+          minRating={la.filters.minRating} kind={la.filters.kind} priceMaxMajor={la.priceMaxMajor}
           onToggleCategory={la.toggle} onSelectAll={() => la.selectAll(categories.map((c) => c.id))} onClear={la.clear}
           onRadius={la.setRadiusM} onAvailableNow={la.setAvailableNow} onVerifiedOnly={la.setVerifiedOnly} onSort={la.setSort}
-          onMinRating={la.setMinRating} onKind={la.setKind} onPriceMax={la.setPriceMaxBaht} onResetFilters={la.clearFilters}
+          onMinRating={la.setMinRating} onKind={la.setKind} onPriceMax={la.setPriceMaxMajor} onResetFilters={la.clearFilters}
           onClose={() => setFiltersOpen(false)}
         />
       </Modal>

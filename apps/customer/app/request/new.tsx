@@ -3,14 +3,15 @@ import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { spacing, nativeText } from '@lelelolo/tokens';
-import { bahtToMinor, paymentLabel, paymentMethods, REQUEST_EXPIRY_MINUTES, type SavedPlace } from '@lelelolo/types';
+import { currencyLabel, parseMoney, paymentLabel, REQUEST_EXPIRY_MINUTES, type SavedPlace } from '@lelelolo/types';
 import { Button, Chip, PlacePicker, Screen, TextField } from '@lelelolo/ui';
 import { analytics } from '../../src/state/analytics';
 import { currentPosition } from '../../src/state/device';
 import { useApis, useAuth, useCategories } from '../../src/state/session';
 import { usePreferredPayment } from '../../src/state/usePreferredPayment';
+import { useEnabledPaymentMethods } from '../../src/state/useEnabledPaymentMethods';
 
-/** Request now: say what you need, nearby providers answer with a price and a time, you choose one. */
+/** Request now: say what you need, nearby vendors answer with a price and a time, you choose one. */
 export default function NewRequest() {
   const router = useRouter();
   const t = useT();
@@ -22,6 +23,8 @@ export default function NewRequest() {
   const [note, setNote] = useState('');
   const [budget, setBudget] = useState('');
   const [payment, setPayment] = usePreferredPayment();
+  const enabledPayments = useEnabledPaymentMethods();
+  const paymentChoice = enabledPayments.includes(payment) ? payment : enabledPayments[0] ?? payment;
   const [places, setPlaces] = useState<SavedPlace[]>([]);
   const [placeId, setPlaceId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -43,13 +46,13 @@ export default function NewRequest() {
     if (!apis || busy) return;
     setError(null);
     if (!categoryId) { setError(t('c.new.chooseService')); return; }
-    const budgetMinor = budget.trim() === '' ? null : bahtToMinor(budget);
+    const budgetMinor = budget.trim() === '' ? null : parseMoney(budget);
     if (budget.trim() !== '' && budgetMinor === null) { setError(t('c.new.budgetFormat')); return; }
     setBusy(true);
     const saved = places.find((p) => p.id === placeId);
     const here = saved ? saved.location : await currentPosition().catch(() => null);
     if (!here) { setBusy(false); setError(t('c.new.turnOnLocation')); return; }
-    const r = await apis.requests.createRequest({ categoryId, note, budgetMinor, paymentMethod: payment, location: here });
+    const r = await apis.requests.createRequest({ categoryId, note, budgetMinor, paymentMethod: paymentChoice, location: here });
     setBusy(false);
     if (!r.ok) { setError(r.message); return; }
     analytics.track('request_now', { app: 'customer' });
@@ -73,10 +76,10 @@ export default function NewRequest() {
           <PlacePicker places={places} chosen={placeId} onChoose={setPlaceId} />
         </>
       ) : null}
-      <TextField label={t('c.new.budget')} value={budget} onChangeText={setBudget} keyboardType="decimal-pad" placeholder="500" />
+      <TextField kind="money" label={t('c.new.budget', { currency: currencyLabel() })} value={budget} onChangeText={setBudget} keyboardType="decimal-pad" placeholder="500" />
       <Text style={{ ...nativeText.h3 }}>{t('c.new.payWith')}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-        {paymentMethods.map((m) => <Chip key={m} label={paymentLabel[m]} selected={m === payment} onPress={() => setPayment(m)} />)}
+        {enabledPayments.map((m) => <Chip key={m} label={paymentLabel[m]} selected={m === paymentChoice} onPress={() => setPayment(m)} />)}
       </View>
       {error ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{error}</Text> : null}
       <Button label={busy ? t('common.sending') : t('c.new.send')} onPress={() => { void submit(); }} disabled={busy || instant.length === 0} />

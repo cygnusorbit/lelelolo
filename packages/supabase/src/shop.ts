@@ -13,8 +13,8 @@ const VendorRow = z.object({
   schedule: ScheduleRow, approval_status: z.enum(['draft', 'pending', 'approved', 'rejected']), online: z.boolean(), profile_photo_path: z.string().nullable(),
 });
 const OfferRow = z.object({
-  id: z.string().uuid(), title: z.string(), price_minor: z.number().int(), price_is_from: z.boolean(), duration_minutes: z.number().int().nullable(),
-  service_location: ServiceLocationSchema, payment_methods: z.array(PaymentMethodSchema), active: z.boolean(),
+  id: z.string().uuid(), title: z.string(), price_minor: z.number().int(), discount_price_minor: z.number().int().nullable().optional(), discount_ends_on: z.string().nullable().optional(), price_is_from: z.boolean(), duration_minutes: z.number().int().nullable(),
+  service_location: ServiceLocationSchema, payment_methods: z.array(PaymentMethodSchema), active: z.boolean(), photo_path: z.string().nullable().optional(),
 });
 const CategoryRow = z.object({ id: z.string().uuid(), name: z.string(), instant_request: z.boolean() });
 const SaveResult = z.object({ offerIds: z.array(z.string().uuid()) });
@@ -27,7 +27,7 @@ export const shopPayload = (shop: ShopDraft) => ({
   lng: shop.location?.lng ?? null,
   schedule: shop.schedule.map((s) => ({ weekday: s.weekday, start: s.start, end: s.end })),
   offers: shop.offers.map((o) => ({
-    id: o.id ?? null, title: o.title, priceMinor: o.priceMinor, priceIsFrom: o.priceIsFrom, durationMinutes: o.durationMinutes ?? null,
+    id: o.id ?? null, title: o.title, priceMinor: o.priceMinor, discountPriceMinor: o.discountPriceMinor ?? null, discountEndsOn: o.discountEndsOn ?? null, priceIsFrom: o.priceIsFrom, durationMinutes: o.durationMinutes ?? null,
     serviceLocation: o.serviceLocation, paymentMethods: o.paymentMethods, active: o.active,
   })),
 });
@@ -38,7 +38,7 @@ export type ShopStatus = { approval: ApprovalState; online: boolean };
 
 export const createShopApi = (client: SupabaseClient, readFile: ReadFile = readWithFetch) => ({
   async listCategories(): Promise<ApiResult<CategoryInfo[]>> {
-    const { data, error } = await client.from('categories').select('id, name, instant_request').order('name');
+    const { data, error } = await client.from('categories').select('id, name, instant_request').order('sort_order');
     if (error) return failed(error);
     const rows = z.array(CategoryRow).safeParse(data);
     return rows.success ? ok(rows.data.map((r) => ({ id: r.id, name: r.name, instant: r.instant_request }))) : unexpected();
@@ -48,7 +48,7 @@ export const createShopApi = (client: SupabaseClient, readFile: ReadFile = readW
   async loadShop(userId: string): Promise<ApiResult<ServerShop | null>> {
     const [v, o] = await Promise.all([
       client.from('vendors').select('shop_name, category_id, lat, lng, schedule, approval_status, online, profile_photo_path').eq('id', userId).maybeSingle(),
-      client.from('offers').select('id, title, price_minor, price_is_from, duration_minutes, service_location, payment_methods, active').eq('vendor_id', userId).order('title'),
+      client.from('offers').select('id, title, price_minor, discount_price_minor, discount_ends_on, price_is_from, duration_minutes, service_location, payment_methods, active, photo_path').eq('vendor_id', userId).order('title'),
     ]);
     if (v.error) return failed(v.error);
     if (o.error) return failed(o.error);
@@ -62,8 +62,8 @@ export const createShopApi = (client: SupabaseClient, readFile: ReadFile = readW
       location: r.lat !== null && r.lng !== null ? { lat: r.lat, lng: r.lng } : null,
       schedule: r.schedule, approval: r.approval_status, online: r.online,
       offers: offers.data.map<OfferDraft>((x) => ({
-        id: x.id, title: x.title, priceMinor: x.price_minor, priceIsFrom: x.price_is_from, durationMinutes: x.duration_minutes ?? undefined,
-        serviceLocation: x.service_location, paymentMethods: x.payment_methods, active: x.active,
+        id: x.id, title: x.title, priceMinor: x.price_minor, discountPriceMinor: x.discount_price_minor ?? null, discountEndsOn: x.discount_ends_on ?? null, priceIsFrom: x.price_is_from, durationMinutes: x.duration_minutes ?? undefined,
+        serviceLocation: x.service_location, paymentMethods: x.payment_methods, active: x.active, photoPath: x.photo_path ?? null,
       })),
     });
   },
@@ -90,6 +90,11 @@ export const createShopApi = (client: SupabaseClient, readFile: ReadFile = readW
     return error ? failed(error) : ok(path);
   },
 
+  /** The picture the Master uploaded for a category. */
+  categoryIconUrl(path: string): string {
+    return client.storage.from('category-icons').getPublicUrl(path).data.publicUrl;
+  },
+
   publicPhotoUrl(path: string): string {
     return client.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl;
   },
@@ -100,7 +105,7 @@ export const createShopApi = (client: SupabaseClient, readFile: ReadFile = readW
     return error ? failed(error) : ok(null);
   },
 
-  /** Tells the server this provider is still around, so they are not set offline for being idle. */
+  /** Tells the server this vendor is still around, so they are not set offline for being idle. */
   async heartbeat(): Promise<void> {
     await client.rpc('vendor_heartbeat');
   },

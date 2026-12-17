@@ -5,8 +5,8 @@ import { useApis, useAuth } from './AuthProvider';
 import { clearPendingInvite, countInviteTry, loadPendingInvite, MAX_INVITE_TRIES } from './pendingInvite';
 
 /**
- * Claims an invitation the provider opened from a link. It tries when the provider is signed in and each time the app comes back to the
- * front (the provider may need to finish their shop first, which is when the database first accepts the claim). Nothing is shown.
+ * Claims an invitation the vendor opened from a link. It tries when the vendor is signed in and each time the app comes back to the
+ * front (the vendor may need to finish their shop first, which is when the database first accepts the claim). Nothing is shown.
  */
 export const InviteClaimer = () => {
   const apis = useApis();

@@ -1,8 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import {
-  HandymanInviteRowSchema, ProgressRowSchema, RewardRowSchema, handymanProblem, inviteKind, normaliseInviteCode, toProgress, toRewardView,
-  type HandymanDraft, type HandymanInviteView, type Progress, type RewardView, type RewardsActions,
+  HandymanInviteRowSchema, LeaderRowSchema, MemberRowSchema, MyRankingRowSchema, MemberTierSchema, ProgressRowSchema, RewardRowSchema, handymanProblem, inviteKind, normaliseInviteCode, toProgress, toRewardView,
+  type HandymanDraft, type HandymanInviteView, type LeaderEntry, type Member, type MyRanking, type MemberTier, type Progress, type RewardView, type RewardsActions,
 } from '@lelelolo/types';
 import { translate } from '@lelelolo/i18n';
 import { failed, ok, unexpected, type ApiResult } from './result';
@@ -19,6 +19,49 @@ export const createRewardsApi = (client: SupabaseClient) => {
       if (error) return failed(error);
       const parsed = ProgressRowSchema.safeParse(data);
       return parsed.success ? ok(toProgress(parsed.data)) : unexpected();
+    },
+    async member(): Promise<ApiResult<Member>> {
+      const { data, error } = await client.rpc('my_member');
+      if (error) return failed(error);
+      const parsed = MemberRowSchema.safeParse(data);
+      return parsed.success ? ok(parsed.data) : unexpected();
+    },
+    /** My ranking: the signed-in Vendor's own score, place, status and points per part. */
+    async myRanking(): Promise<ApiResult<MyRanking>> {
+      const { data, error } = await client.rpc('my_ranking');
+      if (error) return failed(error);
+      const parsed = MyRankingRowSchema.safeParse(data);
+      return parsed.success ? ok(parsed.data) : unexpected();
+    },
+    /** The Leaderboard: best-rated vendors, optionally for one category and/or one territory (franchise). No limit means the Master's leaderboard size. */
+    async leaderboard(categoryId: string | null, franchiseId: string | null, limit: number | null = null): Promise<ApiResult<LeaderEntry[]>> {
+      const { data, error } = await client.rpc('leaderboard', { p_category: categoryId, p_franchise: franchiseId, p_limit: limit });
+      if (error) return failed(error);
+      const parsed = z.array(LeaderRowSchema).safeParse(data);
+      if (!parsed.success) return unexpected();
+      // Thumbnails: one extra read of the shops' photo paths. If it fails the list still shows, without pictures.
+      const photos = new Map<string, string | null>();
+      if (parsed.data.length > 0) {
+        const { data: shops } = await client.from('vendors').select('id, profile_photo_path').in('id', parsed.data.map((r) => r.vendor_id));
+        const shopRows = z.array(z.object({ id: z.string(), profile_photo_path: z.string().nullable() })).safeParse(shops);
+        if (shopRows.success) shopRows.data.forEach((s) => photos.set(s.id, s.profile_photo_path));
+      }
+      return ok(parsed.data.map((r) => ({ ...r, photoPath: photos.get(r.vendor_id) ?? null })));
+    },
+    /** The territory (franchise) of the signed-in customer, for the Leaderboard's "My territory" switch. null when signed out or without one. */
+    async myTerritory(): Promise<ApiResult<string | null>> {
+      const { data: auth, error: authError } = await client.auth.getUser();
+      if (authError || !auth.user) return ok(null);
+      const { data, error } = await client.from('profiles').select('franchise_id').eq('id', auth.user.id).maybeSingle();
+      if (error) return failed(error);
+      const parsed = z.object({ franchise_id: z.string().uuid().nullable() }).nullable().safeParse(data);
+      return parsed.success ? ok(parsed.data?.franchise_id ?? null) : unexpected();
+    },
+    async tiers(): Promise<ApiResult<MemberTier[]>> {
+      const { data, error } = await client.from('member_tiers').select('from_level, name_en, name_th, benefits_en, benefits_th').order('from_level');
+      if (error) return failed(error);
+      const parsed = z.array(MemberTierSchema).safeParse(data);
+      return parsed.success ? ok(parsed.data) : unexpected();
     },
     async history(limit = 50): Promise<ApiResult<RewardView[]>> {
       const { data, error } = await client.rpc('my_rewards', { p_limit: limit });
@@ -41,7 +84,7 @@ export const createRewardsApi = (client: SupabaseClient) => {
       if (error) return failed(error);
       return typeof data === 'string' ? ok(data) : unexpected();
     },
-    /** A new provider enters a code: a colleague's invite code, or the code from a customer's "Invite your handyman". */
+    /** A new vendor enters a code: a colleague's invite code, or the code from a customer's "Invite your handyman". */
     async redeemInvite(raw: string): Promise<ApiResult<{ kind: 'vendor' | 'handyman'; draft: { name: string; service: string } | null }>> {
       const kind = inviteKind(raw);
       if (kind === null) return { ok: false, message: translate('rewards.err.code') };

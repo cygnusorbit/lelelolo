@@ -1,11 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { I18nProvider, useT } from '@lelelolo/i18n';
+import { I18nProvider, useCountryLanguage, useT } from '@lelelolo/i18n';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useMemo } from 'react';
-import { asRewardsActions, paletteLoader, typographyLoader } from '@lelelolo/supabase';
+import { useEffect, useMemo, type ReactNode } from 'react';
+import { asRewardsActions, countrySettingsLoader, paletteLoader, typographyLoader } from '@lelelolo/supabase';
 import { colors, navTitleStyle } from '@lelelolo/tokens';
-import { RewardPopupHost, ThemeProvider } from '@lelelolo/ui';
+import { CountrySettingsProvider, RewardPopupHost, ThemeProvider } from '@lelelolo/ui';
 import { AuthProvider, client, useApis, useAuth } from '../src/state/AuthProvider';
 import { VendorProvider } from '../src/state/VendorProvider';
 import { PushRegistration } from '../src/state/PushRegistration';
@@ -13,9 +13,10 @@ import { InviteClaimer } from '../src/state/InviteClaimer';
 import { FeedbackHost } from '../src/components/FeedbackHost';
 import { OnboardingGate } from '../src/components/OnboardingGate';
 
-/** Loads the admin's colours (platform, or the provider's white-label franchise). null when Supabase is not configured: the defaults stay. */
+/** Loads the admin's colours (platform, or the vendor's white-label franchise). null when Supabase is not configured: the defaults stay. */
 const loadPalette = client ? paletteLoader(client) : null;
 const loadTypography = client ? typographyLoader(client) : null;
+const loadCountry = client ? countrySettingsLoader(client) : null;
 
 /** Shows a banner when new rewards have landed. Nothing when signed out. */
 const RewardWatcher = () => {
@@ -41,19 +42,45 @@ const Screens = () => {
           <Stack.Screen name="settings" options={{ title: t('plat.settings') }} />
           <Stack.Screen name="language" options={{ title: t('plat.language') }} />
           <Stack.Screen name="shopfront" options={{ title: t('shop.front.title') }} />
+          <Stack.Screen name="name-card" options={{ title: t('nameCard.title') }} />
           <Stack.Screen name="notifications" options={{ title: t('plat.notifications') }} />
           <Stack.Screen name="affiliate" options={{ title: t('aff.title') }} />
           <Stack.Screen name="rewards" options={{ title: t('rewards.title') }} />
+          <Stack.Screen name="vouchers" options={{ title: t('voucher.title') }} />
+          <Stack.Screen name="voucher-scan" options={{ title: t('voucher.vendor.scan') }} />
           <Stack.Screen name="edit-profile" options={{ title: t('acct.editProfile') }} />
           <Stack.Screen name="earnings" options={{ title: t('earn.title') }} />
+          <Stack.Screen name="my-ranking" options={{ title: t('rank.title') }} />
           <Stack.Screen name="billing" options={{ title: t('bill.title') }} />
           <Stack.Screen name="customers" options={{ title: t('cust.title') }} />
           <Stack.Screen name="documents" options={{ title: t('doc.title') }} />
           <Stack.Screen name="safety" options={{ title: t('safety.title') }} />
           <Stack.Screen name="help" options={{ title: t('help.title') }} />
           <Stack.Screen name="invite/[token]" options={{ title: t('invite.partner.title') }} />
+          <Stack.Screen name="team" options={{ title: t('team.title') }} />
+          <Stack.Screen name="team/[token]" options={{ title: t('team.title') }} />
         </Stack>
   );
+};
+
+/** Once signed in, a person who never picked a language gets the language of their territory's Country (website: Admin, Countries). */
+const CountryLanguage = () => {
+  const apis = useApis();
+  const { status } = useAuth();
+  const apply = useCountryLanguage();
+  useEffect(() => {
+    if (!apis || status !== 'signed_in') return;
+    let alive = true;
+    void apis.appearance.countryLanguage().then((r) => { if (alive && r.ok && r.data) void apply(r.data); });
+    return () => { alive = false; };
+  }, [apis, status, apply]);
+  return null;
+};
+
+/** Loads the Country's currency, time zone and distance unit once, and again after a sign-in or sign-out. */
+const CountryGate = ({ children }: { children: ReactNode }) => {
+  const { status } = useAuth();
+  return <CountrySettingsProvider load={loadCountry} reloadKey={status}>{children}</CountrySettingsProvider>;
 };
 
 export default function RootLayout() {
@@ -61,8 +88,10 @@ export default function RootLayout() {
     <I18nProvider storage={AsyncStorage}>
       <ThemeProvider storage={AsyncStorage} load={loadPalette} loadTypography={loadTypography}>
         <AuthProvider>
+         <CountryGate>
           <VendorProvider>
             <PushRegistration />
+            <CountryLanguage />
             <InviteClaimer />
             <StatusBar style="auto" />
             <Screens />
@@ -70,6 +99,7 @@ export default function RootLayout() {
             <FeedbackHost />
             <OnboardingGate />
           </VendorProvider>
+         </CountryGate>
         </AuthProvider>
       </ThemeProvider>
     </I18nProvider>

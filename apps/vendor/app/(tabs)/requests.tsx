@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Text, Vibration, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { spacing, nativeText } from '@lelelolo/tokens';
-import { etaMinutes, formatBaht, formatCountdown, formatDistance, freshRequestIds, paymentLabel, requestSecondsLeft, type OpenRequestView } from '@lelelolo/types';
+import { currencyLabel, etaMinutes, formatMoney, formatCountdown, formatDistance, freshRequestIds, paymentLabel, requestSecondsLeft, type OpenRequestView } from '@lelelolo/types';
 import { Button, Card, EmptyState, Screen, TextField } from '@lelelolo/ui';
-import { bahtToMinor } from '@lelelolo/vendor-core';
+import { parseMoney } from '@lelelolo/vendor-core';
 import { useApis, useCategories, useOpenRequests } from '../../src/state/AuthProvider';
 import { useVendor } from '../../src/state/VendorProvider';
 
@@ -24,7 +24,7 @@ const OfferForm = ({ request, categoryName, nowMs, onDone }: { request: OpenRequ
 
   const send = async () => {
     if (!apis || busy) return;
-    const priceMinor = bahtToMinor(price);
+    const priceMinor = parseMoney(price);
     if (priceMinor === null) { setProblem(t('vr.priceFormat')); return; }
     setBusy(true); setProblem(null);
     const r = await apis.requests.respond(request.id, priceMinor, Number(minutes));
@@ -45,15 +45,15 @@ const OfferForm = ({ request, categoryName, nowMs, onDone }: { request: OpenRequ
     <Card>
       <Text style={{ ...nativeText.h2 }}>{categoryName}</Text>
       <Text style={{ ...nativeText.bodyMuted }}>
-        {t('vr.line', { distance: formatDistance(request.distanceM), method: paymentLabel[request.paymentMethod], budget: request.budgetMinor !== null ? t('vr.budget', { amount: formatBaht(request.budgetMinor) }) : '', time: formatCountdown(requestSecondsLeft(request.expiresAtMs, nowMs)) })}
+        {t('vr.line', { distance: formatDistance(request.distanceM), method: paymentLabel[request.paymentMethod], budget: request.budgetMinor !== null ? t('vr.budget', { amount: formatMoney(request.budgetMinor) }) : '', time: formatCountdown(requestSecondsLeft(request.expiresAtMs, nowMs)) })}
       </Text>
       {request.note ? <Text style={{ ...nativeText.body }}>{request.note}</Text> : null}
       {request.myOfferStatus === 'chosen' ? <Text style={{ ...nativeText.success }}>{t('vr.chosen')}</Text> : null}
       {request.myOfferStatus === 'declined' ? <Text style={{ ...nativeText.bodyMuted }}>{t('vr.declined')}</Text> : null}
       {request.myOfferStatus === 'chosen' || request.myOfferStatus === 'declined' ? null : (
         <>
-          <TextField label={t('vr.yourPrice')} value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="400" />
-          <TextField label={t('vr.minutes')} value={minutes} onChangeText={setMinutes} keyboardType="number-pad" />
+          <TextField kind="money" label={t('vr.yourPrice', { currency: currencyLabel() })} value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="400" />
+          <TextField kind="integer" label={t('vr.minutes')} value={minutes} onChangeText={setMinutes} keyboardType="number-pad" />
           {problem ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{problem}</Text> : null}
           <Button label={busy ? t('common.sending') : offered ? t('vr.update') : withdrawn ? t('vr.again') : t('vr.send')} onPress={() => { void send(); }} disabled={busy} />
           {offered ? <Button label={t('vr.withdraw')} variant="secondary" onPress={() => { void withdraw(); }} disabled={busy} /> : null}
@@ -63,7 +63,7 @@ const OfferForm = ({ request, categoryName, nowMs, onDone }: { request: OpenRequ
   );
 };
 
-/** Requests near this provider that are still open. Only the area is shown until the customer chooses. */
+/** Requests near this vendor that are still open. Only the area is shown until the customer chooses. */
 export default function Requests() {
   const router = useRouter();
   const t = useT();

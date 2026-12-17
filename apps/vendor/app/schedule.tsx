@@ -1,7 +1,7 @@
 import { Text, View } from 'react-native';
 import { useT, type TranslationKey } from '@lelelolo/i18n';
 import { colors, radius, scaledToText, sizes, spacing, nativeText } from '@lelelolo/tokens';
-import { Button, Screen, ToggleSwitch } from '@lelelolo/ui';
+import { Button, Card, Screen, ToggleSwitch } from '@lelelolo/ui';
 import { addMinutes, closeDay, copyDayToAll, isValidSlot, openDay, setDay, slotsForDay, WEEKDAYS } from '@lelelolo/vendor-core';
 import type { ScheduleSlot } from '@lelelolo/types';
 import { useVendor } from '../src/state/VendorProvider';
@@ -31,7 +31,7 @@ export default function Schedule() {
         const open = day.length > 0;
         const dayName = t(DAY_NAME_KEYS[weekday] ?? 'day.full.0');
         return (
-          <View key={name} style={{ backgroundColor: colors.surface, borderRadius: radius.md, padding: spacing.md, gap: spacing.xs, borderWidth: sizes.borderThin, borderColor: colors.border }}>
+          <Card key={name}>
             <ToggleSwitch label={t(open ? 'vs.dayOpen' : 'vs.dayClosed', { day: dayName })} value={open} onValueChange={(on) => save(on ? openDay(state.schedule, weekday) : closeDay(state.schedule, weekday))} />
             {day.map((s, i) => (
               <View key={`${s.start}-${s.end}`} style={{ gap: spacing.xs }}>
@@ -48,7 +48,7 @@ export default function Schedule() {
               </View>
             ))}
             {open ? <Button label={t('vs.copyAll', { day: dayName })} variant="secondary" onPress={() => save(copyDayToAll(state.schedule, weekday))} /> : null}
-          </View>
+          </Card>
         );
       })}
     </Screen>

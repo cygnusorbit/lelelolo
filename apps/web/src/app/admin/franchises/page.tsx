@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { Shell } from '../../../components/Shell';
-import { Button, Card, Field, H2, Muted, Notice, Row, Select, Table } from '../../../components/ui';
+import { Button, Card, Field, Muted, Notice, Row, Select, Table } from '../../../components/ui';
 import { toE164 } from '../../../lib/access';
 import { getClient } from '../../../lib/supabase';
 import { useAction, useLoad } from '../../../lib/useLoad';
@@ -37,8 +37,7 @@ export default function Franchises() {
 
   return (
     <Shell area="master" title="Franchises and staff">
-      <Card>
-        <H2>Franchises</H2>
+      <Card title="Franchises">
         {error ? <Notice kind="error">{error}</Notice> : null}
         <Table head={['Name', 'Plan']} empty="No franchises yet." loading={loading} rows={real.map((f) => [f.name, f.plan === 'white_label' ? 'White-label' : 'Standard'])} />
         <Row>
@@ -48,11 +47,10 @@ export default function Franchises() {
         </Row>
         {create.message ? <Notice kind={create.message.kind}>{create.message.text}</Notice> : null}
       </Card>
-      <Card>
-        <H2>Give someone a role</H2>
+      <Card title="Give someone a role">
         <Muted>The person must have signed in once (in an app or on this website) so their account exists.</Muted>
         <Row>
-          <Field label="Their phone number" value={phone} onChange={setPhone} type="tel" inputMode="tel" placeholder="081 234 5678" />
+          <Field kind="phone" label="Their phone number" value={phone} onChange={setPhone} type="tel" inputMode="tel" placeholder="081 234 5678" />
           <Select label="Role" value={role} onChange={setRole} options={ROLES} />
           {role === 'franchise' ? <Select label="Franchise" value={franchise || real[0]?.id || ''} onChange={setFranchise} options={real.map((f) => ({ value: f.id, label: f.name }))} /> : null}
           <Button label="Save role" onClick={() => { void setRoleFor(); }} disabled={assign.busy || toE164(phone) === null} />

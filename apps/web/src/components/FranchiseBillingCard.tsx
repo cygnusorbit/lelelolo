@@ -4,16 +4,20 @@ import { MyFranchiseBillingSchema, describeUnpaidStage, formatPlanPrice } from '
 import { getClient } from '../lib/supabase';
 import { callBillingFunction } from '../lib/billingCall';
 import { useLoad } from '../lib/useLoad';
-import { Button, Card, H2, Muted, Notice, Row } from './ui';
+import { Button, Card, Muted, Notice, Row } from './ui';
 
 const day = (iso: string) => iso.slice(0, 10);
+/** The database's answer for someone who is not franchise staff (for example the Master). */
+const NO_FRANCHISE = 'This login has no franchise, so there is no franchise plan to show. Sign in as franchise staff to see it.';
 
 /** The franchise's own plan and billing. Payment happens on Stripe's page; paying records the paid-until date and never changes the plan itself. */
 export const FranchiseBillingCard = () => {
   const client = getClient();
+  const [noFranchise, setNoFranchise] = useState(false);
   const mine = useLoad(async () => {
     if (!client) return { data: null, error: { message: 'not connected' } };
     const { data, error } = await client.rpc('my_franchise_billing');
+    if (error && error.message.includes('only franchise staff')) { setNoFranchise(true); return { data: null, error: null }; }
     if (error) return { data: null, error };
     const parsed = MyFranchiseBillingSchema.safeParse(data);
     return parsed.success ? { data: parsed.data, error: null } : { data: null, error: { message: 'Your plan could not be read.' } };
@@ -33,8 +37,8 @@ export const FranchiseBillingCard = () => {
 
   const m = mine.data;
   return (
-    <Card>
-      <H2>Plan and billing</H2>
+    <Card title="Plan and billing">
+      {noFranchise ? <Notice kind="info">{NO_FRANCHISE}</Notice> : null}
       {mine.error ? <Notice kind="error">{mine.error}</Notice> : null}
       {problem ? <Notice kind="error">{problem}</Notice> : null}
       {m ? (

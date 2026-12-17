@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Provider earnings, customers and the Pro plan (Phase 22). Money is in satang (minor units). */
+/** Vendor earnings, customers and the Pro plan (Phase 22). Money is in minor units of the Country's currency. */
 const TotalsSchema = z.object({ jobs: z.number().int(), amount_minor: z.number().int() });
 export const EarningsRowSchema = z.object({
   today: TotalsSchema, week: TotalsSchema, month: TotalsSchema, total: TotalsSchema,

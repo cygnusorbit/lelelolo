@@ -1,30 +1,32 @@
-import { Children, Fragment, type ReactNode } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Children, Fragment, useState, type ReactNode } from 'react';
+import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors, fontSizes, fontWeights, minHitArea, radius, scaledToText, sizes, spacing, nativeText } from '@lelelolo/tokens';
 import { notificationTimeText, type InboxItem } from '@lelelolo/types';
 import { useT } from '@lelelolo/i18n';
 import { AppIcon, type IconName } from './AppIcon';
 import { Button } from './Button';
-import { Card } from './Card';
+import { Card, cardBoxStyle } from './Card';
 
 // Grab-style building blocks shared by both apps: coloured home header with a search bar, service tiles, banners,
 // grouped menu rows, the messages inbox and the standard empty state.
 
-/** The coloured top of a home screen. It clears the status bar itself (home screens have no native header). */
-export const HomeHeader = ({ greeting, children }: { greeting: string; children?: ReactNode }) => {
+/** The coloured top of a home screen. It clears the status bar itself (home screens have no native header). Without a greeting it is the slim Grab header that only holds `children`. */
+export const HomeHeader = ({ greeting, children }: { greeting?: string; children?: ReactNode }) => {
   const insets = useSafeAreaInsets();
   return (
-    <View style={{ backgroundColor: colors.primary, paddingTop: insets.top + spacing.lg, paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl + spacing.lg, gap: spacing.md }}>
-      <Text accessibilityRole="header" numberOfLines={2} style={{ ...nativeText.h1, color: colors.primaryText }}>{greeting}</Text>
+    <View style={{ backgroundColor: colors.primary, paddingTop: insets.top + spacing.lg, paddingHorizontal: spacing.lg, paddingBottom: greeting ? spacing.xxl + spacing.lg : spacing.lg, gap: spacing.md }}>
+      {greeting ? <Text accessibilityRole="header" numberOfLines={2} style={{ ...nativeText.h1, color: colors.primaryText }}>{greeting}</Text> : null}
       {children}
     </View>
   );
 };
 
-/** The white sheet that overlaps the bottom of HomeHeader and holds the widgets. */
-export const HomeSheet = ({ children }: { children: ReactNode }) => (
-  <View style={{ marginTop: -spacing.xl, backgroundColor: colors.background, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingTop: spacing.xl, paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.xl }}>
+/** The white area under HomeHeader that holds the widgets. By default it overlaps the header with rounded top corners; `flat` starts straight under the header, like Grab's home. */
+export const HomeSheet = ({ children, flat = false }: { children: ReactNode; flat?: boolean }) => (
+  <View style={flat
+    ? { backgroundColor: colors.background, paddingTop: spacing.lg, paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.xl }
+    : { marginTop: -spacing.xl, backgroundColor: colors.background, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, paddingTop: spacing.xl, paddingHorizontal: spacing.lg, paddingBottom: spacing.xxl, gap: spacing.xl }}>
     {children}
   </View>
 );
@@ -42,30 +44,104 @@ export const SearchBar = ({ placeholder, onPress }: { placeholder: string; onPre
   </Pressable>
 );
 
-/** A section title with an optional "See all" style link on the right. */
+/** A round button for the home header (Scan, Rewards, Account). The picture is decorative; the label is what a screen reader says. */
+export const HeaderButton = ({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={label}
+    onPress={onPress}
+    hitSlop={spacing.xs}
+    style={({ pressed }) => ({ width: sizes.searchBar, height: sizes.searchBar, borderRadius: radius.pill, backgroundColor: colors.background, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.9 : 1 })}
+  >
+    <AppIcon name={icon} color={colors.primaryInk} />
+  </Pressable>
+);
+
+/** A section title. With an action it gets Grab's small round arrow button right after the title (the label is read aloud, not shown). */
 export const SectionHeader = ({ title, actionLabel, onAction }: { title: string; actionLabel?: string; onAction?: () => void }) => (
-  <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md }}>
+  <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
     <Text accessibilityRole="header" style={{ ...nativeText.h2, flexShrink: 1 }}>{title}</Text>
     {actionLabel && onAction ? (
-      <Pressable accessibilityRole="link" accessibilityLabel={actionLabel} onPress={onAction} hitSlop={spacing.md} style={{ minHeight: minHitArea, justifyContent: 'center' }}>
-        <Text style={{ ...nativeText.h3, color: colors.primaryInk }}>{actionLabel}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={actionLabel}
+        onPress={onAction}
+        hitSlop={spacing.sm}
+        style={({ pressed }) => ({ width: sizes.buttonSmall, height: sizes.buttonSmall, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.7 : 1 })}
+      >
+        <AppIcon name="chevron-forward" color={colors.text} />
       </Pressable>
     ) : null}
   </View>
 );
 
-/** One round service icon with its name underneath; four fit in a row. */
-export const ServiceTile = ({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) => (
-  <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ width: '25%', alignItems: 'center', gap: spacing.xs, opacity: pressed ? 0.7 : 1 })}>
-    <View style={{ width: sizes.tile, height: sizes.tile, borderRadius: radius.lg, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-      <AppIcon name={icon} size={sizes.tileIcon} color={colors.primaryInk} />
+/** One service: a big icon with no box and its name in 14 regular underneath, like Grab. Five fit in a row (TileGrid). */
+export const ServiceTile = ({ icon, label, onPress, width, imageUrl, badge }: { icon: IconName; label: string; onPress: () => void; width?: number; imageUrl?: string | null; badge?: string }) => (
+  <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ width: width ?? `${100 / TILES_PER_ROW}%`, alignItems: 'center', gap: spacing.xs, opacity: pressed ? 0.7 : 1 })}>
+    <View style={{ width: sizes.tile, height: sizes.tile, alignItems: 'center', justifyContent: 'center' }}>
+      {imageUrl ? <Image accessibilityIgnoresInvertColors source={{ uri: imageUrl }} style={{ width: sizes.serviceIcon, height: sizes.serviceIcon }} resizeMode="contain" /> : <AppIcon name={icon} size={sizes.serviceIcon} color={colors.primaryInk} />}
+      {badge ? (
+        <View style={{ position: 'absolute', top: 0, right: -spacing.sm, paddingHorizontal: spacing.xs, borderRadius: radius.sm, backgroundColor: colors.primaryInk }}>
+          <Text numberOfLines={1} style={{ ...nativeText.label, color: colors.onPrimaryInk }}>{badge}</Text>
+        </View>
+      ) : null}
     </View>
-    <Text numberOfLines={3} style={{ ...nativeText.caption, color: colors.text, alignSelf: 'stretch', textAlign: 'center' }}>{label}</Text>
+    <Text numberOfLines={3} style={{ ...nativeText.body, alignSelf: 'stretch', textAlign: 'center' }}>{label}</Text>
   </Pressable>
 );
 
-export const TileGrid = ({ children }: { children: ReactNode }) => (
-  <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.lg }}>{children}</View>
+const TILES_PER_ROW = 5;
+const TILE_ROWS = 2;
+
+/** The service grid: two rows of five that swipe sideways page by page, with a dot for each page (Grab). One page shows no dots. */
+export const TileGrid = ({ children }: { children: ReactNode }) => {
+  const tiles = Children.toArray(children);
+  const perPage = TILES_PER_ROW * TILE_ROWS;
+  const pageCount = Math.max(1, Math.ceil(tiles.length / perPage));
+  const [width, setWidth] = useState(0);
+  const [page, setPage] = useState(0);
+  return (
+    <View onLayout={(e) => setWidth(e.nativeEvent.layout.width)} style={{ gap: spacing.sm }}>
+      {width > 0 ? (
+        <ScrollView
+          horizontal
+          pagingEnabled
+          scrollEnabled={pageCount > 1}
+          showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={(e) => setPage(Math.min(pageCount - 1, Math.round(e.nativeEvent.contentOffset.x / width)))}
+        >
+          {Array.from({ length: pageCount }, (_, i) => (
+            <View key={i} style={{ width, flexDirection: 'row', flexWrap: 'wrap', alignContent: 'flex-start', rowGap: spacing.lg }}>
+              {tiles.slice(i * perPage, (i + 1) * perPage)}
+            </View>
+          ))}
+        </ScrollView>
+      ) : null}
+      {pageCount > 1 ? (
+        <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ flexDirection: 'row', justifyContent: 'center', gap: spacing.xs }}>
+          {Array.from({ length: pageCount }, (_, i) => (
+            <View key={i} style={{ width: spacing.sm, height: spacing.sm, borderRadius: radius.pill, backgroundColor: i === page ? colors.primaryInk : colors.border }} />
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+};
+
+/** One of the two cards side by side at the top of Home: a small grey line, a bold title and a picture at the right (Grab). */
+export const ShortcutCard = ({ icon, line, title, onPress }: { icon: IconName; line: string; title: string; onPress: () => void }) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={`${title}, ${line}`}
+    onPress={onPress}
+    style={({ pressed }) => ({ ...cardBoxStyle(), flex: 1, flexDirection: 'row', alignItems: 'center', opacity: pressed ? 0.85 : 1 })}
+  >
+    <View style={{ flex: 1, gap: spacing.xs }}>
+      <Text numberOfLines={2} style={{ ...nativeText.caption }}>{line}</Text>
+      <Text numberOfLines={2} style={{ ...nativeText.h3 }}>{title}</Text>
+    </View>
+    <AppIcon name={icon} size={sizes.tileIcon} color={colors.primaryInk} />
+  </Pressable>
 );
 
 /**
@@ -138,6 +214,56 @@ export const MenuRow = ({ icon, label, detail, badge = 0, onPress }: { icon: Ico
     </View>
     {badge > 0 ? <CountBadge n={badge} /> : null}
     <AppIcon name="chevron-forward" color={colors.textMuted} />
+  </Pressable>
+);
+
+/** The round button that floats at the bottom right of a home screen, above the tabs (Grab). The parent must fill the screen (flex 1). */
+export const FloatingButton = ({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={label}
+    onPress={onPress}
+    style={({ pressed }) => ({ position: 'absolute', right: spacing.lg, bottom: spacing.lg, width: sizes.button, height: sizes.button, borderRadius: radius.pill, backgroundColor: colors.background, borderWidth: sizes.borderThin, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.9 : 1 })}
+  >
+    <AppIcon name={icon} size={sizes.tileIcon} color={colors.primaryInk} />
+  </Pressable>
+);
+
+/** A pinned system thread at the top of Messages (Grab: Latest updates, Super deals): round picture, bold title, one grey line, time and an unread count. */
+/** A picture card (Grab "Most popular" / Favourites): picture on top, title and a muted line under it. Two fit side by side. */
+export const PictureCard = ({ uri, title, line, tag, onPress }: { uri: string | null; title: string; line?: string; tag?: string; onPress?: () => void }) => (
+  <Pressable accessibilityRole="button" accessibilityLabel={title} onPress={onPress} disabled={!onPress} style={{ flex: 1, minWidth: sizes.railCard / 2, gap: spacing.xs }}>
+    {uri ? (
+      <Image accessibilityIgnoresInvertColors source={{ uri }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md, backgroundColor: colors.border }} />
+    ) : (
+      <View style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md, backgroundColor: colors.primarySoft }} />
+    )}
+    {tag ? <Text style={{ ...nativeText.label, color: colors.primaryInk }}>{tag}</Text> : null}
+    <Text numberOfLines={2} style={{ ...nativeText.h3 }}>{title}</Text>
+    {line ? <Text numberOfLines={1} style={{ ...nativeText.bodyMuted }}>{line}</Text> : null}
+  </Pressable>
+);
+
+export const ThreadRow = ({ icon, title, line, time, unread, onPress }: { icon: IconName; title: string; line: string; time?: string; unread: number; onPress: () => void }) => (
+  <Pressable
+    accessibilityRole="button"
+    accessibilityLabel={unread > 0 ? `${title}, ${unread}, ${line}` : `${title}, ${line}`}
+    onPress={onPress}
+    style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, backgroundColor: pressed ? colors.surface : colors.background })}
+  >
+    <View style={{ width: sizes.rowIcon + spacing.sm, height: sizes.rowIcon + spacing.sm, borderRadius: radius.pill, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+      <AppIcon name={icon} color={colors.primaryInk} />
+    </View>
+    <View style={{ flex: 1, gap: spacing.xs }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        <Text numberOfLines={1} style={{ flex: 1, ...nativeText.h3 }}>{title}</Text>
+        {time ? <Text style={{ ...nativeText.caption }}>{time}</Text> : null}
+      </View>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+        <Text numberOfLines={1} style={{ ...nativeText.body, color: unread > 0 ? colors.text : colors.textMuted, flex: 1 }}>{line}</Text>
+        {unread > 0 ? <CountBadge n={unread} /> : null}
+      </View>
+    </View>
   </Pressable>
 );
 

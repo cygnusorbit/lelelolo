@@ -2,12 +2,42 @@ import { z } from 'zod';
 
 const BadgeRowSchema = z.object({ code: z.string(), name_en: z.string(), name_th: z.string(), icon: z.string(), awarded_at: z.string() });
 /** my_progress(). The value and badges arrive from migration 0020 on; an older database simply leaves them out. */
+export const MemberTierSchema = z.object({ from_level: z.number().int(), name_en: z.string(), name_th: z.string(), benefits_en: z.string(), benefits_th: z.string() });
+/** my_member() (migration 0064): the tier, the next tier and the Star rank (null until there are enough ratings or when the Master switched it off). */
+export const MemberRowSchema = z.object({
+  level: z.number().int(), tier: MemberTierSchema, next_tier: MemberTierSchema.nullable(),
+  star_rank_on: z.boolean(), star_rank_min: z.number().int(), star_count: z.number().int(), star_rank: z.coerce.number().nullable(),
+});
+/** my_ranking() (migration 0076): a Vendor's own score, place, status and the points each part gives. A shop that is not approved and published is not ranked yet. */
+const MyRankingPointsSchema = z.object({ stars: z.coerce.number(), replies: z.coerce.number(), finished_jobs: z.coerce.number(), cancellations: z.coerce.number(), new_vendor: z.coerce.number() });
+export const MyRankingRowSchema = z.union([
+  z.object({ ranked: z.literal(false) }),
+  z.object({
+    ranked: z.literal(true), score: z.coerce.number(), place: z.number().int(), of: z.number().int(), top_rated: z.boolean(), pinned: z.boolean(), sponsored: z.boolean(),
+    stars: z.coerce.number(), review_count: z.number().int(), reply_rate: z.coerce.number(), done: z.number().int(), cancelled: z.number().int(), completed_cap: z.number().int(), points: MyRankingPointsSchema,
+  }),
+]);
+export type MyRanking = z.infer<typeof MyRankingRowSchema>;
+/** Points are shown to one decimal. */
+export const roundPoints = (n: number): number => Math.round(n * 10) / 10;
+
+/** leaderboard() (migration 0063): the best-rated vendors by weighted stars. */
+export const LeaderRowSchema = z.object({ place: z.number().int(), vendor_id: z.string().uuid(), shop_name: z.string(), stars: z.coerce.number(), review_count: z.number().int() });
+export type LeaderRow = z.infer<typeof LeaderRowSchema>;
+/** A Leaderboard row with the shop's thumbnail path (vendors.profile_photo_path), null when the vendor has no photo. */
+export type LeaderEntry = LeaderRow & { photoPath: string | null };
+export type MemberTier = z.infer<typeof MemberTierSchema>;
+export type Member = z.infer<typeof MemberRowSchema>;
+/** The name or benefits text in the person's language. */
+export const tierText = (tier: MemberTier, locale: string): { name: string; benefits: string } =>
+  locale === 'th' ? { name: tier.name_th, benefits: tier.benefits_th } : { name: tier.name_en, benefits: tier.benefits_en };
+
 export const ProgressRowSchema = z.object({
   coins: z.number(), pending_coins: z.number(), xp: z.number().int(), level: z.number().int(), xp_for_next_level: z.number().int(),
   coins_value_minor: z.number().int().nullable().optional(), currency: z.string().optional(), badges: z.array(BadgeRowSchema).optional(),
 });
 export type BadgeView = { code: string; nameEn: string; nameTh: string; icon: string; awardedAtMs: number };
-/** coinsValueMinor: what the coins are worth in satang at today's rate; null until the Master sets a coin value. */
+/** coinsValueMinor: what the coins are worth in minor units of the Country's currency at today's rate; null until the Master sets a coin value. */
 export type Progress = { coins: number; pendingCoins: number; xp: number; level: number; xpForNextLevel: number; coinsValueMinor: number | null; badges: BadgeView[] };
 export const toProgress = (r: z.infer<typeof ProgressRowSchema>): Progress => ({
   coins: r.coins, pendingCoins: r.pending_coins, xp: r.xp, level: r.level, xpForNextLevel: r.xp_for_next_level, coinsValueMinor: r.coins_value_minor ?? null,

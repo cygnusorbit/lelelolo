@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { bahtToMinor, formatBaht } from '@lelelolo/types';
+import { spacing } from '@lelelolo/tokens';
+import { currencyLabel, minorToPlain, parseMoney, formatMoney } from '@lelelolo/types';
 import { Shell } from '../../../components/Shell';
-import { Button, Card, Field, H2, Muted, Notice, Row, Select, Switch, Table } from '../../../components/ui';
+import { Button, Card, Field, Muted, Notice, Row, Select, Switch, Table } from '../../../components/ui';
 import { bpsToPercent, percentToBps } from '../../../lib/access';
 import { getClient } from '../../../lib/supabase';
 import { useAction, useLoad } from '../../../lib/useLoad';
@@ -32,7 +33,7 @@ const Rate = ({ affiliate, onSave, busy }: { affiliate: Affiliate; onSave: (bps:
   const bps = percentToBps(text);
   return (
     <Row>
-      <Field label="Own rate %" value={text} onChange={setText} inputMode="decimal" maxLength={5} />
+      <Field kind="percent" label="Own rate %" value={text} onChange={setText} inputMode="decimal" maxLength={5} />
       <Button label={affiliate.approved ? 'Save rate' : 'Approve'} onClick={() => { if (bps !== null) onSave(bps); }} disabled={busy || bps === null} />
     </Row>
   );
@@ -46,8 +47,8 @@ const PlanRateRow = ({ plan, rate, busy, onSave, onRemove }: { plan: Plan; rate:
   return (
     <Row>
       <strong style={{ minWidth: 120 }}>{plan.name}</strong>
-      <Field label="Commission %" value={pct} onChange={setPct} inputMode="decimal" maxLength={5} />
-      <Field label="For months (empty = always)" value={months} onChange={setMonths} inputMode="numeric" maxLength={3} />
+      <Field kind="percent" label="Commission %" value={pct} onChange={setPct} inputMode="decimal" maxLength={5} />
+      <Field kind="integer" label="For months (empty = always)" value={months} onChange={setMonths} inputMode="numeric" maxLength={3} />
       <Button label="Save" disabled={busy || bps === null || !monthsOk} onClick={() => { if (bps !== null) onSave(bps, months.trim() === '' ? null : Number(months)); }} />
       {rate ? <Button label="Remove" variant="secondary" disabled={busy} onClick={onRemove} /> : null}
     </Row>
@@ -87,10 +88,10 @@ export default function Affiliates() {
   useEffect(() => {
     const s = settings.data;
     if (!s) return;
-    setWin(String(s.refund_window_days)); setTax(String(s.withholding_bps / 100)); setMinPay(String(s.min_payout_minor / 100)); setSite(s.link_base_url ?? ''); setFlagAt(String(s.daily_signup_flag));
+    setWin(String(s.refund_window_days)); setTax(String(s.withholding_bps / 100)); setMinPay(minorToPlain(s.min_payout_minor)); setSite(s.link_base_url ?? ''); setFlagAt(String(s.daily_signup_flag));
   }, [settings.data]);
   const taxBps = percentToBps(tax);
-  const minPayMinor = bahtToMinor(minPay);
+  const minPayMinor = parseMoney(minPay);
   const siteOk = site.trim() === '' || /^https:\/\/[^\s/]+(\/\S*)?$/.test(site.trim());
   const settingsOk = wholeIn(win, 0, 90) && taxBps !== null && minPayMinor !== null && siteOk && wholeIn(flagAt, 1, 1000);
   const saveSettings = () => run(async () => (client && taxBps !== null && minPayMinor !== null ? client.rpc('set_affiliate_settings', { p_refund_window_days: Number(win), p_withholding_bps: taxBps, p_min_payout_minor: minPayMinor, p_link_base_url: site.trim() || null, p_daily_signup_flag: Number(flagAt) }) : none), 'Settings saved', settings.reload);
@@ -113,7 +114,7 @@ export default function Affiliates() {
   const [payment, setPayment] = useState('');
   const [source, setSource] = useState('');
   const record = async () => {
-    const minor = bahtToMinor(payment);
+    const minor = parseMoney(payment);
     if (!client || minor === null || !target) return;
     const [kind, id] = target.split(':');
     const fn = kind === 'f' ? 'record_franchise_commission' : 'record_commission';
@@ -134,7 +135,7 @@ export default function Affiliates() {
     const head = ['Month', 'Affiliate', 'Code', 'Commission', 'Tax withheld', 'To pay', 'Method', 'Account name', 'Account number', 'Bank', 'Tax ID'];
     const rows = due.map((p) => {
       const d = detailsOf(p.affiliate_id);
-      return [p.period, nameOf(p.affiliate_id), aff.data?.find((a) => a.id === p.affiliate_id)?.code ?? '', (p.gross_minor / 100).toFixed(2), (p.withholding_minor / 100).toFixed(2), (p.net_minor / 100).toFixed(2), d?.method ?? 'missing', d?.account_name ?? '', d?.account_number ?? '', d?.bank_name ?? '', d?.tax_id ?? ''];
+      return [p.period, nameOf(p.affiliate_id), aff.data?.find((a) => a.id === p.affiliate_id)?.code ?? '', minorToPlain(p.gross_minor), minorToPlain(p.withholding_minor), minorToPlain(p.net_minor), d?.method ?? 'missing', d?.account_name ?? '', d?.account_number ?? '', d?.bank_name ?? '', d?.tax_id ?? ''];
     });
     const csv = [head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n');
     const url = URL.createObjectURL(new Blob([`﻿${csv}`], { type: 'text/csv;charset=utf-8' }));
@@ -149,38 +150,35 @@ export default function Affiliates() {
   const commissions = com.data ?? [];
   const referredOptions = [
     { value: '', label: 'Choose…' },
-    ...(refs.data ?? []).filter((r) => r.referred_user_id).map((r) => ({ value: `p:${r.referred_user_id}`, label: `Provider ${nameOf(r.referred_user_id)} (by ${nameOf(r.affiliate_id)})` })),
+    ...(refs.data ?? []).filter((r) => r.referred_user_id).map((r) => ({ value: `p:${r.referred_user_id}`, label: `Vendor ${nameOf(r.referred_user_id)} (by ${nameOf(r.affiliate_id)})` })),
     ...(refs.data ?? []).filter((r) => r.referred_franchise_id).map((r) => ({ value: `f:${r.referred_franchise_id}`, label: `Franchise ${franchiseName(r.referred_franchise_id)} (by ${nameOf(r.affiliate_id)})` })),
   ];
   return (
     <Shell area="master" title="Affiliates">
       {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
-      <Card>
-        <H2>Settings</H2>
+      <Card title="Settings">
         <Muted>Commission waits for the refund window, then is approved automatically and goes into the next monthly payout. Tax is withheld from each payout. Balances under the minimum wait for a later month. The website address is used for each affiliate's link (yoursite/a/CODE) and QR code.</Muted>
         {settings.error ? <Notice kind="error">{settings.error}</Notice> : null}
         <Row>
-          <Field label="Refund window (days, 0 to 90)" value={win} onChange={setWin} inputMode="numeric" maxLength={2} />
-          <Field label="Tax withheld %" value={tax} onChange={setTax} inputMode="decimal" maxLength={5} />
-          <Field label="Minimum payout (baht)" value={minPay} onChange={setMinPay} inputMode="decimal" maxLength={10} />
+          <Field kind="integer" label="Refund window (days, 0 to 90)" value={win} onChange={setWin} inputMode="numeric" maxLength={2} />
+          <Field kind="percent" label="Tax withheld %" value={tax} onChange={setTax} inputMode="decimal" maxLength={5} />
+          <Field kind="money" label={`Minimum payout (${currencyLabel()})`} value={minPay} onChange={setMinPay} inputMode="decimal" maxLength={10} />
         </Row>
         <Row>
-          <Field label="Website address (https://…)" value={site} onChange={setSite} maxLength={200} />
-          <Field label="Flag a code after this many sign-ups in a day" value={flagAt} onChange={setFlagAt} inputMode="numeric" maxLength={4} />
+          <Field kind="url" label="Website address (https://…)" value={site} onChange={setSite} maxLength={200} />
+          <Field kind="integer" label="Flag a code after this many sign-ups in a day" value={flagAt} onChange={setFlagAt} inputMode="numeric" maxLength={4} />
         </Row>
         <Row><Button label="Save settings" disabled={busy || !settingsOk} onClick={() => { void saveSettings(); }} /></Row>
       </Card>
-      <Card>
-        <H2>Commission per fee plan</H2>
-        <Muted>When a referred provider or franchise pays a plan listed here, its rate applies for the months set (counted from the sign-up). Other payments use the affiliate's own rate.</Muted>
+      <Card title="Commission per fee plan">
+        <Muted>When a referred vendor or franchise pays a plan listed here, its rate applies for the months set (counted from the sign-up). Other payments use the affiliate's own rate.</Muted>
         {(plans.data ?? []).length === 0 ? <Muted>No fee plans yet (see Fee plans).</Muted> : null}
         {(plans.data ?? []).map((p) => (
           <PlanRateRow key={`${p.id}-${planRates.data?.find((r) => r.fee_plan_id === p.id)?.commission_bps ?? 'x'}`} plan={p} rate={planRates.data?.find((r) => r.fee_plan_id === p.id)} busy={busy}
             onSave={(bps, months) => { void savePlanRate(p.id, bps, months); }} onRemove={() => { void removePlanRate(p.id); }} />
         ))}
       </Card>
-      <Card>
-        <H2>Affiliates</H2>
+      <Card title="Affiliates">
         <Muted>People apply in the app and get a code. The code works after you approve it.</Muted>
         {aff.error ? <Notice kind="error">{aff.error}</Notice> : null}
         <Table
@@ -192,9 +190,9 @@ export default function Affiliates() {
             const d = detailsOf(a.id);
             return [
               nameOf(a.id), a.approved ? a.code : `${a.code} (waiting)`, String((refs.data ?? []).filter((r) => r.affiliate_id === a.id).length),
-              a.approved ? bpsToPercent(a.commission_bps) : '—', formatBaht(sum(mine, 'pending')), formatBaht(sum(mine, 'approved')), formatBaht(sum(mine, 'paid')),
+              a.approved ? bpsToPercent(a.commission_bps) : '—', formatMoney(sum(mine, 'pending')), formatMoney(sum(mine, 'approved')), formatMoney(sum(mine, 'paid')),
               d ? `${d.method === 'bank' ? d.bank_name ?? 'Bank' : 'PromptPay'} · ${d.account_name}` : 'Missing',
-              <div key={a.id} style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div key={a.id} style={{ display: 'flex', flexDirection: 'column', gap: spacing.sm }}>
                 <Rate affiliate={a} busy={busy} onSave={(bps) => { void approve(a.id, bps); }} />
                 <Button label="Approve waiting now" variant="secondary" disabled={busy || sum(mine, 'pending') === 0} onClick={() => { void approveNow(a.id); }} />
               </div>,
@@ -202,34 +200,31 @@ export default function Affiliates() {
           })}
         />
       </Card>
-      <Card>
-        <H2>A new franchisee came through an affiliate</H2>
+      <Card title="A new franchisee came through an affiliate">
         <Row>
           <Select label="Franchise" value={linkFranchise} onChange={setLinkFranchise} options={[{ value: '', label: 'Choose…' }, ...(franchises.data ?? []).map((f) => ({ value: f.id, label: f.name }))]} />
           <Field label="Affiliate code" value={linkCode} onChange={(v) => setLinkCode(v.toUpperCase())} maxLength={12} />
           <Button label="Link" disabled={busy || !linkFranchise || linkCode.trim().length < 6} onClick={() => { void linkIt(); }} />
         </Row>
       </Card>
-      <Card>
-        <H2>Record a payment</H2>
-        <Muted>When a referred provider or franchise pays, record it here. One commission per payment reference.</Muted>
+      <Card title="Record a payment">
+        <Muted>When a referred vendor or franchise pays, record it here. One commission per payment reference.</Muted>
         <Row>
           <Select label="Who paid" value={target} onChange={setTarget} options={referredOptions} />
           <Select label="Fee plan (optional)" value={payPlan} onChange={setPayPlan} options={[{ value: '', label: 'None (own rate)' }, ...(plans.data ?? []).map((p) => ({ value: p.id, label: p.name }))]} />
-          <Field label="Payment in baht" value={payment} onChange={setPayment} inputMode="decimal" maxLength={10} />
+          <Field kind="money" label={`Payment (${currencyLabel()})`} value={payment} onChange={setPayment} inputMode="decimal" maxLength={10} />
           <Field label="Payment reference" value={source} onChange={setSource} placeholder="Invoice or transfer number" maxLength={60} />
         </Row>
-        <Row><Button label="Record" onClick={() => { void record(); }} disabled={busy || !target || bahtToMinor(payment) === null || source.trim() === ''} /></Row>
+        <Row><Button label="Record" onClick={() => { void record(); }} disabled={busy || !target || parseMoney(payment) === null || source.trim() === ''} /></Row>
       </Card>
-      <Card>
-        <H2>Monthly payouts</H2>
+      <Card title="Monthly payouts">
         <Muted>Payouts make themselves in the first week of each month for the month before: commissions past the refund window are approved, each ready affiliate gets one payout with tax withheld, and is told. Then you transfer each "To pay" amount outside the app and mark it paid. The CSV has the payout details and tax IDs for your accountant.</Muted>
         {payouts.error ? <Notice kind="error">{payouts.error}</Notice> : null}
         {readiness.error ? <Notice kind="error">{readiness.error}</Notice> : null}
         <Row><Switch label={settings.data?.auto_payouts === false ? 'Automatic payouts are paused' : 'Automatic payouts are on'} value={settings.data?.auto_payouts !== false} disabled={busy || !settings.data} onChange={(next) => { void setAuto(next); }} /></Row>
         {(readiness.data?.blocked ?? []).length > 0 ? (
           <Notice kind="error">
-            Waiting for money but skipped by the automatic payouts: {(readiness.data?.blocked ?? []).map((b) => `${nameOf(b.affiliate_id)} (${formatBaht(b.amount_minor)}, ${b.reason === 'no_details' ? 'no payout details yet' : 'open flag'})`).join('; ')}.
+            Waiting for money but skipped by the automatic payouts: {(readiness.data?.blocked ?? []).map((b) => `${nameOf(b.affiliate_id)} (${formatMoney(b.amount_minor)}, ${b.reason === 'no_details' ? 'no payout details yet' : 'open flag'})`).join('; ')}.
           </Notice>
         ) : null}
         {due.length > 0 ? <PayRow busy={busy} onPay={(r) => { void markAllPaid(r); }} label={`Mark all ${due.length} due payouts paid`} /> : null}
@@ -239,21 +234,19 @@ export default function Affiliates() {
           <Button label="Download due payouts (CSV)" variant="secondary" disabled={due.length === 0} onClick={downloadCsv} />
         </Row>
         <Table head={['Month', 'Affiliate', 'Commission', 'Tax', 'To pay', 'Status', '']} empty="No payouts yet." loading={payouts.loading}
-          rows={(payouts.data ?? []).map((p) => [p.period, nameOf(p.affiliate_id), formatBaht(p.gross_minor), formatBaht(p.withholding_minor), formatBaht(p.net_minor),
+          rows={(payouts.data ?? []).map((p) => [p.period, nameOf(p.affiliate_id), formatMoney(p.gross_minor), formatMoney(p.withholding_minor), formatMoney(p.net_minor),
             p.status === 'paid' ? `Paid ${p.paid_at ? new Date(p.paid_at).toLocaleDateString('en-GB') : ''} (${p.reference ?? ''})` : 'Due',
             p.status === 'due' ? <PayRow key={p.id} busy={busy} onPay={(r) => { void markPaid(p.id, r); }} /> : ''])} />
       </Card>
-      <Card>
-        <H2>Flags</H2>
+      <Card title="Flags">
         <Muted>A code that brings in more sign-ups in a day than the setting above. The sign-ups still count; look, then settle the flag.</Muted>
         <Table head={['When', 'Affiliate', 'Why', '']} empty="No open flags." loading={flags.loading}
           rows={(flags.data ?? []).map((f) => [new Date(f.created_at).toLocaleString('en-GB'), nameOf(f.affiliate_id), f.detail ?? f.reason, <Button key={f.id} label="Settle" variant="secondary" disabled={busy} onClick={() => { void settleFlag(f.id); }} />])} />
       </Card>
-      <Card>
-        <H2>Recent commissions</H2>
+      <Card title="Recent commissions">
         {com.error ? <Notice kind="error">{com.error}</Notice> : null}
         <Table head={['Date', 'Affiliate', 'Reference', 'Rate', 'Amount', 'Status']} empty="No commissions yet." loading={com.loading}
-          rows={commissions.slice(0, 50).map((c) => [new Date(c.created_at).toLocaleDateString('en-GB'), nameOf(c.affiliate_id), c.source, c.rate_bps === null ? '' : bpsToPercent(c.rate_bps), formatBaht(c.amount_minor),
+          rows={commissions.slice(0, 50).map((c) => [new Date(c.created_at).toLocaleDateString('en-GB'), nameOf(c.affiliate_id), c.source, c.rate_bps === null ? '' : bpsToPercent(c.rate_bps), formatMoney(c.amount_minor),
             c.status === 'pending' && c.approve_after ? `Waiting until ${new Date(c.approve_after).toLocaleDateString('en-GB')}` : c.status])} />
       </Card>
     </Shell>

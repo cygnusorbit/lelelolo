@@ -45,9 +45,8 @@ export const BillingReportCard = () => {
   const r = report.data;
   const money = (minor: number, currency: string) => formatPlanPrice(minor, currency.toUpperCase());
   return (
-    <Card>
-      <H2>Billing report</H2>
-      <Muted>Recurring revenue counts paying providers and franchises that are not set to cancel, at today's prices. Cash is the last 30 days of payments minus refunds. A refund never shortens a provider's Pro dates.</Muted>
+    <Card title="Billing report">
+      <Muted>Recurring revenue counts paying vendors and franchises that are not set to cancel, at today's prices. Cash is the last 30 days of payments minus refunds. A refund never shortens a vendor's Pro dates.</Muted>
       {report.error ? <Notice kind="error">{report.error}</Notice> : null}
       {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
       {r ? (
@@ -55,7 +54,7 @@ export const BillingReportCard = () => {
           {!r.billing_on ? <Notice kind="info">Billing is off. Nothing is being sold; these numbers only show earlier test payments.</Notice> : null}
           <Table head={['Number', 'Now']} empty="" rows={[
             ['Recurring revenue a month', money(r.mrr_minor, r.currency)],
-            ['Paying providers (Pro)', String(r.provider_subscribers)],
+            ['Paying vendors (Pro)', String(r.provider_subscribers)],
             ['Franchises: Standard / White-label', `${r.standard_franchises} / ${r.white_label_franchises}`],
             ['Set to cancel at period end', String(r.cancelling)],
             ['Pro set by hand (not paying)', String(r.pro_by_hand)],
@@ -65,14 +64,14 @@ export const BillingReportCard = () => {
           <H2>Payments that did not go through</H2>
           <Muted>Stripe tries the card again on its own schedule and the person gets a notice each time. A row disappears when the invoice is paid.</Muted>
           <Table head={['Who', 'Kind', 'Amount', 'Tries', 'Last try']} empty="No unpaid invoices."
-            rows={r.failures.map((f) => [f.who ?? 'Unknown', f.kind === 'franchise' ? 'Franchise' : 'Provider', money(f.amount_minor, f.currency), String(f.attempts), day(f.last_failed_at)])} />
+            rows={r.failures.map((f) => [f.who ?? 'Unknown', f.kind === 'franchise' ? 'Franchise' : 'Vendor', money(f.amount_minor, f.currency), String(f.attempts), day(f.last_failed_at)])} />
           <H2>Latest payments</H2>
           <Table head={['Who', 'Kind', 'Paid', 'Refunded', 'Date', '']} empty="No payments yet."
-            rows={r.invoices.map((i) => [i.who ?? 'Unknown', i.kind === 'franchise' ? 'Franchise' : 'Provider', money(i.amount_minor, i.currency), i.refunded_minor > 0 ? money(i.refunded_minor, i.currency) : '', day(i.paid_at),
+            rows={r.invoices.map((i) => [i.who ?? 'Unknown', i.kind === 'franchise' ? 'Franchise' : 'Vendor', money(i.amount_minor, i.currency), i.refunded_minor > 0 ? money(i.refunded_minor, i.currency) : '', day(i.paid_at),
               refundableMinor(i) > 0 ? <Button key={i.invoice} label={open === i.invoice ? 'Close' : 'Refund'} variant="secondary" disabled={busy} onClick={() => { setOpen(open === i.invoice ? null : i.invoice); setAmount(''); setMessage(null); }} /> : 'Fully refunded'])} />
           {r.invoices.filter((i) => i.invoice === open).map((i) => (
             <Row key={i.invoice}>
-              <Field label={`Refund for ${i.who ?? 'this payment'} (up to ${money(refundableMinor(i), i.currency)}; empty = all that is left)`} inputMode="decimal" value={amount} onChange={setAmount} placeholder={String(refundableMinor(i) / 100)} maxLength={10} />
+              <Field kind="money" currency={i.currency} label={`Refund for ${i.who ?? 'this payment'} (up to ${money(refundableMinor(i), i.currency)}; empty = all that is left)`} inputMode="decimal" value={amount} onChange={setAmount} placeholder={String(refundableMinor(i) / 100)} maxLength={10} />
               <Button label={busy ? 'Refunding...' : 'Confirm refund'} disabled={busy} onClick={() => { void refund(i); }} />
             </Row>
           ))}

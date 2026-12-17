@@ -6,13 +6,15 @@ describe('menu groups', () => {
     const groups = groupNav('master');
     expect(groups.flatMap((g) => g.items.map((i) => i.href)).sort()).toEqual(NAV.map((i) => i.href).sort());
     expect(groups.map((g) => g.label)).toEqual(['General', 'People and places', 'Catalogue and pricing', 'Money', 'Look and feel', 'Orders and safety', 'Growth',
-      'Franchise · My franchise', 'Franchise · Providers', 'Franchise · Look and brand', 'Franchise · Growth', 'Franchise · Safety']);
+      'Franchise · My franchise', 'Franchise · Vendors', 'Franchise · Look and brand', 'Franchise · Growth', 'Franchise · Safety']);
+    expect(groups.find((g) => g.label === 'Look and feel')?.items.map((i) => i.href)).toContain('/settings/theme');
     expect(new Set(groups.map((g) => g.key)).size).toBe(groups.length);
   });
   it('franchise staff see only franchise groups, with plain names', () => {
     const groups = groupNav('franchise');
-    expect(groups.map((g) => g.label)).toEqual(['My franchise', 'Providers', 'Look and brand', 'Growth', 'Safety']);
-    expect(groups.flatMap((g) => g.items).every((i) => i.area === 'franchise')).toBe(true);
+    expect(groups.map((g) => g.label)).toEqual(['My franchise', 'Vendors', 'Look and brand', 'Growth', 'Safety']);
+    expect(groups.find((g) => g.label === 'Look and brand')?.items.map((i) => i.href)).toContain('/settings/theme');
+    expect(groups.flatMap((g) => g.items).every((i) => i.area === 'franchise' || i.area === 'staff')).toBe(true);
   });
   it('people without access see no groups', () => {
     for (const role of ['vendor', 'customer', 'affiliate', 'driver', null] as const) expect(groupNav(role)).toEqual([]);
@@ -31,6 +33,7 @@ describe('the current page', () => {
     expect(activeHref('/franchise/pro')).toBe('/franchise/pro');
     expect(activeHref('/franchise')).toBe('/franchise');
     expect(activeHref('/admin/affiliates/detail')).toBe('/admin/affiliates');
+    expect(activeHref('/settings/theme')).toBe('/settings/theme');
     expect(activeHref('/login')).toBeNull();
     expect(activeHref(null)).toBeNull();
   });

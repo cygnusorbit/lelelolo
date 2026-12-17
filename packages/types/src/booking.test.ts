@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  PlaceOrderInputSchema, bookableStarts, bookingDurationMinutes, formatBaht, formatLocalTime, friendlyOrderError, localMidnightMs,
+  PlaceOrderInputSchema, bookableStarts, bookingDurationMinutes, formatMoney, formatLocalTime, friendlyOrderError, localMidnightMs,
   placeOrderRpcArgs, formatOrderTime, canProposeExtra, sortOrdersForInbox, formatDay, formatLocalDateTime, toOrderView, utcOffsetMinutes, ScheduleSlotSchema, upcomingDays, vendorActions, weekdayOf, customerCanCancel, OrderRowSchema,
 } from './index';
 
@@ -69,10 +69,10 @@ describe('order view helpers', () => {
     expect(toOrderView(row)).toMatchObject({ totalMinor: 35000, bookedStartMs: Date.UTC(2026, 11, 11, 3), bookedEndMs: null });
   });
   it('formats baht', () => {
-    expect(formatBaht(30000)).toBe('฿300');
-    expect(formatBaht(123456789)).toBe('฿1,234,567.89');
-    expect(formatBaht(5)).toBe('฿0.05');
-    expect(formatBaht(-150)).toBe('-฿1.50');
+    expect(formatMoney(30000, 'THB')).toBe('฿300');
+    expect(formatMoney(123456789, 'THB')).toBe('฿1,234,567.89');
+    expect(formatMoney(5, 'THB')).toBe('฿0.05');
+    expect(formatMoney(-150, 'THB')).toBe('-฿1.50');
   });
   it('vendor actions follow the order rules and need a proof photo to finish', () => {
     expect(vendorActions('requested', 0).map((a) => a.to)).toEqual(['accepted', 'cancelled']);

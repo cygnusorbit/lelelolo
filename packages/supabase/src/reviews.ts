@@ -54,7 +54,7 @@ export const createReviewsApi = (client: SupabaseClient, readFile: ReadFile = re
       return toItems(data);
     },
 
-    /** The shop's own published reviews, newest first (for the provider app; the database lets a shop read only its own). */
+    /** The shop's own published reviews, newest first (for the vendor app; the database lets a shop read only its own). */
     async listForShop(limit = 50): Promise<ApiResult<ReviewItem[]>> {
       const { data, error } = await client.from('reviews').select(REVIEW_COLUMNS).eq('status', 'published').order('created_at', { ascending: false }).limit(limit);
       if (error) return failed(error);

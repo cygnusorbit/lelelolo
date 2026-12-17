@@ -1,7 +1,7 @@
 {
   "name": "lelelolo",
   "private": true,
-  "version": "0.0.11",
+  "version": "0.0.12",
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -11,6 +11,7 @@
     "test": "turbo run test",
     "build": "turbo run build",
     "docs:check": "python3 scripts/check-docs.py",
+    "names:check": "python3 scripts/check_names.py",
     "i18n:export": "node packages/i18n/scripts/export-review.mjs"
   },
   "dependencies": {

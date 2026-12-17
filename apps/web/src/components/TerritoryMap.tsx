@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import type { Map as LeafletMap, LayerGroup } from 'leaflet';
 import { colors, fontSizes, radius, sizes } from '@lelelolo/tokens';
 import { openRing, type LatLng } from '@lelelolo/types';
+import { themeVar } from '../lib/webTheme';
 
 export type OtherArea = { id: string; name: string; ring: readonly LatLng[] };
 const DEFAULT_CENTER: [number, number] = [13.7563, 100.5018]; // Bangkok, where the first franchise launches
@@ -65,5 +66,5 @@ export const TerritoryMap = ({ points, onChange, others = [], height = 420 }: { 
 
   useEffect(() => { draw(); }, [points, others]);
 
-  return <div ref={host} role="application" aria-label="Territory map" style={{ height, width: '100%', borderRadius: radius.md, border: `${sizes.borderThin}px solid ${colors.border}`, overflow: 'hidden', background: colors.surface }} />;
+  return <div ref={host} role="application" aria-label="Territory map" style={{ height, width: '100%', borderRadius: themeVar.controlRadius, border: `${sizes.borderThin}px solid ${themeVar.line}`, overflow: 'hidden', background: colors.surface }} />;
 };

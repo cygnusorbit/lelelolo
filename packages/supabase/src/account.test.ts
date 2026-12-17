@@ -12,9 +12,9 @@ const fake = (data: unknown, error: { message: string } | null = null) => {
 
 describe('account api', () => {
   it('reads the profile and sends empty fields as "clear"', async () => {
-    const { client, rpc } = fake({ display_name: 'Somchai', phone: '+66812345678', email: null, preferred_payment: 'cash' });
+    const { client, rpc } = fake({ display_name: 'Somchai', phone: '+66812345678', email: null, preferred_payment: 'cash', avatar_path: null });
     const api = createAccountApi(client, () => USER);
-    expect(await api.profile()).toEqual({ ok: true, data: { name: 'Somchai', phone: '+66812345678', email: null, preferredPayment: 'cash' } });
+    expect(await api.profile()).toEqual({ ok: true, data: { name: 'Somchai', phone: '+66812345678', email: null, preferredPayment: 'cash', avatarPath: null } });
     await api.updateProfile({ name: '  ', email: ' a@b.co ', preferredPayment: null });
     expect(rpc).toHaveBeenCalledWith('update_my_profile', { p_name: null, p_email: 'a@b.co', p_preferred_payment: null });
   });

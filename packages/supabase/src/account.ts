@@ -5,10 +5,14 @@ import {
   RouteResultSchema, routingPosition, toAccountSettings, toBrand, toMyProfile, toPromoView, toSavedPlace,
   type AccountSettings, type Brand, type EmergencyContact, type MyProfile, type PlaceDraft, type ProfileDraft, type PromoView, type RouteResult, type SavedPlace,
 } from '@lelelolo/types';
+import { translate } from '@lelelolo/i18n';
+import { MAX_PHOTO_BYTES, readWithFetch, type ReadFile } from './photos';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
+export const AVATAR_BUCKET = 'avatars';
+
 /** Account, Saved Places, Safety Centre and home promos (migration 0022). Reads go to tables the person may see; writes go through database functions. */
-export const createAccountApi = (client: SupabaseClient, getUserId: () => string | null) => {
+export const createAccountApi = (client: SupabaseClient, getUserId: () => string | null, readFile: ReadFile = readWithFetch) => {
   const call = async (fn: string, args?: Record<string, unknown>): Promise<ApiResult<null>> => {
     const { error } = await client.rpc(fn, args);
     return error ? failed(error) : ok(null);
@@ -22,11 +26,27 @@ export const createAccountApi = (client: SupabaseClient, getUserId: () => string
     async profile(): Promise<ApiResult<MyProfile>> {
       const userId = getUserId();
       if (!userId) return unexpected();
-      const { data, error } = await client.from('profiles').select('display_name, phone, email, preferred_payment').eq('id', userId).maybeSingle();
+      const { data, error } = await client.from('profiles').select('display_name, phone, email, preferred_payment, avatar_path').eq('id', userId).maybeSingle();
       if (error) return failed(error);
       const parsed = ProfileRowSchema.safeParse(data);
       return parsed.success ? ok(toMyProfile(parsed.data)) : unexpected();
     },
+    avatarUrl: (path: string): string => client.storage.from(AVATAR_BUCKET).getPublicUrl(path).data.publicUrl,
+    /** Uploads the picked picture into the person's own folder and records it on the profile. Resolves to the stored path. */
+    async uploadAvatar(uri: string): Promise<ApiResult<string>> {
+      const userId = getUserId();
+      if (!userId) return unexpected();
+      let bytes: ArrayBuffer;
+      try { bytes = await readFile(uri); } catch { return { ok: false, message: translate('photo.readFailedPick') }; }
+      if (bytes.byteLength === 0) return { ok: false, message: translate('photo.empty') };
+      if (bytes.byteLength > MAX_PHOTO_BYTES) return { ok: false, message: translate('photo.tooLarge') };
+      const path = `${userId}/me-${Date.now()}.jpg`;
+      const up = await client.storage.from(AVATAR_BUCKET).upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
+      if (up.error) return { ok: false, message: translate('photo.uploadFailed') };
+      const { error } = await client.rpc('set_my_avatar', { p_path: path });
+      return error ? failed(error) : ok(path);
+    },
+    clearAvatar: (): Promise<ApiResult<null>> => call('set_my_avatar', { p_path: null }),
     updateProfile: (d: ProfileDraft): Promise<ApiResult<null>> =>
       call('update_my_profile', { p_name: d.name.trim() === '' ? null : d.name.trim(), p_email: d.email.trim() === '' ? null : d.email.trim(), p_preferred_payment: d.preferredPayment }),
 
@@ -60,6 +80,10 @@ export const createAccountApi = (client: SupabaseClient, getUserId: () => string
     raiseSos: (orderId: string | null, here: { lat: number; lng: number } | null): Promise<ApiResult<string>> =>
       callId('raise_sos', { p_order: orderId, p_lat: here?.lat ?? null, p_lng: here?.lng ?? null }),
 
+    /** The public link of a promo picture. */
+    promoPictureUrl(path: string): string {
+      return client.storage.from('promo-pictures').getPublicUrl(path).data.publicUrl;
+    },
     async promos(): Promise<ApiResult<PromoView[]>> {
       const { data, error } = await client.rpc('my_home_promos');
       if (error) return failed(error);

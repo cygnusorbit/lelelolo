@@ -11,7 +11,7 @@ const ConversationRow = z.object({ id: z.string().uuid(), order_id: z.string().u
 export type ConversationView = { id: string; orderId: string | null };
 
 export const createChatApi = (client: SupabaseClient) => ({
-  /** Customers only: finds or opens the chat with a provider, before or without an order. */
+  /** Customers only: finds or opens the chat with a vendor, before or without an order. */
   async openConversation(vendorId: string): Promise<ApiResult<string>> {
     const { data, error } = await client.rpc('open_conversation', { p_vendor: vendorId });
     if (error) return failed(error);

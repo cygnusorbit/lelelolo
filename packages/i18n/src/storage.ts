@@ -6,6 +6,16 @@ export type KeyValueStorage = { getItem: (key: string) => Promise<string | null>
 export const LOCALE_KEY = 'lelelolo.locale';
 /** The phone's language the last time the app started, to notice a change made in the phone's own Settings. */
 export const PHONE_LOCALE_KEY = 'lelelolo.phoneLocale';
+/** Set only when the person picks a language in the app, so a language that was filled in automatically can still follow the Country. */
+export const LOCALE_CHOSEN_KEY = 'lelelolo.localeChosen';
+
+export const loadLocaleChosen = async (storage: KeyValueStorage): Promise<boolean> => {
+  try { return (await storage.getItem(LOCALE_CHOSEN_KEY)) === '1'; } catch { return false; }
+};
+
+export const saveLocaleChosen = async (storage: KeyValueStorage): Promise<void> => {
+  try { await storage.setItem(LOCALE_CHOSEN_KEY, '1'); } catch { /* the choice still stands for this session */ }
+};
 
 /** The language the person chose last time, or null when they never chose or storage failed. */
 export const loadSavedLocale = async (storage: KeyValueStorage): Promise<Locale | null> => {

@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Text } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { nativeText } from '@lelelolo/tokens';
-import { daysAgo, formatBaht, type CustomerView } from '@lelelolo/types';
+import { daysAgo, formatMoney, type CustomerView } from '@lelelolo/types';
 import { Button, Card, Screen } from '@lelelolo/ui';
 import { useApis } from '../src/state/AuthProvider';
 
@@ -44,7 +44,7 @@ export default function Customers() {
         return (
           <Card key={c.id}>
             <Text style={{ ...nativeText.h2 }}>{c.name === '' ? t('cust.noName') : c.name}</Text>
-            <Text style={{ ...nativeText.bodyMuted }}>{t('cust.line', { jobs: c.jobs, amount: formatBaht(c.spentMinor) })}</Text>
+            <Text style={{ ...nativeText.bodyMuted }}>{t('cust.line', { jobs: c.jobs, amount: formatMoney(c.spentMinor) })}</Text>
             <Text style={{ ...nativeText.caption }}>{days === 0 ? t('cust.lastToday') : t('cust.lastDays', { n: days })}</Text>
             <Button label={t('cust.remind')} variant="secondary" onPress={() => { void remind(c.id); }} disabled={!c.canRemind || busyId !== null} />
           </Card>

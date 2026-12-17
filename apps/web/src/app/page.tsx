@@ -1,7 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
-import { spacing } from '@lelelolo/tokens';
+import { sizes, spacing } from '@lelelolo/tokens';
 import { Button, Card, H1, Muted, Notice } from '../components/ui';
 import { homeFor } from '../lib/access';
 import { getClient } from '../lib/supabase';
@@ -26,7 +26,7 @@ export default function Home() {
   }, [session.status, home, router]);
   if (session.status === 'unconfigured') return <main style={{ padding: spacing.xl }}><Card><H1>Not connected yet</H1><Muted>Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in apps/web/.env.local, then restart.</Muted></Card></main>;
   if (session.status === 'signed_in' && home === null && affiliate === false) {
-    return <main style={{ padding: spacing.xl, maxWidth: 560 }}><Card><H1>No access</H1><Notice kind="error">This website is for franchise staff, the master account and affiliates. Customers and providers use the apps.</Notice><Button label="Sign out" variant="secondary" onClick={() => { void session.signOut(); }} /></Card></main>;
+    return <main style={{ padding: spacing.xl, maxWidth: sizes.pageNarrow }}><Card><H1>No access</H1><Notice kind="error">This website is for franchise staff, the master account and affiliates. Customers and vendors use the apps.</Notice><Button label="Sign out" variant="secondary" onClick={() => { void session.signOut(); }} /></Card></main>;
   }
   return <main style={{ padding: spacing.xl }}><Muted>Loading…</Muted></main>;
 }

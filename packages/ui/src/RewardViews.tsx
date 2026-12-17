@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { AppState, Share, Text, View } from 'react-native';
 import { useLocale, useT } from '@lelelolo/i18n';
 import { colors, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
-import { badgeName, emptyProgress, formatBaht, levelFraction, rewardReasonKey, type BadgeView, type HandymanDraft, type HandymanInviteView, type Progress, type RewardView, type RewardsActions } from '@lelelolo/types';
+import { badgeName, emptyProgress, formatMoney, levelFraction, rewardReasonKey, type BadgeView, type HandymanDraft, type HandymanInviteView, type Progress, type RewardView, type RewardsActions } from '@lelelolo/types';
 import { AppIcon, isIconName } from './AppIcon';
 import { Button } from './Button';
 import { Card } from './Card';
@@ -19,7 +19,7 @@ export const ProgressCard = ({ progress }: { progress: Progress }) => {
   return (
     <Card>
       <Text accessibilityRole="header" style={{ ...nativeText.h1 }}>{t('rewards.coins', { n: progress.coins })}</Text>
-      {progress.coinsValueMinor !== null ? <Text style={{ ...nativeText.h3 }}>{t('rewards.value', { amount: formatBaht(progress.coinsValueMinor) })}</Text> : null}
+      {progress.coinsValueMinor !== null ? <Text style={{ ...nativeText.h3 }}>{t('rewards.value', { amount: formatMoney(progress.coinsValueMinor) })}</Text> : null}
       {progress.pendingCoins > 0 ? <Note text={t('rewards.pending', { n: progress.pendingCoins })} /> : null}
       <Text style={{ ...nativeText.h2 }}>{t('rewards.level', { n: progress.level })}</Text>
       <View accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(levelFraction(progress) * 100) }} style={{ height: spacing.sm, borderRadius: radius.md, backgroundColor: colors.border, overflow: 'hidden' }}>
@@ -127,7 +127,7 @@ export const RewardPopupHost = ({ actions }: { actions: RewardsActions | null })
 /** Opens the phone's share sheet; when sharing is not available the text simply stays on screen. */
 export const shareText = async (message: string): Promise<void> => { try { await Share.share({ message }); } catch { /* sharing is not available here; the code stays on screen */ } };
 
-/** Provider: your invite code, to share; and a box to enter a code you were given. */
+/** Vendor: your invite code, to share; and a box to enter a code you were given. */
 export const VendorInviteCard = ({ loadCode, redeem }: { loadCode: () => Promise<Outcome<string>>; redeem: (code: string) => Promise<Outcome<{ kind: 'vendor' | 'handyman'; draft: { name: string; service: string } | null }>> }) => {
   const t = useT();
   const [code, setCode] = useState<string | null>(null);
@@ -183,8 +183,8 @@ export const HandymanInviteCard = ({ create, list }: { create: (draft: HandymanD
       <Card>
         <Text accessibilityRole="header" style={{ ...nativeText.h2 }}>{t('invite.handyman.title')}</Text>
         <Note text={t('invite.handyman.help')} />
-        <TextField label={t('invite.handyman.name')} value={draft.name} onChangeText={(v) => setDraft({ ...draft, name: v })} maxLength={60} />
-        <TextField label={t('invite.handyman.phone')} value={draft.phone} onChangeText={(v) => setDraft({ ...draft, phone: v })} keyboardType="phone-pad" maxLength={20} />
+        <TextField kind="name" label={t('invite.handyman.name')} value={draft.name} onChangeText={(v) => setDraft({ ...draft, name: v })} maxLength={60} />
+        <TextField kind="phone" label={t('invite.handyman.phone')} value={draft.phone} onChangeText={(v) => setDraft({ ...draft, phone: v })} keyboardType="phone-pad" maxLength={20} />
         <TextField label={t('invite.handyman.service')} value={draft.service} onChangeText={(v) => setDraft({ ...draft, service: v })} maxLength={60} />
         <Button label={t('invite.handyman.send')} onPress={() => { void send(); }} />
         {note ? <Note text={note.text} danger={note.bad} /> : null}

@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import {
-  NotificationPrefsRowSchema, NotificationRowSchema, defaultNotificationPrefs, feedbackProblem, toNotificationView,
+  NotificationPrefsRowSchema, NotificationRowSchema, PaymentMethodSchema, defaultNotificationPrefs, feedbackProblem, toNotificationView,
+  type PaymentMethodValue,
   type FeedbackKind, type NotificationPrefs, type NotificationView, type PlatformActions, type ReportReason, type ReportTarget,
 } from '@lelelolo/types';
 import { translate } from '@lelelolo/i18n';
@@ -15,6 +16,13 @@ export const createPlatformApi = (client: SupabaseClient) => {
   };
 
   const api = {
+    /** The payment methods the Master has switched on (cash only at first launch). Open to everyone, signed in or not. */
+    async enabledPaymentMethods(): Promise<ApiResult<PaymentMethodValue[]>> {
+      const { data, error } = await client.rpc('enabled_payment_methods');
+      if (error) return failed(error);
+      const parsed = z.array(PaymentMethodSchema).safeParse(data);
+      return parsed.success ? ok(parsed.data) : unexpected();
+    },
     async listNotifications(limit = 50): Promise<ApiResult<NotificationView[]>> {
       const { data, error } = await client.from('notifications').select('id, kind, title, body, title_th, body_th, data, read_at, created_at').order('created_at', { ascending: false }).limit(limit);
       if (error) return failed(error);
@@ -22,6 +30,7 @@ export const createPlatformApi = (client: SupabaseClient) => {
       return parsed.success ? ok(parsed.data.map(toNotificationView)) : unexpected();
     },
     /** Marks the given notifications (or all, when no list is given) as read. */
+    deleteNotification: (id: string): Promise<ApiResult<null>> => call('delete_my_notification', { p_id: id }),
     markRead: (ids?: readonly string[]): Promise<ApiResult<null>> => call('mark_notifications_read', { p_ids: ids ? [...ids] : null }),
 
     async getPrefs(): Promise<ApiResult<NotificationPrefs>> {

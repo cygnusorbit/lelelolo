@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import { colors, defaultTypography, FONT_FAMILIES, FONT_FAMILY_LABEL, FONT_WEIGHT_STYLES, parseTypography, radius, sizes, spacing, TEXT_SCALE_MAX, TEXT_SCALE_MIN, textStyleFor, type FontFamilyKey, type FontWeightStyle, type TextRole, type Typography } from '@lelelolo/tokens';
 import { getClient } from '../lib/supabase';
 import { useAction, useLoad } from '../lib/useLoad';
-import { Button, Card, H2, Muted, Notice, Row, Select, Stack } from './ui';
+import { Button, Card, Muted, Notice, Row, Select, Stack } from './ui';
 
 type TypographyRow = { text_scale_pct: number; font_weight: string; font_family: string; scope_franchise: string | null };
 const toTypography = (r: TypographyRow): Typography => parseTypography({ textScalePct: r.text_scale_pct, weight: r.font_weight, family: r.font_family }) ?? { ...defaultTypography };
@@ -59,9 +59,8 @@ export const TextEditor = ({ franchiseId, scopeLabel }: { franchiseId: string | 
   };
 
   return (
-    <Card>
-      <H2>Text: {scopeLabel}</H2>
-      <Muted>One setting for every piece of text in the customer and provider apps: size, weight and font. Phones pick it up the next time the app is opened. The website itself keeps its standard text.</Muted>
+    <Card title={`Text: ${scopeLabel}`}>
+      <Muted>One setting for every piece of text in the customer and vendor apps: size, weight and font. Phones pick it up the next time the app is opened. The website itself keeps its standard text.</Muted>
       {stored.error ? <Notice kind="error">{stored.error}</Notice> : null}
       {inherited ? <Notice kind="info">This franchise uses the platform text settings now. Saving gives it its own.</Notice> : null}
       {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}

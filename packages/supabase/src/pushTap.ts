@@ -6,7 +6,7 @@ const idOf = (value: unknown): string | null => (typeof value === 'string' && UU
 
 /**
  * Which screen a tapped notification opens, from the data the server queued with it. A message opens its chat, a request offer opens the request
- * (for a provider, a request that rang opens the Jobs tab where it can be answered), anything about an order opens the order. Only well-formed ids are accepted, so a forged notification cannot send the app to an odd address.
+ * (for a vendor, a request that rang opens the Jobs tab where it can be answered), anything about an order opens the order. Only well-formed ids are accepted, so a forged notification cannot send the app to an odd address.
  * Returns null when the data names nothing we can open (the app then just stays where it is).
  */
 export const notificationTarget = (app: PushApp, data: unknown): string | null => {
@@ -19,7 +19,8 @@ export const notificationTarget = (app: PushApp, data: unknown): string | null =
   const shop = idOf(d['shopId']);
   if (shop) return app === 'customer' ? `/order/${shop}` : null; // a rebook reminder opens the shop's order screen on the customer's phone
   const vendor = idOf(d['vendorId']);
-  if (vendor) return app === 'customer' ? `/order/${vendor}` : null; // "a shop you follow" and "a new provider near you" alerts open that shop
+  if (vendor) return app === 'customer' ? `/order/${vendor}` : null; // "a shop you follow" and "a new vendor near you" alerts open that shop
+  if (d['screen'] === 'team' && app === 'vendor') return '/team'; // "a driver joined your Team"
   const request = idOf(d['requestId']);
   if (!request) return null;
   return app === 'customer' ? `/request/${request}` : '/requests';

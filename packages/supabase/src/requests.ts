@@ -53,7 +53,7 @@ export const createRequestsApi = (client: SupabaseClient) => ({
     return error ? failed(error) : ok(null);
   },
 
-  // ----- provider -----
+  // ----- vendor -----
   async openForVendor(): Promise<ApiResult<OpenRequestView[]>> {
     const { data, error } = await client.rpc('open_requests_for_vendor');
     if (error) return failed(error);

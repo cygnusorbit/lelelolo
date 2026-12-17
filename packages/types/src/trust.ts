@@ -8,7 +8,7 @@ export const canReschedule = (order: OrderView, nowMs: number, windowMinutes: nu
   order.bookedStartMs !== null && (order.status === 'requested' || order.status === 'accepted')
   && order.rescheduleCount < MAX_RESCHEDULES && order.bookedStartMs - nowMs >= windowMinutes * 60_000;
 
-/** The customer may report that the provider did not come, once the grace time after the booked start has passed. */
+/** The customer may report that the vendor did not come, once the grace time after the booked start has passed. */
 export const canReportNoShow = (order: OrderView, nowMs: number, graceMinutes: number): boolean =>
   order.bookedStartMs !== null && (order.status === 'accepted' || order.status === 'on_the_way') && nowMs >= order.bookedStartMs + graceMinutes * 60_000;
 

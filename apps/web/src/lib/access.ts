@@ -1,5 +1,6 @@
 export type Role = 'master' | 'franchise' | 'vendor' | 'customer' | 'driver' | 'affiliate';
-export type Area = 'master' | 'franchise';
+/** master: the Master only. franchise: franchise pages (the Master opens them too). staff: pages every staff member has for themselves (Theme). */
+export type Area = 'master' | 'franchise' | 'staff';
 
 /** Who may open which part of the website. The database enforces the same rules; this only picks pages and hides links. */
 export const canOpen = (role: Role | null, area: Area): boolean => (area === 'master' ? role === 'master' : role === 'master' || role === 'franchise');

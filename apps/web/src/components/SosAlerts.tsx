@@ -3,7 +3,7 @@ import { useState } from 'react';
 import type { SosAlertRow } from '@lelelolo/types';
 import { getClient } from '../lib/supabase';
 import { useAction, useLoad } from '../lib/useLoad';
-import { Button, Card, Field, H2, Muted, Notice, Row, Switch, Table } from './ui';
+import { Badge, Button, Card, Field, Muted, Notice, Row, Switch, Table } from './ui';
 
 type Person = { id: string; display_name: string | null; phone: string | null };
 const when = (iso: string) => new Date(iso).toLocaleString();
@@ -28,8 +28,7 @@ export const SosAlerts = () => {
   const who = (id: string) => { const p = (people.data ?? []).find((x) => x.id === id); return p ? `${p.display_name ?? 'No name'} ${p.phone ?? ''}`.trim() : 'Unknown'; };
   const close = (id: string) => { if (client) void run(() => client.rpc('close_sos', { p_id: id, p_note: notes[id] ?? '' }), 'Alert closed.', alerts.reload); };
   return (
-    <Card>
-      <H2>SOS alerts</H2>
+    <Card title="SOS alerts">
       <Muted>Someone pressed SOS in the app&apos;s Safety Centre. The app also offers them the police and ambulance numbers and a text to their emergency contacts. Call the person, then close the alert with a note.</Muted>
       <Switch label="Show closed alerts too" value={showClosed} onChange={setShowClosed} />
       <Row><Button label="Refresh" variant="secondary" onClick={() => { void alerts.reload(); }} disabled={busy} /></Row>
@@ -42,7 +41,7 @@ export const SosAlerts = () => {
         rows={(alerts.data ?? []).map((a) => [
           when(a.created_at), who(a.user_id),
           a.lat !== null && a.lng !== null ? <a key="map" href={`https://maps.google.com/?q=${a.lat},${a.lng}`} target="_blank" rel="noreferrer">Map</a> : 'Not shared',
-          a.order_id ? a.order_id.slice(0, 8) : '', a.status === 'open' ? 'Open' : `Closed ${a.handled_at ? when(a.handled_at) : ''}`,
+          a.order_id ? a.order_id.slice(0, 8) : '', a.status === 'open' ? <Badge key="status" tone="danger">Open</Badge> : <Badge key="status" tone="muted">{`Closed ${a.handled_at ? when(a.handled_at) : ''}`}</Badge>,
           a.status === 'open' ? <Field key="note" label="Note" value={notes[a.id] ?? ''} onChange={(v) => setNotes((n) => ({ ...n, [a.id]: v }))} maxLength={500} /> : a.note ?? '',
           a.status === 'open' ? <Button key="close" label="Close alert" onClick={() => close(a.id)} disabled={busy} /> : '',
         ])}

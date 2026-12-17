@@ -1,9 +1,17 @@
 import { describe, expect, it, vi } from 'vitest';
-import { allMessages, createTranslator, isLocale, languageName, loadPhoneLocale, loadSavedLocale, LOCALE_KEY, pickLocale, resolveLocale, saveLocale, savePhoneLocale, type TranslationKey } from './index';
+import { allMessages, createTranslator, isLocale, mayApplyCountryDefault, languageName, loadPhoneLocale, loadSavedLocale, LOCALE_KEY, pickLocale, resolveLocale, saveLocale, savePhoneLocale, type TranslationKey } from './index';
 
 const keys = Object.keys(allMessages.en) as TranslationKey[];
 const placeholders = (text: string) => [...text.matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map((m) => m[1]).sort();
 const THAI = /[฀-๿]/;
+
+describe('country default language', () => {
+  it('applies only when the person never picked a language and the phone setting did not change', () => {
+    expect(mayApplyCountryDefault({ chosen: false, phoneChanged: false })).toBe(true);
+    expect(mayApplyCountryDefault({ chosen: true, phoneChanged: false })).toBe(false);
+    expect(mayApplyCountryDefault({ chosen: false, phoneChanged: true })).toBe(false);
+  });
+});
 
 describe('message catalogs', () => {
   it('Thai has exactly the same keys as English', () => {

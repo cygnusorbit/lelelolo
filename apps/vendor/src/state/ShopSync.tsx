@@ -4,6 +4,7 @@ import { AppState } from 'react-native';
 import { shopPayload } from '@lelelolo/supabase';
 import { isBlankShop, type VendorAction, type VendorState } from '@lelelolo/vendor-core';
 import { useApis, useAuth } from './AuthProvider';
+import { useDriverMode, useDriverModeLoader } from './driverMode';
 
 const SAVE_DELAY_MS = 1500;
 const STATUS_POLL_MS = 30_000;
@@ -32,7 +33,9 @@ const signature = (s: VendorState): string => JSON.stringify({ ...shopPayload(s)
 export const useShopSync = (state: VendorState, dispatch: (a: VendorAction) => void, ready: boolean): ShopSync => {
   const { status, userId } = useAuth();
   const apis = useApis();
-  const enabled = status === 'signed_in' && apis !== null && userId !== null;
+  useDriverModeLoader();
+  const driverMode = useDriverMode(); // null = not a driver. A driver has no shop of their own, so nothing is saved for them.
+  const enabled = status === 'signed_in' && apis !== null && userId !== null && driverMode === null;
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const initialised = useRef<string | null>(null); // user id whose first load finished
@@ -126,7 +129,7 @@ export const useShopSync = (state: VendorState, dispatch: (a: VendorAction) => v
     return () => { clearInterval(timer); sub.remove(); };
   }, [enabled, apis, userId, dispatch]);
 
-  // While online and the app is open, tell the server this provider is still around (idle providers are set offline).
+  // While online and the app is open, tell the server this vendor is still around (idle vendors are set offline).
   useEffect(() => {
     if (!enabled || !apis || !state.online) return undefined;
     void apis.shop.heartbeat();

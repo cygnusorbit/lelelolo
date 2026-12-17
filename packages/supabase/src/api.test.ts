@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { createChatApi } from './chat';
 import { createOrdersApi } from './orders';
 import { createPhoneAuth, type AuthClient } from './auth';
+import { setCountrySettings } from '@lelelolo/types';
 
 const uuid = (n: number) => `123e4567-e89b-12d3-a456-42661417400${n}`;
 
@@ -64,8 +65,15 @@ describe('orders api', () => {
     expect((await api.proposeExtra(uuid(1), ' Pipe ', 2000)).ok).toBe(true);
     expect(spy).toHaveBeenCalledWith('insert', { order_id: uuid(1), description: 'Pipe', amount_minor: 2000 });
   });
-  it('reads the provider hours and falls back to the default time zone', async () => {
+  it('reads the vendor hours and falls back to the time zone of the Country', async () => {
+    setCountrySettings({ code: 'VN', currency: 'VND', language: 'en', timeZone: 'Asia/Ho_Chi_Minh', phoneCode: '+84', dateFormat: 'dmy', distanceUnit: 'km' });
     const { client } = fakeClient({ data: { shop_name: 'Shop', schedule: [{ weekday: 1, start: '08:00', end: '17:00' }], franchises: null } });
+    const r = await createOrdersApi(client).getBookingInfo(uuid(2));
+    setCountrySettings(null);
+    expect(r.ok && r.data.timeZone).toBe('Asia/Ho_Chi_Minh');
+  });
+  it('uses the time zone of the franchise when the database gives one', async () => {
+    const { client } = fakeClient({ data: { shop_name: 'Shop', schedule: [], franchises: { timezone: 'Asia/Bangkok' } } });
     const r = await createOrdersApi(client).getBookingInfo(uuid(2));
     expect(r.ok && r.data.timeZone).toBe('Asia/Bangkok');
   });

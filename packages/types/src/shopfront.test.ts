@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { PublicShopSchema, couponProblem, emptyCouponDraft, isSoldOut, sortBySection, toOfferFront, placeOrderRpcArgs, PlaceOrderInputSchema } from './index';
+import { OfferCardRowSchema, toOfferCard, PublicShopSchema, couponProblem, emptyCouponDraft, isSoldOut, sortBySection, toOfferFront, placeOrderRpcArgs, PlaceOrderInputSchema } from './index';
 
 const ID = '123e4567-e89b-12d3-a456-426614174001';
 const ID2 = '123e4567-e89b-12d3-a456-426614174002';
@@ -29,14 +29,20 @@ describe('shop front helpers', () => {
     expect(couponProblem(emptyCouponDraft)).toBe('shop.err.couponCode');
     expect(couponProblem({ ...emptyCouponDraft, code: 'SAVE10', value: '95' })).toBe('shop.err.couponValue');
     expect(couponProblem({ ...emptyCouponDraft, code: 'SAVE10', value: '10', maxUses: '0' })).toBe('shop.err.couponUses');
-    expect(couponProblem({ ...emptyCouponDraft, code: 'SAVE10', value: '10', minTotalBaht: '-5' })).toBe('shop.err.couponMin');
-    expect(couponProblem({ code: 'SAVE10', kind: 'amount', value: '50', minTotalBaht: '300', maxUses: '20' })).toBeNull();
+    expect(couponProblem({ ...emptyCouponDraft, code: 'SAVE10', value: '10', minTotalMajor: '-5' })).toBe('shop.err.couponMin');
+    expect(couponProblem({ code: 'SAVE10', kind: 'amount', value: '50', minTotalMajor: '300', maxUses: '20' })).toBeNull();
   });
   it('sends fulfilment and coupon with the order', () => {
     const parsed = PlaceOrderInputSchema.parse({ vendorId: ID, items: [{ offerId: ID2, quantity: 1 }], startMs: null, paymentMethod: 'cash', fulfilment: 'pickup', coupon: ' save10 ' });
     expect(placeOrderRpcArgs(parsed)).toMatchObject({ p_fulfilment: 'pickup', p_coupon: 'save10' });
     const plain = PlaceOrderInputSchema.parse({ vendorId: ID, items: [{ offerId: ID2, quantity: 1 }], startMs: null, paymentMethod: 'cash' });
     expect(placeOrderRpcArgs(plain)).toMatchObject({ p_fulfilment: 'at_my_place', p_coupon: null });
+  });
+  it('reads an Offer card row from the database', () => {
+    const row = { offer_id: ID, vendor_id: ID2, shop_name: 'Shop', title: 'Fix tap', price_minor: 30000, discount_price_minor: 20000, discount_ends_on: null, photo_path: null, discount_percent: 33, distance_m: 455 };
+    expect(toOfferCard(OfferCardRowSchema.parse(row))).toEqual({ offerId: ID, vendorId: ID2, shopName: 'Shop', title: 'Fix tap', priceMinor: 30000, payMinor: 20000, discountPercent: 33, photoPath: null, distanceM: 455 });
+    expect(toOfferCard(OfferCardRowSchema.parse({ ...row, distance_m: null, discount_percent: undefined })).distanceM).toBeNull();
+    expect(OfferCardRowSchema.safeParse({ ...row, discount_price_minor: 'x' }).success).toBe(false);
   });
   it('validates the public shop shape', () => {
     const shop = { id: ID, shop_name: 'Shop', description: null, address: null, comes_to_you: true, online: true, schedule: [], profile_photo_path: null, rating: null, sections: [], offers: [] };

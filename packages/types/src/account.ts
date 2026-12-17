@@ -6,10 +6,10 @@ import { paymentMethods, type PaymentMethodValue } from './domain';
 
 // ----- Profile -----
 export const ProfileRowSchema = z.object({
-  display_name: z.string().nullable(), phone: z.string().nullable(), email: z.string().nullable(), preferred_payment: z.enum(paymentMethods).nullable(),
+  display_name: z.string().nullable(), phone: z.string().nullable(), email: z.string().nullable(), preferred_payment: z.enum(paymentMethods).nullable(), avatar_path: z.string().nullable().optional(),
 });
-export type MyProfile = { name: string | null; phone: string | null; email: string | null; preferredPayment: PaymentMethodValue | null };
-export const toMyProfile = (r: z.infer<typeof ProfileRowSchema>): MyProfile => ({ name: r.display_name, phone: r.phone, email: r.email, preferredPayment: r.preferred_payment });
+export type MyProfile = { name: string | null; phone: string | null; email: string | null; preferredPayment: PaymentMethodValue | null; avatarPath: string | null };
+export const toMyProfile = (r: z.infer<typeof ProfileRowSchema>): MyProfile => ({ name: r.display_name, phone: r.phone, email: r.email, preferredPayment: r.preferred_payment, avatarPath: r.avatar_path ?? null });
 export type ProfileDraft = { name: string; email: string; preferredPayment: PaymentMethodValue | null };
 
 export const NAME_MAX = 60;
@@ -78,13 +78,14 @@ export type PromoAction = (typeof promoActions)[number];
 export const PromoRowSchema = z.object({
   id: z.string().uuid(), franchise_id: z.string().uuid().nullable(), title_en: z.string(), title_th: z.string(), body_en: z.string(), body_th: z.string(),
   action: z.enum(promoActions), category_id: z.string().uuid().nullable(), starts_at: z.string(), ends_at: z.string().nullable(), sort_order: z.number().int(), active: z.boolean(),
+  picture_en_path: z.string().nullish(), picture_th_path: z.string().nullish(), placement: z.enum(['promo', 'hero']).default('promo'),
 });
 export type PromoRow = z.infer<typeof PromoRowSchema>;
-export type PromoView = { id: string; title: string; body: string; action: PromoAction; categoryId: string | null };
+export type PromoView = { id: string; title: string; body: string; action: PromoAction; categoryId: string | null; placement: 'promo' | 'hero'; /** Path in the public promo-pictures bucket: the Thai picture in Thai when there is one, else the English one. */ picturePath: string | null };
 /** The promo in the phone's language. */
 export const toPromoView = (r: PromoRow): PromoView => {
   const thai = getActiveLocale() === 'th';
-  return { id: r.id, title: thai ? r.title_th : r.title_en, body: thai ? r.body_th : r.body_en, action: r.action, categoryId: r.category_id };
+  return { id: r.id, title: thai ? r.title_th : r.title_en, body: thai ? r.body_th : r.body_en, action: r.action, categoryId: r.category_id, placement: r.placement, picturePath: (thai ? r.picture_th_path : null) ?? r.picture_en_path ?? null };
 };
 
 // ----- SOS alerts (website) -----

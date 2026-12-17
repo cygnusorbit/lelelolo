@@ -8,26 +8,26 @@ const en: LegalText = {
   draftNote: 'DRAFT: this text is a working draft for the beta and has not been reviewed by a lawyer. It is not final legal advice and will change before the public launch.',
   sections: [
     { heading: '1. What the service is', body: [
-      'lelelolo is a platform where customers find independent providers near them (for example handymen, cleaners, dentists, lawyers and engineers), chat with them, book or order, and pay.',
-      'We are the platform. The service itself is given by the provider, who is responsible for it. We are not the employer, agent or insurer of any provider.',
+      'lelelolo is a platform where customers find independent vendors near them (for example handymen, cleaners, dentists, lawyers and engineers), chat with them, book or order, and pay.',
+      'We are the platform. The service itself is given by the vendor, who is responsible for it. We are not the employer, agent or insurer of any vendor.',
     ] },
     { heading: '2. Your account', body: [
       'You sign in with your phone number. Keep your phone and sign-in codes private. Tell us if you think someone else is using your account.',
-      'You must give true information. Providers must hold any licence or registration that the law needs for the work they offer.',
+      'You must give true information. Vendors must hold any licence or registration that the law needs for the work they offer.',
     ] },
     { heading: '3. Orders, prices and payment', body: [
-      'A provider sets their own prices. An order is an agreement between the customer and the provider. Extra charges must be agreed in the app before the work is done.',
+      'A vendor sets their own prices. An order is an agreement between the customer and the vendor. Extra charges must be agreed in the app before the work is done.',
       'During the beta, paid plans and platform fees are switched off. We will tell you before that changes.',
     ] },
     { heading: '4. How we expect people to behave', body: [
       'Be respectful. Do not harass, threaten, cheat or pretend to be someone else. Do not use the service for anything illegal or unsafe.',
-      'We may remove content, hide a provider, or close an account that breaks these rules. You can report or block a person from the app.',
+      'We may remove content, hide a vendor, or close an account that breaks these rules. You can report or block a person from the app.',
     ] },
     { heading: '5. Beta', body: [
       'The service is in beta: it may change, stop working for a while or lose features. Founding vendors may be promised a reward; the reward is described in the app and may be changed before it is given.',
     ] },
     { heading: '6. Responsibility', body: [
-      'We work to keep the service running, but we cannot promise it will always be available or free of errors. To the extent the law allows, we are not responsible for what providers or customers do, or for losses that come from using the service.',
+      'We work to keep the service running, but we cannot promise it will always be available or free of errors. To the extent the law allows, we are not responsible for what vendors or customers do, or for losses that come from using the service.',
     ] },
     { heading: '7. Ending your account', body: [
       'You can ask for your account and data to be deleted in Settings. We may close accounts that break these terms.',

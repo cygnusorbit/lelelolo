@@ -2,9 +2,9 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { messageText, translate } from '@lelelolo/i18n';
 import { z } from 'zod';
 import {
-  DEFAULT_TIME_ZONE, ExtraRowSchema, OrderItemRowSchema, OrderRowSchema, PlaceOrderInputSchema, ScheduleSlotSchema, placeOrderRpcArgs,
-  toExtraView, toItemView, toOrderView,
-  type ExtraView, type OrderItemView, type OrderStatus, type OrderView, type PlaceOrderInput, type ScheduleSlot, type TimeRange,
+  activeTimeZone, ExtraRowSchema, OrderItemRowSchema, OrderPeopleRowSchema, OrderRowSchema, PlaceOrderInputSchema, ScheduleSlotSchema, placeOrderRpcArgs,
+  toExtraView, toItemView, toOrderPeopleView, toOrderView,
+  type ExtraView, type OrderItemView, type OrderPeopleView, type OrderStatus, type OrderView, type PlaceOrderInput, type ScheduleSlot, type TimeRange,
 } from '@lelelolo/types';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
@@ -48,6 +48,20 @@ export const createOrdersApi = (client: SupabaseClient) => ({
     return ok({ order: toOrderView(order.data), items: items.data.map(toItemView), extras: extras.data.map(toExtraView) });
   },
 
+  /** Vendor: give an accepted order to a Team driver, or pass null to do it yourself (migration 0048). */
+  async assign(orderId: string, driverId: string | null): Promise<ApiResult<true>> {
+    const { error } = await client.rpc('assign_order', { p_order: orderId, p_driver: driverId });
+    return error ? failed(error) : ok(true);
+  },
+
+  /** The driver on an order, for the customer, vendor and driver; the customer's name, for the driver only. */
+  async people(orderId: string): Promise<ApiResult<OrderPeopleView>> {
+    const { data, error } = await client.rpc('order_people', { p_order: orderId });
+    if (error) return failed(error);
+    const parsed = OrderPeopleRowSchema.safeParse(data);
+    return parsed.success ? ok(toOrderPeopleView(parsed.data)) : unexpected();
+  },
+
   async setStatus(orderId: string, status: OrderStatus): Promise<ApiResult<true>> {
     const { data, error } = await client.from('orders').update({ status }).eq('id', orderId).select('id');
     if (error) return failed(error);
@@ -79,7 +93,7 @@ export const createOrdersApi = (client: SupabaseClient) => ({
     const { data, error } = await client.from('vendors').select('shop_name, schedule, franchises(timezone)').eq('id', vendorId).maybeSingle();
     if (error) return failed(error);
     const row = VendorBookingRow.safeParse(data);
-    return row.success ? ok({ shopName: row.data.shop_name, schedule: row.data.schedule, timeZone: row.data.franchises?.timezone ?? DEFAULT_TIME_ZONE }) : unexpected();
+    return row.success ? ok({ shopName: row.data.shop_name, schedule: row.data.schedule, timeZone: row.data.franchises?.timezone ?? activeTimeZone() }) : unexpected();
   },
 
   async busySlots(vendorId: string, fromMs: number, toMs: number): Promise<ApiResult<TimeRange[]>> {

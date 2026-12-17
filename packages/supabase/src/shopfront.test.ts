@@ -24,15 +24,15 @@ describe('shop front api', () => {
   it('turns baht into satang and keeps the percent as it is', async () => {
     const { client, spy } = fake({});
     const api = createShopFrontApi(client);
-    await api.saveCoupon(null, { code: ' save10 ', kind: 'percent', value: '10', minTotalBaht: '300', maxUses: '5' });
+    await api.saveCoupon(null, { code: ' save10 ', kind: 'percent', value: '10', minTotalMajor: '300', maxUses: '5' });
     expect(spy).toHaveBeenCalledWith('rpc', 'save_coupon', { p_id: null, p_code: 'save10', p_percent: 10, p_amount: null, p_min: 30000, p_max_uses: 5, p_expires: null, p_active: true });
-    await api.saveCoupon(null, { code: 'FLAT', kind: 'amount', value: '50', minTotalBaht: '', maxUses: '' }, false);
+    await api.saveCoupon(null, { code: 'FLAT', kind: 'amount', value: '50', minTotalMajor: '', maxUses: '' }, false);
     expect(spy).toHaveBeenLastCalledWith('rpc', 'save_coupon', { p_id: null, p_code: 'FLAT', p_percent: null, p_amount: 5000, p_min: 0, p_max_uses: null, p_expires: null, p_active: false });
   });
   it('does not call the server for a bad coupon or an empty section name', async () => {
     const { client, spy } = fake({});
     const api = createShopFrontApi(client);
-    expect((await api.saveCoupon(null, { code: 'x', kind: 'percent', value: '10', minTotalBaht: '', maxUses: '' })).ok).toBe(false);
+    expect((await api.saveCoupon(null, { code: 'x', kind: 'percent', value: '10', minTotalMajor: '', maxUses: '' })).ok).toBe(false);
     expect((await api.saveSection(null, '   ', 0)).ok).toBe(false);
     expect(spy).not.toHaveBeenCalled();
   });

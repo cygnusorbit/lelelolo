@@ -28,14 +28,14 @@ const Note = ({ text, danger = false }: { text: string; danger?: boolean }) => (
   <Text accessibilityLiveRegion="polite" style={{ ...nativeText.body, color: danger ? colors.danger : colors.textMuted }}>{text}</Text>
 );
 
-/** "Reliability 92% (11 done, 1 missed)" or a line for new providers. */
+/** "Reliability 92% (11 done, 1 missed)" or a line for new vendors. */
 export const ReliabilityBadge = ({ reliability }: { reliability: Reliability | null }) => {
   const t = useT();
   if (!reliability) return null;
   return <Note text={reliability.score === null ? t('trust.reliability.new') : t('trust.reliability', { score: reliability.score, done: reliability.doneCount, strikes: reliability.strikeCount })} />;
 };
 
-/** Customer: shows the private 4-digit code and the "Job done" button. Provider: asks for the code. */
+/** Customer: shows the private 4-digit code and the "Job done" button. Vendor: asks for the code. */
 export const CompletionCard = ({ role, order, code, onConfirm }: { role: 'customer' | 'vendor'; order: OrderView; code: string | null; onConfirm: (code?: string) => Promise<Outcome> }) => {
   const t = useT();
   const { run, busy, error } = useRun();
@@ -56,7 +56,7 @@ export const CompletionCard = ({ role, order, code, onConfirm }: { role: 'custom
         </>
       ) : (
         <>
-          <TextField label={t('trust.code.enter')} value={typed} onChangeText={setTyped} keyboardType="number-pad" maxLength={4} />
+          <TextField kind="integer" label={t('trust.code.enter')} value={typed} onChangeText={setTyped} keyboardType="number-pad" maxLength={4} />
           <Button label={t('trust.code.submit')} onPress={() => { void run(() => onConfirm(typed)); }} disabled={busy || !isCompletionCode(typed)} />
         </>
       )}
@@ -65,7 +65,7 @@ export const CompletionCard = ({ role, order, code, onConfirm }: { role: 'custom
   );
 };
 
-/** Payment is settled by both sides: the provider says "received", the customer confirms. */
+/** Payment is settled by both sides: the vendor says "received", the customer confirms. */
 export const PaymentCard = ({ role, order, onMark, onConfirm }: { role: 'customer' | 'vendor'; order: OrderView; onMark: () => Promise<Outcome>; onConfirm: () => Promise<Outcome> }) => {
   const t = useT();
   const { run, busy, error } = useRun();
@@ -83,7 +83,7 @@ export const PaymentCard = ({ role, order, onMark, onConfirm }: { role: 'custome
   );
 };
 
-/** The shows-up guarantee: the customer reports a provider who did not come, once the grace time has passed. */
+/** The shows-up guarantee: the customer reports a vendor who did not come, once the grace time has passed. */
 export const NoShowCard = ({ onReport }: { onReport: () => Promise<Outcome> }) => {
   const t = useT();
   const { run, busy, error } = useRun();

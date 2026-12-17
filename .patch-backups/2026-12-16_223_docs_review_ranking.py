@@ -1,0 +1,11 @@
+import sys, os
+sys.path.insert(0, os.path.dirname(__file__))
+from _patchlib import Patch
+p = Patch("223_docs_review_ranking")
+M = "docs/MASTER_PLAN.md"
+p.replace_once(M, "Still to build: badges such as \"Top rated in Bangkok\", leaderboards by category and territory, and Franchise pins.", "Review ranking is built too (migration 0063): weighted stars (recent and detailed reviews count more, a repeat reviewer counts half), a small bonus for replying to reviews, \"Most relevant\" reviews by helpful votes then photos then text, a **Top rated** badge for the best vendors in each category of each territory, and a **Leaderboard** on the Master's Ranking page. Still to build: a Leaderboard screen in the apps and for Franchise staff, and Franchise pins.")
+p.replace_once(M, "| **Ranking** (Master page),", "| **Top rated** (badge), **Leaderboard** | Customer app vendor cards show the Top rated badge; the Master's Ranking page has the Leaderboard by category and territory |\n| **Ranking** (Master page),")
+p.replace_once("docs/STATUS.md", "- Category pictures (patch 218,", "- Review ranking (patch 222, migration 0063, applied to TEST): weighted stars feed the vendor score (recency half-life, text and photo weight, repeat reviewer counts half), a reply bonus, Most relevant reviews prefer photos, a Top rated badge on vendor cards (best N per category and territory, enough reviews needed) and a Leaderboard on the Master's Ranking page. Not built: Leaderboard in the apps or for Franchise staff, Vendors seeing their own rank. Not verified on a phone or in a browser.\n- Category pictures (patch 218,")
+p.replace_once("docs/TEST_CHECKLIST.md", "77. [ ] Website, Admin, Ranking:", "78. [ ] Website, Admin, Ranking: with 3 or more reviews on a vendor, it shows Top rated in the table and the Leaderboard; the Customer app card shows \" · Top rated\". In a vendor's reviews, Most relevant lists helpful ones first, then ones with photos. Change the half-life and Save ranking; weighted stars change.\n77. [ ] Website, Admin, Ranking:")
+p.replace_once("readme.txt", "  == Unreleased (goes into the next major push) ==\n", "  == Unreleased (goes into the next major push) ==\n  2026-12-16  Review ranking (migration 0063): weighted stars, reply bonus, photo-first Most relevant reviews, Top rated badge and a Leaderboard on the Ranking page\n")
+p.apply()

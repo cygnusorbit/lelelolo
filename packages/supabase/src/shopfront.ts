@@ -3,13 +3,15 @@ import { z } from 'zod';
 import {
   CouponRowSchema, OfferFrontRowSchema, PublicInfoRowSchema, toShopPublicInfo, type ShopPublicInfo, PublicShopSchema, SectionRowSchema, couponProblem, toCouponView, toOfferFront, toSectionView,
   FavouriteRowSchema, toFavouriteView, type FavouriteAlerts, type FavouriteView,
+  CategoryPercentRowSchema, OfferCardRowSchema, OfferPercentRowSchema, toOfferCard, type OfferCard,
   type CouponDraft, type CouponView, type OfferFront, type PublicShop, type SectionView,
 } from '@lelelolo/types';
 import { translate } from '@lelelolo/i18n';
+import { majorToMinor } from '@lelelolo/types';
 import { MAX_PHOTO_BYTES, readWithFetch, type ReadFile } from './photos';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
-const OFFER_COLUMNS = 'id, title, price_minor, duration_minutes, section_id, stock, available';
+const OFFER_COLUMNS = 'id, title, price_minor, discount_price_minor, discount_ends_on, duration_minutes, section_id, stock, available, photo_path';
 
 /** The shop front: description and address, sections, stock, coupons, favourites and the public page data. */
 export const SHOP_IMAGE_BUCKET = 'vendor-photos';
@@ -29,7 +31,7 @@ export const createShopFrontApi = (client: SupabaseClient, readFile: ReadFile = 
       return parsed.success ? ok(toShopPublicInfo(parsed.data)) : unexpected();
     },
     imageUrl: (path: string): string => client.storage.from(SHOP_IMAGE_BUCKET).getPublicUrl(path).data.publicUrl,
-    /** Uploads a logo or banner into the provider's own folder and records it. Resolves to the stored path. */
+    /** Uploads a logo or banner into the vendor's own folder and records it. Resolves to the stored path. */
     async uploadImage(userId: string, kind: ShopImageKind, uri: string): Promise<ApiResult<string>> {
       let bytes: ArrayBuffer;
       try { bytes = await readFile(uri); } catch { return { ok: false, message: translate('photo.readFailedPick') }; }
@@ -41,6 +43,19 @@ export const createShopFrontApi = (client: SupabaseClient, readFile: ReadFile = 
       const { error } = await client.rpc('set_vendor_image', { p_kind: kind, p_path: path });
       return error ? failed(error) : ok(path);
     },
+    /** Uploads a picture for one service into the vendor's own folder and records it on that service. Resolves to the stored path. */
+    async uploadOfferPhoto(userId: string, offerId: string, uri: string): Promise<ApiResult<string>> {
+      let bytes: ArrayBuffer;
+      try { bytes = await readFile(uri); } catch { return { ok: false, message: translate('photo.readFailedPick') }; }
+      if (bytes.byteLength === 0) return { ok: false, message: translate('photo.empty') };
+      if (bytes.byteLength > MAX_PHOTO_BYTES) return { ok: false, message: translate('photo.tooLarge') };
+      const path = `${userId}/offer-${offerId.slice(0, 8)}-${Date.now()}.jpg`;
+      const up = await client.storage.from(SHOP_IMAGE_BUCKET).upload(path, bytes, { contentType: 'image/jpeg', upsert: true });
+      if (up.error) return { ok: false, message: translate('photo.uploadFailed') };
+      const { error } = await client.rpc('set_offer_photo', { p_offer: offerId, p_path: path });
+      return error ? failed(error) : ok(path);
+    },
+    clearOfferPhoto: (offerId: string): Promise<ApiResult<null>> => call('set_offer_photo', { p_offer: offerId, p_path: null }),
     clearImage: (kind: ShopImageKind): Promise<ApiResult<null>> => call('set_vendor_image', { p_kind: kind, p_path: null }),
     updateFront: (description: string, address: string, comesToYou: boolean): Promise<ApiResult<null>> =>
       call('update_shop_front', { p_description: description, p_address: address, p_comes_to_you: comesToYou }),
@@ -84,12 +99,49 @@ export const createShopFrontApi = (client: SupabaseClient, readFile: ReadFile = 
       if (problem) return { ok: false, message: translate(problem) };
       const value = Number(draft.value);
       return call('save_coupon', {
-        p_id: id, p_code: draft.code.trim(), p_percent: draft.kind === 'percent' ? value : null, p_amount: draft.kind === 'amount' ? value * 100 : null,
-        p_min: draft.minTotalBaht.trim() === '' ? 0 : Number(draft.minTotalBaht) * 100, p_max_uses: draft.maxUses.trim() === '' ? null : Number(draft.maxUses),
+        p_id: id, p_code: draft.code.trim(), p_percent: draft.kind === 'percent' ? value : null, p_amount: draft.kind === 'amount' ? majorToMinor(value) : null,
+        p_min: draft.minTotalMajor.trim() === '' ? 0 : majorToMinor(Number(draft.minTotalMajor)), p_max_uses: draft.maxUses.trim() === '' ? null : Number(draft.maxUses),
         p_expires: null, p_active: active,
       });
     },
 
+    /** The ids of this shop's best-selling services (sold twice or more, at most 3). */
+    async popularOffers(vendorId: string): Promise<ApiResult<string[]>> {
+      const { data, error } = await client.rpc('popular_offers', { p_vendor: vendorId });
+      if (error) return failed(error);
+      const parsed = z.array(z.object({ offer_id: z.string().uuid() })).safeParse(data);
+      return parsed.success ? ok(parsed.data.map((r) => r.offer_id)) : unexpected();
+    },
+    /** The ids of the shops with a coupon customers can use now (for the Offer tag). */
+    async shopsWithOffers(): Promise<ApiResult<string[]>> {
+      const { data, error } = await client.rpc('shops_with_offers');
+      if (error) return failed(error);
+      const parsed = z.array(z.object({ vendor_id: z.string().uuid() })).safeParse(data);
+      return parsed.success ? ok(parsed.data.map((r) => r.vendor_id)) : unexpected();
+    },
+    /** Offer cards: services with a live Discount price in the person's Country. The place only sorts by distance and is not stored. */
+    async offerCards(center: { lat: number; lng: number } | null, limit?: number): Promise<ApiResult<OfferCard[]>> {
+      const { data, error } = await client.rpc('offer_cards', { p_lat: center?.lat ?? null, p_lng: center?.lng ?? null, p_limit: limit ?? null });
+      if (error) return failed(error);
+      const parsed = z.array(OfferCardRowSchema).safeParse(data);
+      return parsed.success ? ok(parsed.data.map(toOfferCard)) : unexpected();
+    },
+    /** The biggest live discount percent per Vendor, for the Offer tag on Vendor cards. */
+    async offerPercents(): Promise<ApiResult<Record<string, number>>> {
+      const { data, error } = await client.rpc('vendor_offer_percents');
+      if (error) return failed(error);
+      const parsed = z.array(OfferPercentRowSchema).safeParse(data);
+      if (!parsed.success) return unexpected();
+      return ok(Object.fromEntries(parsed.data.filter((r) => r.percent !== null).map((r) => [r.vendor_id, r.percent as number])));
+    },
+    /** The biggest live discount percent per service (category), for the Service badge on Home. */
+    async categoryPercents(): Promise<ApiResult<Record<string, number>>> {
+      const { data, error } = await client.rpc('category_offer_percents');
+      if (error) return failed(error);
+      const parsed = z.array(CategoryPercentRowSchema).safeParse(data);
+      if (!parsed.success) return unexpected();
+      return ok(Object.fromEntries(parsed.data.filter((r) => r.percent !== null).map((r) => [r.category_id, r.percent as number])));
+    },
     setFavourite: (vendorId: string, on: boolean, notify = false): Promise<ApiResult<null>> => call('set_favourite', { p_vendor: vendorId, p_on: on, p_notify: notify }),
     async listFavourites(): Promise<ApiResult<FavouriteView[]>> {
       const { data, error } = await client.from('favourites').select('vendor_id, notify, notify_offer, notify_coupon');

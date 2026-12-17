@@ -117,6 +117,9 @@ const fixedColors = {
   sponsored: '#7C3AED',
   toggleOff: '#B8C0C7',
   toggleKnob: '#FFFFFF',
+  /** A QR code is always dark on light, whatever the theme, or phone cameras cannot read it. */
+  qrInk: '#000000',
+  qrPaper: '#FFFFFF',
 } as const;
 
 export type Colors = Palette & ReturnType<typeof derivedColors> & { readonly [K in keyof typeof fixedColors]: string };
@@ -227,11 +230,16 @@ export const fontFaceName = (family: FontFamilyKey, weight: FontWeightValue): st
 export const minHitArea = 44;
 export const sizes = {
   avatar: 96, pin: 44, toggleTrackWidth: 48, toggleTrackHeight: 28, toggleKnob: 22, sliderThumb: 24, sliderTrack: 4, labelColumn: 64, photo: 200, borderThin: 1, borderThick: 2,
-  tabIcon: 24, icon: 20, tile: 56, tileIcon: 26, railCard: 220, badge: 20, searchBar: 40, button: 56, buttonSmall: 32, chip: 36, listRow: 52, rowIcon: 36, phonePreview: 280, mapPoint: 24,
-  avatarSmall: 64, cardPhoto: 96, promoCard: 132, sosButton: 128,
+  tabIcon: 24, icon: 20, tile: 56, tileIcon: 26, serviceIcon: 40, railCard: 220, badge: 20, searchBar: 40, button: 56, buttonSmall: 32, chip: 36, listRow: 52, rowIcon: 36, phonePreview: 280, mapPoint: 24,
+  avatarSmall: 64, cardPhoto: 96, promoCard: 132, heroBanner: 160, sosButton: 128,
+  /** Widest a website page or dialog grows: sign-in form, narrow page, wide page, dialog. */
+  pageForm: 420, pageNarrow: 560, pageWide: 760, pageDialog: 820,
 } as const;
 
 export const tokens = { colors, spacing, radius, fontSizes, fontWeights, minHitArea, sizes } as const;
+
+// Website admin themes (Phase 29): page, cards, corners, shadow and font of the website. The accent stays the palette above.
+export * from './webThemes';
 export type Tokens = typeof tokens;
 
 // ===== Text roles. Every piece of text in the apps and on the website is one of these. A screen never picks a size, weight or colour by itself:

@@ -85,6 +85,45 @@ export const makeDb = async (): Promise<PGlite> => {
   await db.exec(migration('0036_auto_affiliate_payouts.sql'));
   await db.exec(migration('0037_unpaid_franchise_rule.sql'));
   await db.exec(migration('0038_app_typography.sql'));
+  await db.exec(migration('0039_translation_cache.sql'));
+  await db.exec(migration('0040_web_theme.sql'));
+  await db.exec(migration('0041_web_colours.sql'));
+  await db.exec(migration('0042_pin_web_colours_search_path.sql'));
+  await db.exec(migration('0043_category_icon.sql'));
+  await db.exec(migration('0044_category_groups.sql'));
+  await db.exec(migration('0045_payment_methods_switch.sql'));
+  await db.exec(migration('0046_team_drivers.sql'));
+  await db.exec(migration('0047_team_invite_preview.sql'));
+  await db.exec(migration('0048_assign_orders.sql'));
+  await db.exec(migration('0049_admin_drivers.sql'));
+  await db.exec(migration('0050_driver_push.sql'));
+  await db.exec(migration('0051_team_status.sql'));
+  await db.exec(migration('0052_driver_sos.sql'));
+  await db.exec(migration('0053_home_notification_prompt.sql'));
+  await db.exec(migration('0054_coin_vouchers.sql'));
+  await db.exec(migration('0055_ways_to_earn.sql'));
+  await db.exec(migration('0056_voucher_stock_left.sql'));
+  await db.exec(migration('0057_notices.sql'));
+  await db.exec(migration('0058_popular_and_offer_shops.sql'));
+  await db.exec(migration('0059_offer_photos.sql'));
+  await db.exec(migration('0060_profile_avatar.sql'));
+  await db.exec(migration('0061_category_icon_image.sql'));
+  await db.exec(migration('0062_vendor_ranking.sql'));
+  await db.exec(migration('0063_review_ranking.sql'));
+  await db.exec(migration('0064_member_tiers.sql'));
+  await db.exec(migration('0065_promo_banners.sql'));
+  await db.exec(migration('0066_sponsored_vendors.sql'));
+  await db.exec(migration('0067_countries.sql'));
+  await db.exec(migration('0068_country_language.sql'));
+  await db.exec(migration('0069_sponsored_country.sql'));
+  await db.exec(migration('0070_franchise_pins.sql'));
+  await db.exec(migration('0071_ranking_tuning.sql'));
+  await db.exec(migration('0072_country_settings.sql'));
+  await db.exec(migration('0073_discount_price.sql'));
+  await db.exec(migration('0074_offer_cards.sql'));
+  await db.exec(migration('0075_service_badges.sql'));
+  await db.exec(migration('0076_my_ranking.sql'));
+  await db.exec(migration('0077_road_route.sql'));
   await db.exec(`
     insert into franchises (id, name, is_master) values ('${ID.fA}','Franchise A',false),('${ID.fB}','Franchise B',false);
     insert into profiles (id, role, franchise_id, display_name, phone) values
@@ -96,7 +135,7 @@ export const makeDb = async (): Promise<PGlite> => {
       ('${ID.custA2}','customer','${ID.fA}','Cust A2','+665'),
       ('${ID.vendorB}','vendor','${ID.fB}','Vendor B','+666'),
       ('${ID.custB}','customer','${ID.fB}','Cust B','+667');
-    insert into categories (id, group_name, name) values ('${ID.cat}','Home services','Plumbing');
+    insert into categories (id, group_name, name) values ('${ID.cat}','Test services','Plumbing'); -- own group: a group may not hold two categories with the same name
     insert into vendors (id, franchise_id, shop_name, category_id, approved, published, online, lat, lng) values
       ('${ID.vendorA}','${ID.fA}','Shop A','${ID.cat}',true,true,true,13.75,100.5),
       ('${ID.vendorA2}','${ID.fA}','Shop A2 (offline)','${ID.cat}',true,true,false,13.76,100.5),

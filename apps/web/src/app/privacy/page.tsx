@@ -10,15 +10,15 @@ const en: LegalText = {
     { heading: '1. What we collect', body: [
       'Account: your phone number, name and profile photo if you add them, and your language.',
       'Using the service: orders, chat messages and photos you send, reviews, the places you save, and notifications.',
-      'Location: your position is read once when you ask for nearby results, or when a provider shares their live position for a job. We do not track you in the background and we do not keep a history of where you search from. A provider\'s shop position is shown on the map by design.',
-      'Provider documents: a provider may upload licences or identity documents so we can verify them. These are private and are seen only by the people who check them.',
+      'Location: your position is read once when you ask for nearby results, or when a vendor shares their live position for a job. We do not track you in the background and we do not keep a history of where you search from. A vendor\'s shop position is shown on the map by design.',
+      'Vendor documents: a vendor may upload licences or identity documents so we can verify them. These are private and are seen only by the people who check them.',
     ] },
     { heading: '2. Why we use it', body: [
-      'To run the service: show nearby providers, deliver your orders and messages, send notifications you chose, keep people safe, and prevent abuse and fraud.',
+      'To run the service: show nearby vendors, deliver your orders and messages, send notifications you chose, keep people safe, and prevent abuse and fraud.',
       'To improve the service, but only if you switch on anonymous usage counts. These counts contain no names, phone numbers, places or message text, and they are off unless you agree.',
     ] },
     { heading: '3. Who can see it', body: [
-      'The provider and the customer on an order can see each other\'s name, the order details and the chat. Other people see only a provider\'s public shop page.',
+      'The vendor and the customer on an order can see each other\'s name, the order details and the chat. Other people see only a vendor\'s public shop page.',
       'We use service providers to run the platform (for example our database host and a notification service). We do not sell your personal data.',
     ] },
     { heading: '4. Your choices and rights', body: [

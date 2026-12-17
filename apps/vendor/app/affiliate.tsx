@@ -4,7 +4,7 @@ import { useT } from '@lelelolo/i18n';
 import { useApis, useAuth } from '../src/state/AuthProvider';
 import { useVendor } from '../src/state/VendorProvider';
 
-/** Affiliate program (provider app): a provider whose shop is not approved yet can enter the code they were given; any provider can become an affiliate. */
+/** Affiliate program (vendor app): a vendor whose shop is not approved yet can enter the code they were given; any vendor can become an affiliate. */
 export default function Affiliate() {
   const t = useT();
   const router = useRouter();

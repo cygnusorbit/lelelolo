@@ -45,7 +45,7 @@ export const PhoneSignIn = ({ phoneAuth, role, termsUrl = null, privacyUrl = nul
 
   return sentTo === null ? (
     <>
-      <TextField label={translate('signin.phoneNumber')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="081 234 5678" error={error} />
+      <TextField kind="phone" label={translate('signin.phoneNumber')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="081 234 5678" error={error} />
       <Button label={busy ? translate('common.sending') : translate('signin.sendCode')} onPress={send} disabled={busy} />
       <Text style={{ ...nativeText.caption }}>{translate('signin.agree')}</Text>
       {termsUrl ? <Button label={translate('onb.terms.read')} variant="secondary" onPress={() => { void Linking.openURL(termsUrl); }} /> : null}
@@ -54,7 +54,7 @@ export const PhoneSignIn = ({ phoneAuth, role, termsUrl = null, privacyUrl = nul
   ) : (
     <>
       <Text style={{ ...nativeText.bodyMuted }}>{translate('signin.codeSentTo', { phone: sentTo })}</Text>
-      <TextField label={translate('signin.sixDigitLabel')} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} error={error} />
+      <TextField kind="integer" label={translate('signin.sixDigitLabel')} value={code} onChangeText={setCode} keyboardType="number-pad" maxLength={6} error={error} />
       <Button label={busy ? translate('signin.checking') : translate('signin.verify')} onPress={verify} disabled={busy} />
       <Button label={translate('signin.useDifferent')} variant="secondary" onPress={() => { setSentTo(null); setCode(''); setError(null); }} />
     </>

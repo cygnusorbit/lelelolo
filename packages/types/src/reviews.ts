@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { labelMap, messageText, translate } from '@lelelolo/i18n';
-import { DEFAULT_TIME_ZONE, formatLocalDateTime, utcOffsetMinutes } from './booking';
+import { formatLocalDateTime, utcOffsetMinutes } from './booking';
+import { activeTimeZone } from './countrySettings';
 
 // Limits match the database checks in 0012_reviews.sql.
 export const MAX_REVIEW_BODY = 2000;
@@ -77,8 +78,8 @@ export const toReviewView = (row: z.infer<typeof ReviewRowSchema>): ReviewView =
   hidden: row.status === 'hidden',
 });
 
-/** "Fri 11 Dec, 10:00" in shop time (Bangkok for now). */
-export const reviewDateText = (ms: number): string => formatLocalDateTime(ms, utcOffsetMinutes(DEFAULT_TIME_ZONE, ms));
+/** "Fri 11 Dec, 10:00" in the given time zone, otherwise the person's territory's. */
+export const reviewDateText = (ms: number, timeZone: string = activeTimeZone()): string => formatLocalDateTime(ms, utcOffsetMinutes(timeZone, ms));
 
 // ----- The numbers on a review profile -----
 export const RatingStatsRowSchema = z.object({

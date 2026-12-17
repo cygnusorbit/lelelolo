@@ -15,7 +15,7 @@ const PROBLEMS: Record<DispatchProblem, string> = {
   graceRange: 'The "running late" warning is 1 to 60 minutes after the booked time.',
 };
 
-/** Master: how Request now searches and rings providers, and when booked-slot reminders go out. */
+/** Master: how Request now searches and rings vendors, and when booked-slot reminders go out. */
 export default function AdminDispatch() {
   const client = getClient();
   const settings = useLoad<unknown>(async () => (client ? client.from('dispatch_settings').select('radius_1_m, radius_2_m, radius_3_m, widen_1_seconds, widen_2_seconds, leave_lead_minutes, late_grace_minutes').maybeSingle() : { data: null, error: { message: 'not connected' } }));
@@ -33,9 +33,8 @@ export default function AdminDispatch() {
   };
   return (
     <Shell area="master" title="Request now and reminders">
-      <Card>
-        <H2>How far a request searches</H2>
-        <Muted>When a customer sends a Request now, every approved, online provider of that category inside the first distance gets a ringing push straight away. The search then widens, and the providers who are newly in range get a push too. Nobody is rung twice for the same request. A request stays open for 10 minutes.</Muted>
+      <Card title="How far a request searches">
+        <Muted>When a customer sends a Request now, every approved, online vendor of that category inside the first distance gets a ringing push straight away. The search then widens, and the vendors who are newly in range get a push too. Nobody is rung twice for the same request. A request stays open for 10 minutes.</Muted>
         {settings.error ? <Notice kind="error">{settings.error}</Notice> : null}
         {form ? (
           <>
@@ -45,14 +44,14 @@ export default function AdminDispatch() {
               <Field label="Last distance (km)" value={form.radius3Km} onChange={(v) => set({ radius3Km: v })} inputMode="decimal" maxLength={6} />
             </Row>
             <Row>
-              <Field label="Widen to the second distance after (seconds)" value={form.widen1Seconds} onChange={(v) => set({ widen1Seconds: v })} inputMode="numeric" maxLength={3} />
-              <Field label="Widen to the last distance after (seconds)" value={form.widen2Seconds} onChange={(v) => set({ widen2Seconds: v })} inputMode="numeric" maxLength={3} />
+              <Field kind="integer" label="Widen to the second distance after (seconds)" value={form.widen1Seconds} onChange={(v) => set({ widen1Seconds: v })} inputMode="numeric" maxLength={3} />
+              <Field kind="integer" label="Widen to the last distance after (seconds)" value={form.widen2Seconds} onChange={(v) => set({ widen2Seconds: v })} inputMode="numeric" maxLength={3} />
             </Row>
             <H2>Booked-slot reminders</H2>
-            <Muted>The provider gets a "time to leave" reminder before an accepted booking starts. If the provider has still not tapped On my way after the start time and the grace below, the customer is warned that the provider may be late, and the provider is told too. Each is sent once per booking. The reminders are checked once a minute.</Muted>
+            <Muted>The vendor gets a "time to leave" reminder before an accepted booking starts. If the vendor has still not tapped On my way after the start time and the grace below, the customer is warned that the vendor may be late, and the vendor is told too. Each is sent once per booking. The reminders are checked once a minute.</Muted>
             <Row>
-              <Field label="Remind the provider this many minutes before" value={form.leaveLeadMinutes} onChange={(v) => set({ leaveLeadMinutes: v })} inputMode="numeric" maxLength={3} />
-              <Field label="Warn about lateness this many minutes after the start" value={form.lateGraceMinutes} onChange={(v) => set({ lateGraceMinutes: v })} inputMode="numeric" maxLength={2} />
+              <Field kind="integer" label="Remind the vendor this many minutes before" value={form.leaveLeadMinutes} onChange={(v) => set({ leaveLeadMinutes: v })} inputMode="numeric" maxLength={3} />
+              <Field kind="integer" label="Warn about lateness this many minutes after the start" value={form.lateGraceMinutes} onChange={(v) => set({ lateGraceMinutes: v })} inputMode="numeric" maxLength={2} />
             </Row>
             {problem ? <Notice kind="error">{problem}</Notice> : null}
             {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}

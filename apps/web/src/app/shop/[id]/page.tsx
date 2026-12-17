@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { PublicShopSchema, formatBaht, type PublicShop } from '@lelelolo/types';
+import { PublicShopSchema, formatMoney, type PublicShop } from '@lelelolo/types';
 import { getClient } from '../../../lib/supabase';
-import { radius, spacing, fontWeights } from '@lelelolo/tokens';
+import { radius, sizes, spacing, fontWeights } from '@lelelolo/tokens';
 import { readableOn } from '@lelelolo/types';
 import { H1, H2, Muted, Row, Stack, Card, Notice } from '../../../components/ui';
 
@@ -44,9 +44,9 @@ export default function ShopPage() {
       {shop.banner_path ? <img alt="" src={imageUrl(shop.banner_path)} style={{ width: '100%', maxHeight: 220, objectFit: 'cover', borderRadius: radius.md }} /> : null}
       {shop.theme_color ? <div style={{ background: shop.theme_color, color: readableOn(shop.theme_color), padding: spacing.md, borderRadius: radius.md, fontWeight: fontWeights.bold }}>{shop.shop_name}</div> : null}
       <Row>
-        {shop.logo_path ? <img alt="" src={imageUrl(shop.logo_path)} style={{ width: 64, height: 64, objectFit: 'cover', borderRadius: radius.pill }} /> : null}
+        {shop.logo_path ? <img alt="" src={imageUrl(shop.logo_path)} style={{ width: sizes.avatarSmall, height: sizes.avatarSmall, objectFit: 'cover', borderRadius: radius.pill }} /> : null}
         <H1>{shop.shop_name}</H1>
-        {shop.verified ? <Muted>✓ Verified provider</Muted> : null}
+        {shop.verified ? <Muted>✓ Verified vendor</Muted> : null}
         {shop.founding ? <Muted>★ Founding vendor</Muted> : null}
       </Row>
       <Muted>{shop.rating && shop.rating.average !== null ? `Rated ${shop.rating.average} out of 5 by ${shop.rating.count} customers` : 'No reviews yet'} · {shop.online ? 'Open now' : 'Closed right now'}</Muted>
@@ -55,11 +55,10 @@ export default function ShopPage() {
       {groups.map((g) => (
         <Card key={g.key}>
           <H2>{g.title}</H2>
-          {g.items.map((o) => <div key={o.id}>{o.title} · {formatBaht(o.price_minor)}{o.sold_out ? ' (sold out)' : ''}</div>)}
+          {g.items.map((o) => <div key={o.id}>{o.title} · {o.discount_price_minor != null ? <><b>{formatMoney(o.discount_price_minor)}</b> <s>{formatMoney(o.price_minor)}</s>{o.discount_percent ? ` -${o.discount_percent}%` : ''}</> : formatMoney(o.price_minor)}{o.sold_out ? ' (sold out)' : ''}</div>)}
         </Card>
       ))}
-      <Card>
-        <H2>Opening hours</H2>
+      <Card title="Opening hours">
         {shop.schedule.length === 0 ? <Muted>Not set yet.</Muted> : [...shop.schedule].sort((a, b) => a.weekday - b.weekday).map((s, i) => <div key={i}>{DAY[s.weekday]} {s.start} to {s.end}</div>)}
       </Card>
       <Muted>To order, open the lelelolo app and search for this shop.</Muted>

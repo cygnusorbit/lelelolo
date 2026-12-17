@@ -18,7 +18,7 @@ const Note = ({ text, danger = false }: { text: string; danger?: boolean }) => (
 );
 
 /** The notification centre: newest first, unread ones stand out. Tapping one opens the order or chat it is about. */
-export const NotificationList = ({ items, onOpen, onMarkAll }: { items: readonly NotificationView[] | null; onOpen: (n: NotificationView) => void; onMarkAll: () => void }) => {
+export const NotificationList = ({ items, onOpen, onMarkAll, onDelete }: { items: readonly NotificationView[] | null; onOpen: (n: NotificationView) => void; onMarkAll: () => void; onDelete?: (n: NotificationView) => void }) => {
   const t = useT();
   if (items === null) return <Note text={t('common.loading')} />;
   if (items.length === 0) return <EmptyState title={t('plat.notif.empty')} help={t('plat.notif.emptyHelp')} />;
@@ -31,6 +31,7 @@ export const NotificationList = ({ items, onOpen, onMarkAll }: { items: readonly
           {n.body !== '' ? <Text style={{ ...nativeText.bodyMuted }}>{n.body}</Text> : null}
           <Note text={notificationTimeText(n.createdAtMs)} />
           {n.orderId || n.conversationId ? <Button label={t('common.open')} variant="secondary" onPress={() => onOpen(n)} /> : null}
+          {onDelete ? <Button label={t('plat.notif.delete')} variant="secondary" onPress={() => onDelete(n)} /> : null}
         </Card>
       ))}
     </View>

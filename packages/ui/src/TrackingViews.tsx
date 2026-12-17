@@ -1,19 +1,21 @@
 import { Image, Text, View } from 'react-native';
 import { translate } from '@lelelolo/i18n';
 import { colors, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
-import { etaMinutes, formatAge, formatDistance, locationFreshness } from '@lelelolo/types';
+import { etaMinutes, formatAge, formatDistance, locationFreshness, roadMinutes } from '@lelelolo/types';
 import { Card } from './Card';
 
 export type TrackingCardProps = {
-  /** Straight-line distance from the provider to the customer, or null when not known. */
+  /** Straight-line distance from the vendor to the customer, or null when not known. */
   distanceM: number | null;
-  /** The provider's last position time, or null when nothing is shared yet. */
+  /** The vendor's last position time, or null when nothing is shared yet. */
   updatedAtMs: number | null;
   nowMs: number;
+  /** The road distance and time when a road route is known; the straight-line estimate is used when it is not. */
+  road?: { distanceM: number; seconds: number } | null;
 };
 
 /** "On the way": distance, a rough arrival time, and whether the position is live or last seen. */
-export const TrackingCard = ({ distanceM, updatedAtMs, nowMs }: TrackingCardProps) => {
+export const TrackingCard = ({ distanceM, updatedAtMs, nowMs, road }: TrackingCardProps) => {
   const live = updatedAtMs !== null && locationFreshness(updatedAtMs, nowMs) === 'live';
   return (
     <Card>
@@ -22,13 +24,13 @@ export const TrackingCard = ({ distanceM, updatedAtMs, nowMs }: TrackingCardProp
         <Text style={{ ...nativeText.bodyMuted }}>{translate('track.waiting')}</Text>
       ) : (
         <>
-          <Text style={{ ...nativeText.body }}>{translate('track.awayEta', { distance: formatDistance(distanceM), minutes: etaMinutes(distanceM) })}</Text>
+          <Text style={{ ...nativeText.body }}>{road ? translate('track.awayEta', { distance: formatDistance(road.distanceM), minutes: roadMinutes(road.seconds) }) : translate('track.awayEta', { distance: formatDistance(distanceM), minutes: etaMinutes(distanceM) })}</Text>
           <Text accessibilityLiveRegion="polite" style={{ ...nativeText.caption, color: live ? colors.success : colors.warning }}>
             {live ? translate('track.live') : translate('track.lastSeen', { age: formatAge(updatedAtMs, nowMs) })}
           </Text>
         </>
       )}
-      <Text style={{ ...nativeText.caption }}>{translate('track.estimate')}</Text>
+      <Text style={{ ...nativeText.caption }}>{translate(road ? 'track.estimateRoad' : 'track.estimate')}</Text>
     </Card>
   );
 };

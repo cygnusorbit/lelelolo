@@ -4,7 +4,7 @@ import { Chip } from './Chip';
 import { useT } from '@lelelolo/i18n';
 import { colors, minHitArea, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
 import {
-  dialable, formatBaht, lineChatUrl, initialOf, paymentLabel, paymentMethods, placeKindLabel, placeKinds, placeProblem, profileProblem, sortPlaces, sosMessage,
+  dialable, formatMoney, lineChatUrl, initialOf, paymentLabel, paymentMethods, placeKindLabel, placeKinds, placeProblem, profileProblem, sortPlaces, sosMessage,
   type AccountSettings, type Brand, type EmergencyContact, type FeedbackKind, type MyProfile, type PaymentMethodValue, type PlaceDraft, type PlaceKind,
   type PlatformActions, type ProfileDraft, type PromoView, type SavedPlace,
 } from '@lelelolo/types';
@@ -47,7 +47,7 @@ const useJob = () => {
 // ----- Account tab -----
 
 /** The top of the Account tab: round picture with the first letter, name, phone and "Edit profile". */
-export const ProfileHeader = ({ profile, onEdit }: { profile: MyProfile | null; onEdit: () => void }) => {
+export const ProfileHeader = ({ profile, onEdit, avatarUrl }: { profile: MyProfile | null; onEdit: () => void; avatarUrl?: string | null }) => {
   const t = useT();
   const name = profile?.name ?? null;
   return (
@@ -58,7 +58,7 @@ export const ProfileHeader = ({ profile, onEdit }: { profile: MyProfile | null; 
       style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: spacing.lg, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.primarySoft, opacity: pressed ? 0.85 : 1 })}
     >
       <View style={{ width: sizes.avatarSmall, height: sizes.avatarSmall, borderRadius: radius.pill, backgroundColor: colors.primaryInk, alignItems: 'center', justifyContent: 'center' }}>
-        {initialOf(name) ? <Text style={{ ...nativeText.h1, color: colors.onPrimaryInk }}>{initialOf(name)}</Text> : <AppIcon name="person" size={sizes.tileIcon} color={colors.onPrimaryInk} />}
+        {avatarUrl ? <Image accessibilityIgnoresInvertColors source={{ uri: avatarUrl }} style={{ width: sizes.avatarSmall, height: sizes.avatarSmall, borderRadius: radius.pill }} /> : initialOf(name) ? <Text style={{ ...nativeText.h1, color: colors.onPrimaryInk }}>{initialOf(name)}</Text> : <AppIcon name="person" size={sizes.tileIcon} color={colors.onPrimaryInk} />}
       </View>
       <View style={{ flex: 1, gap: spacing.xs }}>
         <Text numberOfLines={1} style={{ ...nativeText.h1 }}>{name ?? t('acct.addName')}</Text>
@@ -99,13 +99,13 @@ export const ProfileForm = ({ profile, onSave }: { profile: MyProfile; onSave: (
   };
   return (
     <View style={{ gap: spacing.lg }}>
-      <TextField label={t('acct.name')} value={name} onChangeText={setName} maxLength={60} />
+      <TextField kind="name" label={t('acct.name')} value={name} onChangeText={setName} maxLength={60} />
       <View style={{ gap: spacing.xs }}>
         <H3>{t('acct.phone')}</H3>
         <Text style={{ ...nativeText.bodyMuted }}>{profile.phone ?? '-'}</Text>
         <Note text={t('acct.phoneHelp')} />
       </View>
-      <TextField label={t('acct.email')} value={email} onChangeText={setEmail} keyboardType="email-address" maxLength={254} placeholder={t('acct.emailHint')} />
+      <TextField kind="email" label={t('acct.email')} value={email} onChangeText={setEmail} keyboardType="email-address" maxLength={254} placeholder={t('acct.emailHint')} />
       <View style={{ gap: spacing.sm }}>
         <H3>{t('acct.preferredPayment')}</H3>
         <Note text={t('acct.preferredPaymentHelp')} />
@@ -121,7 +121,7 @@ export const ProfileForm = ({ profile, onSave }: { profile: MyProfile; onSave: (
   );
 };
 
-/** The Grab-style wallet strip on Home: coins (with their baht value) and level, tap to open Rewards. */
+/** The Grab-style wallet strip on Home: coins (with their money value) and level, tap to open Rewards. */
 export const WalletStrip = ({ coins, valueMinor, level, onPress }: { coins: number; valueMinor: number | null; level: number; onPress: () => void }) => {
   const t = useT();
   const cell = (icon: IconName, top: string, bottom: string) => (
@@ -136,7 +136,7 @@ export const WalletStrip = ({ coins, valueMinor, level, onPress }: { coins: numb
     </View>
   );
   const coinsText = t('wallet.coins', { n: coins });
-  const valueText = valueMinor === null ? t('wallet.coinsLabel') : t('wallet.worth', { amount: formatBaht(valueMinor) });
+  const valueText = valueMinor === null ? t('wallet.coinsLabel') : t('wallet.worth', { amount: formatMoney(valueMinor) });
   return (
     <Pressable
       accessibilityRole="button"
@@ -152,7 +152,7 @@ export const WalletStrip = ({ coins, valueMinor, level, onPress }: { coins: numb
 };
 
 /** Promotions as swipeable cards, one per page, with dots underneath. */
-export const PromoCarousel = ({ promos, onOpen }: { promos: readonly PromoView[]; onOpen: (p: PromoView) => void }) => {
+export const PromoCarousel = ({ promos, onOpen, pictureUrl, hero = false }: { promos: readonly PromoView[]; onOpen: (p: PromoView) => void; pictureUrl?: (path: string) => string | null; hero?: boolean }) => {
   const t = useT();
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
@@ -164,7 +164,27 @@ export const PromoCarousel = ({ promos, onOpen }: { promos: readonly PromoView[]
     <View onLayout={(e: LayoutChangeEvent) => setWidth(e.nativeEvent.layout.width)} style={{ gap: spacing.sm }}>
       {width > 0 ? (
         <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={onScroll} accessibilityLabel={t('promo.carousel')}>
-          {promos.map((p) => (
+          {promos.map((p) => {
+            const picture = p.picturePath && pictureUrl ? pictureUrl(p.picturePath) : null;
+            if (picture) {
+              return (
+                <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.title}. ${p.body}`} onPress={() => onOpen(p)} style={({ pressed }) => ({ width, gap: spacing.sm, opacity: pressed ? 0.9 : 1 })}>
+                  <Image accessibilityIgnoresInvertColors source={{ uri: picture }} resizeMode="cover" style={{ width, height: hero ? sizes.heroBanner : sizes.promoCard, borderRadius: radius.lg, backgroundColor: colors.primarySoft }} />
+                  {hero ? (
+                    <>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+                        <Text numberOfLines={2} style={{ ...nativeText.h1, flexShrink: 1 }}>{p.title}</Text>
+                        <View style={{ width: sizes.buttonSmall, height: sizes.buttonSmall, borderRadius: radius.pill, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' }}>
+                          <AppIcon name="chevron-forward" color={colors.text} />
+                        </View>
+                      </View>
+                      {p.body !== '' ? <Text numberOfLines={2} style={{ ...nativeText.body }}>{p.body}</Text> : null}
+                    </>
+                  ) : null}
+                </Pressable>
+              );
+            }
+            return (
             <Pressable
               key={p.id}
               accessibilityRole="button"
@@ -181,7 +201,8 @@ export const PromoCarousel = ({ promos, onOpen }: { promos: readonly PromoView[]
                 <AppIcon name="arrow-forward" color={colors.onPrimaryInk} />
               </View>
             </Pressable>
-          ))}
+            );
+          })}
         </ScrollView>
       ) : null}
       {promos.length > 1 ? (
@@ -190,6 +211,31 @@ export const PromoCarousel = ({ promos, onOpen }: { promos: readonly PromoView[]
         </View>
       ) : null}
     </View>
+  );
+};
+
+/** Promotions as a sideways row of cards (Grab: the cards under the hero). A card with a picture shows the picture; the others show the title and text on the brand colour. */
+export const PromoRow = ({ promos, onOpen, pictureUrl }: { promos: readonly PromoView[]; onOpen: (p: PromoView) => void; pictureUrl?: (path: string) => string | null }) => {
+  const t = useT();
+  if (promos.length === 0) return null;
+  return (
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.md }} accessibilityLabel={t('promo.carousel')}>
+      {promos.map((p) => {
+        const picture = p.picturePath && pictureUrl ? pictureUrl(p.picturePath) : null;
+        return (
+          <Pressable key={p.id} accessibilityRole="button" accessibilityLabel={`${p.title}. ${p.body}`} onPress={() => onOpen(p)} style={({ pressed }) => ({ width: sizes.railCard, opacity: pressed ? 0.9 : 1 })}>
+            {picture ? (
+              <Image accessibilityIgnoresInvertColors source={{ uri: picture }} resizeMode="cover" style={{ width: sizes.railCard, height: sizes.promoCard, borderRadius: radius.lg, backgroundColor: colors.primarySoft }} />
+            ) : (
+              <View style={{ width: sizes.railCard, minHeight: sizes.promoCard, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.primaryInk, gap: spacing.xs }}>
+                <Text numberOfLines={2} style={{ ...nativeText.h2, color: colors.onPrimaryInk }}>{p.title}</Text>
+                {p.body !== '' ? <Text numberOfLines={3} style={{ ...nativeText.body, color: colors.onPrimaryInk }}>{p.body}</Text> : null}
+              </View>
+            )}
+          </Pressable>
+        );
+      })}
+    </ScrollView>
   );
 };
 
@@ -384,7 +430,7 @@ export const EmergencyContactsCard = ({ contacts, max, onSave, onDelete }: {
       {editing !== null ? (
         <View style={{ gap: spacing.sm }}>
           <TextField label={t('safety.contactName')} value={name} onChangeText={setName} maxLength={60} />
-          <TextField label={t('safety.contactPhone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={20} placeholder="081 234 5678" />
+          <TextField kind="phone" label={t('safety.contactPhone')} value={phone} onChangeText={setPhone} keyboardType="phone-pad" maxLength={20} placeholder="081 234 5678" />
           <Button label={job.busy ? t('common.saving') : t('common.save')} onPress={() => { void save(); }} disabled={job.busy || name.trim() === '' || phone.trim() === ''} />
           <Button label={t('common.cancel')} variant="secondary" onPress={() => setEditing(null)} />
         </View>

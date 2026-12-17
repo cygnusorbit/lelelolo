@@ -6,11 +6,16 @@ export const OfferDraftSchema = z.object({
   id: z.string().uuid().optional(), // set once the offer exists on the server
   title: z.string().trim().min(1, 'validation.addTitle').max(120),
   priceMinor: z.number().int().nonnegative(),
+  /** Discount price (below the Normal price) and the last day it applies (yyyy-mm-dd); both optional. */
+  discountPriceMinor: z.number().int().nonnegative().nullable().optional(),
+  discountEndsOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).nullable().optional(),
   priceIsFrom: z.boolean().default(false),
   durationMinutes: z.number().int().positive().max(24 * 60).optional(),
   serviceLocation: ServiceLocationSchema,
   paymentMethods: z.array(PaymentMethodSchema).min(1, 'validation.payMethod'),
   active: z.boolean().default(true),
+  /** Picture of the service (set with set_offer_photo, never sent by save_vendor_shop). */
+  photoPath: z.string().nullable().optional(),
 });
 export type OfferDraft = z.infer<typeof OfferDraftSchema>;
 

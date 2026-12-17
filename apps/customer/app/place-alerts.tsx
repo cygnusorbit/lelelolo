@@ -7,7 +7,7 @@ import { alertFor, placeAlertRadii, radiusFor, type PlaceAlert, type SavedPlace 
 import { Card, Chip, EmptyState, Screen, ToggleSwitch } from '@lelelolo/ui';
 import { useApis, useAuth, useCategories } from '../src/state/session';
 
-/** "Tell me when a new provider opens near my place": per saved place, a distance and a switch per type of provider. Off until switched on. */
+/** "Tell me when a new vendor opens near my place": per saved place, a distance and a switch per type of vendor. Off until switched on. */
 export default function PlaceAlerts() {
   const t = useT();
   const router = useRouter();

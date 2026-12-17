@@ -1,13 +1,13 @@
 'use client';
 import { useState } from 'react';
 import { Shell } from '../../../components/Shell';
-import { Button, Card, Field, H2, Muted, Notice, Row, Table } from '../../../components/ui';
+import { Button, Card, Field, Muted, Notice, Row, Table } from '../../../components/ui';
 import { getClient } from '../../../lib/supabase';
 import { useAction, useLoad } from '../../../lib/useLoad';
 
 type Pending = { id: string; label: string; path: string; created_at: string; vendors: { shop_name: string } | null };
 
-/** Provider documents waiting for a decision. Staff see their own franchise only (the database enforces it); the master sees all. */
+/** Vendor documents waiting for a decision. Staff see their own franchise only (the database enforces it); the master sees all. */
 export default function Verification() {
   const client = getClient();
   const queue = useLoad<Pending[]>(async () => (client
@@ -29,13 +29,12 @@ export default function Verification() {
   };
   const decide = (id: string, approve: boolean) =>
     run(async () => (client ? client.rpc('review_vendor_document', { p_document: id, p_approve: approve, p_reason: approve ? null : (reasons[id] ?? '').trim() }) : { error: { message: 'not connected' } }),
-      approve ? 'Document approved' : 'Document rejected. The provider was told why', queue.reload);
+      approve ? 'Document approved' : 'Document rejected. The vendor was told why', queue.reload);
 
   return (
     <Shell area="franchise" title="Verification">
-      <Card>
-        <H2>Documents to check</H2>
-        <Muted>Open each file, then approve it or reject it with a reason (3 to 200 characters) so the provider knows what to fix. When all required documents of a shop are approved, the shop gets a Verified badge.</Muted>
+      <Card title="Documents to check">
+        <Muted>Open each file, then approve it or reject it with a reason (3 to 200 characters) so the vendor knows what to fix. When all required documents of a shop are approved, the shop gets a Verified badge.</Muted>
         {queue.error ? <Notice kind="error">{queue.error}</Notice> : null}
         {openError ? <Notice kind="error">{openError}</Notice> : null}
         {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}

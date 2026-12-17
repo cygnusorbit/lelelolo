@@ -14,7 +14,7 @@ export const AUTO_TRANSLATE_KEY = 'lelelolo.autoTranslate';
 const BATCH_WAIT_MS = 60;
 
 /**
- * Grab's "AI Translate": text that providers typed is shown in the app language. On by default, the person can switch it off on the Language page.
+ * Grab's "AI Translate": text that vendors typed is shown in the app language. On by default, the person can switch it off on the Language page.
  * Pass `translate` null (no connection, or a screen without customers) and the feature is not available: nothing is requested and the switch is hidden.
  * Texts are asked for in small batches. If the service fails once, it is not asked again until the app restarts, and the original text stays.
  */
@@ -81,12 +81,12 @@ export const useAutoTranslateSetting = (): { available: boolean; enabled: boolea
   return { available, enabled, setEnabled };
 };
 
-/** The text in the app language when it has been translated, otherwise as the provider typed it. */
+/** The text in the app language when it has been translated, otherwise as the vendor typed it. */
 export const useAutoTranslated = (text: string): string => {
   const { enabled, lookup, request } = useContext(Context);
   useEffect(() => { request(text); }, [request, text]);
   return enabled ? lookup(text) ?? text : text;
 };
 
-/** A Text for provider-typed words (shop name, service title). Use it instead of Text for those. */
+/** A Text for vendor-typed words (shop name, service title). Use it instead of Text for those. */
 export const TranslatedText = ({ text, ...rest }: Omit<TextProps, 'children'> & { text: string }) => <Text {...rest}>{useAutoTranslated(text)}</Text>;

@@ -8,6 +8,7 @@ import { Button, Card, Field, H2, Muted, Notice, Row } from '../../../components
 import { getClient } from '../../../lib/supabase';
 import { useStyleScope } from '../../../lib/useStyleScope';
 import { useAction, useLoad } from '../../../lib/useLoad';
+import { themeVar } from '../../../lib/webTheme';
 
 type BrandRow = { name: string; display_name: string | null; logo_path: string | null; line_handle: string | null; invite_template_en: string | null; invite_template_th: string | null; territory: unknown };
 
@@ -63,18 +64,17 @@ export default function FranchiseBrand() {
       {scope.blocked}
       {scope.ready ? (
         <>
-          <Card>
-            <H2>Name and LINE account</H2>
-            <Muted>Customers and providers in {scope.label || 'your franchise'} see "name, powered by lelelolo" on their Account tab, and a Chat on LINE button in Help when a LINE account is set.</Muted>
+          <Card title="Name and LINE account">
+            <Muted>Customers and vendors in {scope.label || 'your franchise'} see "name, powered by lelelolo" on their Account tab, and a Chat on LINE button in Help when a LINE account is set.</Muted>
             {row.error ? <Notice kind="error">{row.error}</Notice> : null}
             {form ? (
               <>
                 <Row>
-                  <Field label="Display name" value={form.displayName} onChange={(v) => set({ displayName: v })} maxLength={60} />
+                  <Field kind="name" label="Display name" value={form.displayName} onChange={(v) => set({ displayName: v })} maxLength={60} />
                   <Field label="LINE Official Account" value={form.lineHandle} onChange={(v) => set({ lineHandle: v })} placeholder="@myshop" maxLength={41} />
                 </Row>
                 <H2>Invite messages</H2>
-                <Muted>Used by invitation campaigns to invite local providers. Leave empty to use the platform's wording.</Muted>
+                <Muted>Used by invitation campaigns to invite local vendors. Leave empty to use the platform's wording.</Muted>
                 <Field label="English" value={form.inviteEn} onChange={(v) => set({ inviteEn: v })} maxLength={400} />
                 <Field label="Thai" value={form.inviteTh} onChange={(v) => set({ inviteTh: v })} maxLength={400} />
                 {problem ? <Notice kind="error">{problem}</Notice> : null}
@@ -83,12 +83,11 @@ export default function FranchiseBrand() {
               </>
             ) : <Muted>Loading…</Muted>}
           </Card>
-          <Card>
-            <H2>Logo</H2>
+          <Card title="Logo">
             <Muted>A square PNG, JPG or WebP picture under 1 MB. It shows next to your name in the apps.</Muted>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             {logoUrl ? <img src={logoUrl} alt="Current logo" width={96} height={96} style={{ objectFit: 'contain' }} /> : <Muted>No logo yet.</Muted>}
-            <label style={{ ...textStyles.body, display: 'flex', flexDirection: 'column', gap: spacing.xs }}>
+            <label style={{ ...textStyles.body, color: themeVar.text, display: 'flex', flexDirection: 'column', gap: spacing.xs }}>
               <span>Choose a picture</span>
               <input type="file" accept="image/png,image/jpeg,image/webp" disabled={logo.busy} onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }} />
             </label>
@@ -96,8 +95,7 @@ export default function FranchiseBrand() {
             {logo.message ? <Notice kind={logo.message.kind}>{logo.message.text}</Notice> : null}
             <Row><Button label="Remove logo" variant="secondary" onClick={removeLogo} disabled={logo.busy || !row.data?.logo_path} /></Row>
           </Card>
-          <Card>
-            <H2>Your area</H2>
+          <Card title="Your area">
             <Muted>{ring.length > 0 ? 'The area where people join your franchise. The Master draws and changes it.' : 'The Master has not drawn your area yet.'}</Muted>
             {ring.length > 0 ? <TerritoryMap points={ring} height={300} /> : null}
           </Card>

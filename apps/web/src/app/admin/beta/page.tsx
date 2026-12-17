@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { BetaProgressSchema, progressText, targetReached } from '@lelelolo/types';
 import { Shell } from '../../../components/Shell';
-import { Area, Button, Card, Field, H2, Muted, Notice, Row, Switch } from '../../../components/ui';
+import { Area, Button, Card, Field, Muted, Notice, Row, Switch } from '../../../components/ui';
 import { getClient } from '../../../lib/supabase';
 import { useAction, useLoad } from '../../../lib/useLoad';
 
@@ -54,30 +54,28 @@ export default function Beta() {
   );
   return (
     <Shell area="master" title="Beta">
-      <Card>
-        <H2>Where the beta stands</H2>
+      <Card title="Where the beta stands">
         {progress.error ? <Notice kind="error">{progress.error}</Notice> : null}
         {p ? (
           <>
-            <Muted>{p.open_now ? 'The beta is open. New providers who are approved now become Founding vendors.' : 'The beta is closed. Providers approved now are not Founding vendors.'}</Muted>
-            {line('Live providers (approved and published)', p.vendors, p.targets.vendors)}
+            <Muted>{p.open_now ? 'The beta is open. New vendors who are approved now become Founding vendors.' : 'The beta is closed. Vendors approved now are not Founding vendors.'}</Muted>
+            {line('Live vendors (approved and published)', p.vendors, p.targets.vendors)}
             {line('Finished jobs', p.jobs, p.targets.jobs)}
             {line('Repeat customers (2 or more finished jobs)', p.repeat_customers, p.targets.repeat)}
             {line('Founding vendors', p.founding_vendors, null)}
           </>
         ) : null}
       </Card>
-      <Card>
-        <H2>Beta settings</H2>
+      <Card title="Beta settings">
         <Muted>While the beta is open, the apps and the website show a Beta label and a note that paid plans come later. The end date is the last open day. Closing the beta, or reaching the end date, removes the labels and stops new Founding vendors; the ones already given stay.</Muted>
         {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
         <Switch label={open ? 'The beta is open' : 'The beta is closed'} value={open} disabled={busy} onChange={setOpen} />
         <Row><Field label="Last open day (year-month-day, optional)" value={ends} onChange={setEnds} placeholder="2027-03-31" maxLength={10} /></Row>
         <Muted>Targets for deciding when to end the beta. Leave empty for no target.</Muted>
         <Row>
-          <Field label="Live providers" inputMode="numeric" value={vendors} onChange={setVendors} maxLength={6} />
-          <Field label="Finished jobs" inputMode="numeric" value={jobs} onChange={setJobs} maxLength={7} />
-          <Field label="Repeat customers" inputMode="numeric" value={repeat} onChange={setRepeat} maxLength={6} />
+          <Field kind="integer" label="Live vendors" inputMode="numeric" value={vendors} onChange={setVendors} maxLength={6} />
+          <Field kind="integer" label="Finished jobs" inputMode="numeric" value={jobs} onChange={setJobs} maxLength={7} />
+          <Field kind="integer" label="Repeat customers" inputMode="numeric" value={repeat} onChange={setRepeat} maxLength={6} />
         </Row>
         <Area label="Reward for Founding vendors after the beta (shown to them, up to 300 characters)" value={reward} onChange={setReward} rows={3} maxLength={300} />
         <Muted>The reward is only a promise shown to Founding vendors. Applying it (free Pro months, a discount) is done by hand when the beta ends.</Muted>

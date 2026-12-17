@@ -30,17 +30,17 @@ export const isRequestOpen = (r: Pick<RequestView, 'status' | 'expiresAtMs'>, no
 export const requestStatusText = (r: Pick<RequestView, 'status' | 'expiresAtMs'>, nowMs: number): string =>
   translate(r.status === 'matched' ? 'request.status.matched' : r.status === 'cancelled' ? 'order.status.cancelled' : isRequestOpen(r, nowMs) ? 'request.status.open' : 'request.status.expired');
 
-/** An offer from a provider, as the customer sees it. */
+/** An offer from a vendor, as the customer sees it. */
 export const OfferRowSchema = z.object({
   id: z.string().uuid(), vendor_id: z.string().uuid(), shop_name: z.string(), price_minor: z.number().int(), eta_minutes: z.number().int(),
   distance_m: z.number().nullable(), created_at: z.string(),
 });
 export type RequestOfferView = { id: string; vendorId: string; shopName: string; priceMinor: number; etaMinutes: number; distanceM: number | null };
 export const toOfferView = (r: z.infer<typeof OfferRowSchema>): RequestOfferView => ({
-  id: r.id, vendorId: r.vendor_id, shopName: r.shop_name.trim() === '' ? 'Provider' : r.shop_name, priceMinor: r.price_minor, etaMinutes: r.eta_minutes, distanceM: r.distance_m,
+  id: r.id, vendorId: r.vendor_id, shopName: r.shop_name.trim() === '' ? 'Vendor' : r.shop_name, priceMinor: r.price_minor, etaMinutes: r.eta_minutes, distanceM: r.distance_m,
 });
 
-/** A request as a provider sees it: rounded area only. */
+/** A request as a vendor sees it: rounded area only. */
 export const OpenRequestRowSchema = z.object({
   id: z.string().uuid(), category_id: z.string().uuid(), note: z.string(), budget_minor: z.number().int().nullable(),
   payment_method: PaymentMethodSchema, distance_m: z.number(), created_at: z.string(), expires_at: z.string(),
@@ -68,6 +68,6 @@ export const createRequestRpcArgs = (r: NewRequest) => ({
 });
 
 export const AnswerSchema = z.object({
-  priceMinor: z.number().int('validation.priceBaht').min(0, 'validation.priceBaht').max(100_000_000),
+  priceMinor: z.number().int('validation.price').min(0, 'validation.price').max(100_000_000),
   etaMinutes: z.number().int('validation.minutesWhole').min(1, 'validation.etaMin').max(600, 'validation.etaMax'),
 });

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-/** Category requirements, provider documents and the verified badge (Phase 21B, migration 0027). */
+/** Category requirements, vendor documents and the verified badge (Phase 21B, migration 0027). */
 export const MAX_DOCUMENT_BYTES = 5 * 1024 * 1024;
 export const MAX_DOCUMENTS_PER_CATEGORY = 8;
 export const MAX_DOCUMENT_NAME = 60;
@@ -8,7 +8,7 @@ export const MAX_DISCLAIMER = 500;
 export const PRIVACY_LEVELS = ['standard', 'private'] as const;
 export type PrivacyLevel = (typeof PRIVACY_LEVELS)[number];
 
-/** Photo or PDF types the provider may send. The extension of the stored file follows the type. */
+/** Photo or PDF types the vendor may send. The extension of the stored file follows the type. */
 export const DOCUMENT_TYPES: Readonly<Record<string, string>> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'application/pdf': 'pdf' };
 
 export type ReviewStatus = 'pending' | 'approved' | 'rejected';
@@ -21,7 +21,7 @@ export type DocumentView = { id: string; label: string; path: string; status: Re
 export const toDocumentView = (r: DocumentRow): DocumentView => ({ id: r.id, label: r.label, path: r.path, status: r.status, reason: r.reason });
 
 export type RequirementLine = { label: string; status: ReviewStatus | 'missing'; reason: string | null; documentId: string | null };
-/** One line per required document: what the provider has sent for it and where it stands. */
+/** One line per required document: what the vendor has sent for it and where it stands. */
 export const requirementLines = (required: readonly string[], docs: readonly DocumentView[]): RequirementLine[] =>
   required.map((label) => {
     const d = docs.find((x) => x.label === label);
@@ -42,7 +42,7 @@ export const parseDocumentList = (text: string): { ok: true; names: string[] } |
   return names.length > MAX_DOCUMENTS_PER_CATEGORY ? { ok: false, problem: 'count' } : { ok: true, names };
 };
 
-/** A file the provider picked: allowed type and size, and the name it will be stored under. */
+/** A file the vendor picked: allowed type and size, and the name it will be stored under. */
 export const checkDocumentFile = (type: string, bytes: number): { ok: true; ext: string } | { ok: false; problem: 'type' | 'size' | 'empty' } => {
   const ext = DOCUMENT_TYPES[type];
   if (!ext) return { ok: false, problem: 'type' };

@@ -20,7 +20,7 @@ export const useStyleScope = (area: 'platform' | 'franchise'): StyleScope => {
   const list = useLoad<FranchiseRow[]>(async () => (client ? client.from('franchises').select('id, name, plan').eq('is_master', false).order('name') : { data: null, error: { message: 'not connected' } }), area === 'franchise' && role !== null, role);
   const [picked, setPicked] = useState('');
 
-  if (area === 'platform') return { ready: role === 'master', franchiseId: null, label: 'Platform (every customer and provider)', picker: null, blocked: null };
+  if (area === 'platform') return { ready: role === 'master', franchiseId: null, label: 'Platform (every customer and vendor)', picker: null, blocked: null };
 
   const whiteLabel = (list.data ?? []).filter((f) => f.plan === 'white_label');
   const franchiseId = role === 'master' ? (picked || whiteLabel[0]?.id || null) : own;

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, spacing, nativeText } from '@lelelolo/tokens';
-import { emptyCouponDraft, formatBaht, sortBySection, type CouponDraft, type CouponView, type OfferFront, type SectionView } from '@lelelolo/types';
+import { currencyLabel, emptyCouponDraft, formatMoney, minorToPlain, sortBySection, type CouponDraft, type CouponView, type OfferFront, type SectionView } from '@lelelolo/types';
 import { Button, Card, Chip, confirmAction, H2, Screen, TextField, ToggleSwitch } from '@lelelolo/ui';
 import { ShopColour } from '../src/components/ShopColour';
 import { ShopImages } from '../src/components/ShopImages';
@@ -24,12 +24,12 @@ const ItemEditor = ({ offer, sections, onSave }: { offer: OfferFront; sections: 
   };
   return (
     <Card>
-      <Text style={{ ...nativeText.h3 }}>{offer.title} · {formatBaht(offer.priceMinor)}</Text>
+      <Text style={{ ...nativeText.h3 }}>{offer.title} · {formatMoney(offer.priceMinor)}</Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         <Chip label={t('shop.sections.none')} selected={sectionId === null} onPress={() => setSectionId(null)} />
         {sections.map((s) => <Chip key={s.id} label={s.title} selected={sectionId === s.id} onPress={() => setSectionId(s.id)} />)}
       </View>
-      <TextField label={t('shop.stock')} value={stock} onChangeText={setStock} keyboardType="number-pad" placeholder={t('shop.stock.hint')} maxLength={5} />
+      <TextField kind="integer" label={t('shop.stock')} value={stock} onChangeText={setStock} keyboardType="number-pad" placeholder={t('shop.stock.hint')} maxLength={5} />
       <ToggleSwitch label={t('shop.available')} value={available} onValueChange={setAvailable} />
       <Button label={t('shop.saveItem')} variant="secondary" onPress={() => { void save(); }} />
       {message ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.caption, color: message.bad ? colors.danger : colors.textMuted }}>{message.text}</Text> : null}
@@ -112,21 +112,21 @@ export default function ShopFront() {
       <Card>
         {coupons.length === 0 ? <Text style={{ ...nativeText.bodyMuted }}>{t('shop.coupons.none')}</Text> : coupons.map((c) => (
           <View key={c.id} style={{ gap: spacing.xs }}>
-            <Text style={{ ...nativeText.body }}>{t('shop.coupons.line', { code: c.code, what: c.percentOff !== null ? t('shop.coupons.pct', { n: c.percentOff }) : t('shop.coupons.baht', { n: (c.amountOffMinor ?? 0) / 100 }), used: c.usedCount })}</Text>
+            <Text style={{ ...nativeText.body }}>{t('shop.coupons.line', { code: c.code, what: c.percentOff !== null ? t('shop.coupons.pct', { n: c.percentOff }) : t('shop.coupons.money', { amount: formatMoney(c.amountOffMinor ?? 0) }), used: c.usedCount })}</Text>
             <ToggleSwitch label={t('shop.coupons.on')} value={c.active} onValueChange={(on) => {
               const kind = c.percentOff !== null ? 'percent' : 'amount';
-              void act(apis.shopFront.saveCoupon(c.id, { code: c.code, kind, value: String(c.percentOff ?? (c.amountOffMinor ?? 0) / 100), minTotalBaht: String(c.minTotalMinor / 100), maxUses: c.maxUses === null ? '' : String(c.maxUses) }, on));
+              void act(apis.shopFront.saveCoupon(c.id, { code: c.code, kind, value: String(c.percentOff ?? minorToPlain(c.amountOffMinor ?? 0)), minTotalMajor: minorToPlain(c.minTotalMinor), maxUses: c.maxUses === null ? '' : String(c.maxUses) }, on));
             }} />
           </View>
         ))}
         <TextField label={t('shop.coupons.code')} value={draft.code} onChangeText={(v) => setDraft({ ...draft, code: v.toUpperCase() })} maxLength={16} />
         <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           <Chip label={t('shop.coupons.percent')} selected={draft.kind === 'percent'} onPress={() => setDraft({ ...draft, kind: 'percent' })} />
-          <Chip label={t('shop.coupons.amount')} selected={draft.kind === 'amount'} onPress={() => setDraft({ ...draft, kind: 'amount' })} />
+          <Chip label={t('shop.coupons.amount', { currency: currencyLabel() })} selected={draft.kind === 'amount'} onPress={() => setDraft({ ...draft, kind: 'amount' })} />
         </View>
         <TextField label={t('shop.coupons.value')} value={draft.value} onChangeText={(v) => setDraft({ ...draft, value: v })} keyboardType="number-pad" maxLength={6} />
-        <TextField label={t('shop.coupons.min')} value={draft.minTotalBaht} onChangeText={(v) => setDraft({ ...draft, minTotalBaht: v })} keyboardType="number-pad" maxLength={6} />
-        <TextField label={t('shop.coupons.max')} value={draft.maxUses} onChangeText={(v) => setDraft({ ...draft, maxUses: v })} keyboardType="number-pad" maxLength={5} />
+        <TextField kind="integer" label={t('shop.coupons.min', { currency: currencyLabel() })} value={draft.minTotalMajor} onChangeText={(v) => setDraft({ ...draft, minTotalMajor: v })} keyboardType="number-pad" maxLength={6} />
+        <TextField kind="integer" label={t('shop.coupons.max')} value={draft.maxUses} onChangeText={(v) => setDraft({ ...draft, maxUses: v })} keyboardType="number-pad" maxLength={5} />
         <Button label={t('shop.coupons.add')} onPress={() => { void act(apis.shopFront.saveCoupon(null, draft), () => setDraft(emptyCouponDraft)); }} />
       </Card>
     </Screen>

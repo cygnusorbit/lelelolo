@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { reviewReasonLabel, reviewTagLabel, type ReviewReason } from '@lelelolo/types';
 import { Shell } from '../../../components/Shell';
-import { Button, Card, Field, H2, Muted, Notice, Row, Switch, Table } from '../../../components/ui';
+import { Button, Card, Field, Muted, Notice, Row, Switch, Table } from '../../../components/ui';
 import { getClient } from '../../../lib/supabase';
 import { useAction, useLoad } from '../../../lib/useLoad';
 import { useSession } from '../../../lib/useSession';
@@ -47,8 +47,7 @@ export default function ReviewsAdmin() {
 
   return (
     <Shell area="franchise" title="Reviews">
-      <Card>
-        <H2>Reported reviews</H2>
+      <Card title="Reported reviews">
         <Muted>Hide a review that breaks the rules; it disappears from the shop page and the shop's numbers. Keep it if the report is wrong.</Muted>
         {reports.error ? <Notice kind="error">{reports.error}</Notice> : null}
         {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
@@ -69,8 +68,7 @@ export default function ReviewsAdmin() {
         />
       </Card>
 
-      <Card>
-        <H2>Hidden reviews</H2>
+      <Card title="Hidden reviews">
         <Muted>The latest 50. Restoring a review puts it back on the shop page.</Muted>
         {hidden.error ? <Notice kind="error">{hidden.error}</Notice> : null}
         <Table
@@ -82,8 +80,7 @@ export default function ReviewsAdmin() {
       </Card>
 
       {isMaster ? (
-        <Card>
-          <H2>Review topics</H2>
+        <Card title="Review topics">
           <Muted>The topics customers can tick. Switching one off hides it from new reviews; old reviews keep it.</Muted>
           {tagList.error ? <Notice kind="error">{tagList.error}</Notice> : null}
           <Table

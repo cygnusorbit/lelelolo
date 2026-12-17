@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { TranslateTarget } from '@lelelolo/types';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
-/** Translates text that providers typed. The Edge Function keeps each translation, so asking again for the same text costs nothing. Without the service set up it fails and the screens keep the original text. */
+/** Translates text that vendors typed. The Edge Function keeps each translation, so asking again for the same text costs nothing. Without the service set up it fails and the screens keep the original text. */
 export const createTranslateApi = (client: SupabaseClient) => ({
   /** One translation per text, same order; null for a text the service could not give. */
   async translate(texts: readonly string[], target: TranslateTarget): Promise<ApiResult<(string | null)[]>> {

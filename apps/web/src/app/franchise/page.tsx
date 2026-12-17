@@ -10,7 +10,7 @@ import { useSession } from '../../lib/useSession';
 
 type Franchise = { id: string; name: string; is_master: boolean };
 
-/** Lean franchise dashboard: numbers and provider approval. Staff see their own franchise; the master can pick one. */
+/** Lean franchise dashboard: numbers and vendor approval. Staff see their own franchise; the master can pick one. */
 export default function FranchisePage() {
   const session = useSession();
   const client = getClient();

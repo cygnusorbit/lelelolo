@@ -1,7 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { spacing } from '@lelelolo/tokens';
+import { sizes, spacing } from '@lelelolo/tokens';
 import { friendlyOrderError } from '@lelelolo/types';
 import { Button, Card, Field, H1, Muted, Notice, Stack } from '../../components/ui';
 import { toE164 } from '../../lib/access';
@@ -35,20 +35,20 @@ export default function Login() {
   };
 
   return (
-    <main style={{ padding: spacing.xl, maxWidth: 420, margin: '0 auto' }}>
+    <main style={{ padding: spacing.xl, maxWidth: sizes.pageForm, margin: '0 auto' }}>
       <Card>
         <H1>Sign in</H1>
         <Muted>Lelelolo admin · Beta</Muted>
         <Muted>By signing in you agree to the <a href="/terms">terms</a> and the <a href="/privacy">privacy policy</a>.</Muted>
         {sent === null ? (
           <Stack>
-            <Field label="Phone number" value={phone} onChange={setPhone} type="tel" inputMode="tel" placeholder="081 234 5678" />
+            <Field kind="phone" label="Phone number" value={phone} onChange={setPhone} type="tel" inputMode="tel" placeholder="081 234 5678" />
             <Button label={busy ? 'Sending…' : 'Send code'} onClick={() => { void send(); }} disabled={busy} />
           </Stack>
         ) : (
           <Stack>
             <Muted>We sent a code to {sent}.</Muted>
-            <Field label="Code" value={code} onChange={setCode} inputMode="numeric" maxLength={8} />
+            <Field kind="integer" label="Code" value={code} onChange={setCode} inputMode="numeric" maxLength={8} />
             <Button label={busy ? 'Checking…' : 'Sign in'} onClick={() => { void verify(); }} disabled={busy || code.trim().length < 4} />
             <Button label="Use another number" variant="secondary" onClick={() => { setSent(null); setCode(''); }} />
           </Stack>

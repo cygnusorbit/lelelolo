@@ -1,7 +1,7 @@
 "use client";
 import { useState } from 'react';
 import { Shell } from '../../../components/Shell';
-import { Card, H2, Muted, Notice, Select, Table } from '../../../components/ui';
+import { Card, Muted, Notice, Select, Table } from '../../../components/ui';
 import { getClient } from '../../../lib/supabase';
 import { useFranchisePick } from '../../../lib/useFranchisePick';
 import { useLoad } from '../../../lib/useLoad';
@@ -19,9 +19,8 @@ export default function Demand() {
     <Shell area="franchise" title="Most wanted services">
       {picker}
       <Select label="Period" value={days} onChange={setDays} options={DAYS} />
-      <Card>
-        <H2>Looked for, nobody offered</H2>
-        <Muted>Recruit providers for the top lines first. Each search counts once per visit to an empty result.</Muted>
+      <Card title="Looked for, nobody offered">
+        <Muted>Recruit vendors for the top lines first. Each search counts once per visit to an empty result.</Muted>
         {rows.error ? <Notice kind="error">{rows.error}</Notice> : null}
         <Table head={['Service', 'Searches']} empty="No gaps recorded yet." loading={rows.loading}
           rows={(rows.data ?? []).map((r) => [r.category_name ?? r.term ?? 'Other', String(r.searches)])} />

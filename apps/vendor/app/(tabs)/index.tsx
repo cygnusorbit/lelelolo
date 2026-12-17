@@ -7,8 +7,11 @@ import { colors, luminance, radius, spacing, nativeText } from '@lelelolo/tokens
 import { VENDOR_WIDGETS, visibleWidgets } from '@lelelolo/types';
 import { Button, Card, HomeHeader, HomeSheet, MenuGroup, MenuRow, SectionHeader, ToggleSwitch } from '@lelelolo/ui';
 import { blockerText, publishBlockers, type PublishBlocker } from '@lelelolo/vendor-core';
+import { DriverHome } from '../../src/components/DriverHome';
+import { TeamJoinOffer } from '../../src/components/TeamJoinOffer';
 import { VendorWidgetView } from '../../src/home/VendorWidgets';
 import { useAuth, useHomeWidgets } from '../../src/state/AuthProvider';
+import { useDriverMode } from '../../src/state/driverMode';
 import { useVendor } from '../../src/state/VendorProvider';
 
 const FIX_ROUTE: Readonly<Record<PublishBlocker, '/profile' | '/catalog' | '/schedule'>> = {
@@ -16,12 +19,13 @@ const FIX_ROUTE: Readonly<Record<PublishBlocker, '/profile' | '/catalog' | '/sch
 };
 const APPROVAL_TEXT = labelMap({ draft: 'vh.approval.draft', pending: 'vh.approval.pending', approved: 'vh.approval.approved', rejected: 'vh.approval.rejected' });
 
-/** Provider home (Grab driver style): shop name and the big online switch on top, what is left to set up, then the admin's widgets. */
+/** Vendor home (Grab driver style): shop name and the big online switch on top, what is left to set up, then the admin's widgets. */
 export default function VendorHome() {
   const router = useRouter();
   const t = useT();
   const { status } = useAuth();
   const { state, sync } = useVendor();
+  const driver = useDriverMode();
   const widgets = visibleWidgets(useHomeWidgets('vendor'), VENDOR_WIDGETS);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -30,6 +34,7 @@ export default function VendorHome() {
     return () => setStatusBarStyle('auto');
   }, []));
   if (status === 'signed_out') return <Redirect href="/sign-in" />;
+  if (driver) return <DriverHome info={driver} />;
 
   const blockers = publishBlockers(state);
   const canSubmit = blockers.length === 0 && (state.approval === 'draft' || state.approval === 'rejected');
@@ -47,6 +52,7 @@ export default function VendorHome() {
       </HomeHeader>
       <HomeSheet>
         {status === 'unconfigured' ? <Card><Text style={{ ...nativeText.body }}>{t('vh.unconfigured')}</Text></Card> : null}
+        {status === 'signed_in' ? <TeamJoinOffer /> : null}
         {blockers.length > 0 ? (
           <View style={{ gap: spacing.md }}>
             <SectionHeader title={t('vh.toFinish')} />

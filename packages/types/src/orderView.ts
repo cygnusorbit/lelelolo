@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { labelMap, translate, type TranslationKey } from '@lelelolo/i18n';
-import { DEFAULT_TIME_ZONE, formatLocalDateTime, utcOffsetMinutes } from './booking';
+import { formatLocalDateTime, utcOffsetMinutes } from './booking';
+import { activeTimeZone } from './countrySettings';
 import { PaymentMethodSchema } from './domain';
 import { OrderStatusSchema, canTransition, type OrderStatus } from './orders';
 
@@ -24,6 +25,8 @@ export const OrderRowSchema = z.object({
   completion_method: z.string().nullable().optional(),
   vendor_paid_at: z.string().nullable().optional(),
   customer_paid_confirmed_at: z.string().nullable().optional(),
+  // Phase 36 (migration 0048). Optional so rows from an older database still read.
+  assigned_driver: z.string().uuid().nullable().optional(),
   franchises: z.object({ timezone: z.string() }).nullable().optional(), // from select('*, franchises(timezone)')
 });
 export const OrderItemRowSchema = z.object({
@@ -55,6 +58,8 @@ export type OrderView = {
   bookedStartMs: number | null; bookedEndMs: number | null; proofPhotoCount: number; createdAtMs: number; timeZone: string;
   cancelReason: string | null; rescheduleCount: number; completionConfirmed: boolean; completionMethod: 'code' | 'customer' | null;
   vendorMarkedPaid: boolean; paymentConfirmed: boolean;
+  /** The Team driver the vendor assigned, or null when the vendor does the job. */
+  assignedDriverId: string | null;
 };
 export type OrderItemView = { id: string; orderId: string; title: string; priceMinor: number; quantity: number };
 export type ExtraView = { id: string; orderId: string; description: string; amountMinor: number; status: (typeof extraStatuses)[number]; createdAtMs: number };
@@ -71,11 +76,12 @@ export const toOrderView = (row: z.infer<typeof OrderRowSchema>): OrderView => (
   lockedPriceMinor: row.locked_price_minor, approvedExtrasMinor: row.approved_extras_minor,
   totalMinor: row.locked_price_minor + row.approved_extras_minor, paymentMethod: row.payment_method,
   bookedStartMs: msOrNull(row.booked_start), bookedEndMs: msOrNull(row.booked_end),
-  proofPhotoCount: row.proof_photo_count, createdAtMs: ms(row.created_at), timeZone: row.franchises?.timezone ?? DEFAULT_TIME_ZONE,
+  proofPhotoCount: row.proof_photo_count, createdAtMs: ms(row.created_at), timeZone: row.franchises?.timezone ?? activeTimeZone(),
   cancelReason: row.cancel_reason ?? null, rescheduleCount: row.reschedule_count ?? 0,
   completionConfirmed: (row.completion_confirmed_at ?? null) !== null,
   completionMethod: row.completion_method === 'code' || row.completion_method === 'customer' ? row.completion_method : null,
   vendorMarkedPaid: (row.vendor_paid_at ?? null) !== null, paymentConfirmed: (row.customer_paid_confirmed_at ?? null) !== null,
+  assignedDriverId: row.assigned_driver ?? null,
 });
 export const toItemView = (row: z.infer<typeof OrderItemRowSchema>): OrderItemView => ({ id: row.id, orderId: row.order_id, title: row.title, priceMinor: row.price_minor, quantity: row.quantity });
 export const toExtraView = (row: z.infer<typeof ExtraRowSchema>): ExtraView => ({ id: row.id, orderId: row.order_id, description: row.description, amountMinor: row.amount_minor, status: row.status, createdAtMs: ms(row.created_at) });
@@ -94,15 +100,6 @@ const missingItems: Readonly<Record<string, TranslationKey>> = {
   'shop location': 'shopMissing.shopLocation', 'weekly hours': 'shopMissing.weeklyHours', 'a service or product': 'shopMissing.service',
 };
 const missingItem = (name: string): string => { const key = missingItems[name.trim().toLowerCase()]; return key ? translate(key) : name; };
-
-/** Whole baht without decimals, otherwise two decimals. Written by hand so it behaves the same on every phone. */
-export const formatBaht = (minor: number): string => {
-  const negative = minor < 0;
-  const abs = Math.abs(minor);
-  const whole = Math.floor(abs / 100).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  const cents = abs % 100;
-  return `${negative ? '-' : ''}฿${whole}${cents === 0 ? '' : `.${String(cents).padStart(2, '0')}`}`;
-};
 
 // ----- What each side may do next (the database enforces the same rules) -----
 export type OrderAction = { to: OrderStatus; label: string; blockedReason?: string };
@@ -125,9 +122,21 @@ export const vendorActions = (status: OrderStatus, proofPhotoCount: number): Ord
   return [...next[status]];
 };
 
-/** Turns database error text into words a customer or provider can act on. */
+/** A driver moves a job forward only: no Accept, Decline or Cancel (the vendor does those; the database enforces it, migration 0048). */
+export const driverActions = (status: OrderStatus, proofPhotoCount: number): OrderAction[] =>
+  vendorActions(status, proofPhotoCount).filter((a) => a.to !== 'cancelled' && a.to !== 'accepted');
+
+/** Turns database error text into words a customer or vendor can act on. */
 export const friendlyOrderError = (message: string): string => {
   const rules: readonly (readonly [RegExp, TranslationKey])[] = [
+    [/sold out/i, 'err.voucherSoldOut'],
+    [/not enough coins/i, 'err.notEnoughCoins'],
+    [/most of this voucher/i, 'err.voucherLimit'],
+    [/your own voucher/i, 'err.ownVoucher'],
+    [/voucher was already used/i, 'err.voucherUsed'],
+    [/voucher has expired/i, 'err.voucherExpired'],
+    [/only a vendor can do this/i, 'err.vendorsOnly'],
+    [/voucher not found/i, 'err.notFound'],
     [/already booked/i, 'err.slotTaken'],
     [/not working at that time/i, 'err.notWorking'],
     [/choose a time in the future/i, 'err.pastTime'],
@@ -300,11 +309,11 @@ export const friendlyOrderError = (message: string): string => {
   return translate(hit ? hit[1] : 'err.generic');
 };
 
-/** "Fri 11 Dec, 10:00" in the provider's time zone, or null for an order with no booked time. */
+/** "Fri 11 Dec, 10:00" in the vendor's time zone, or null for an order with no booked time. */
 export const formatOrderTime = (order: Pick<OrderView, 'bookedStartMs' | 'timeZone'>): string | null =>
   order.bookedStartMs === null ? null : formatLocalDateTime(order.bookedStartMs, utcOffsetMinutes(order.timeZone, order.bookedStartMs));
 
-/** The provider can add an extra charge while the job is active (matches enforce_extra_rules in 0003). */
+/** The vendor can add an extra charge while the job is active (matches enforce_extra_rules in 0003). */
 export const canProposeExtra = (status: OrderStatus): boolean => status === 'accepted' || status === 'on_the_way' || status === 'arrived' || status === 'started';
 
 /** Open jobs first (soonest booking first), then finished ones (newest first). */

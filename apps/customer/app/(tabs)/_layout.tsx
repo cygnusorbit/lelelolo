@@ -31,8 +31,8 @@ export default function CustomerTabs() {
       }}
     >
       <Tabs.Screen name="index" options={{ title: t('tab.home'), headerShown: false, tabBarIcon: tabIcon('home', 'home-outline') }} />
-      <Tabs.Screen name="activity" options={{ title: t('tab.activity'), tabBarIcon: tabIcon('receipt', 'receipt-outline') }} />
-      <Tabs.Screen name="messages" options={{ title: t('tab.messages'), tabBarIcon: tabIcon('chatbubbles', 'chatbubbles-outline'), tabBarBadge: unread > 0 ? (unread > 99 ? '99+' : unread) : undefined }} />
+      <Tabs.Screen name="activity" options={{ title: t('tab.activity'), headerShown: false, tabBarIcon: tabIcon('receipt', 'receipt-outline') }} />
+      <Tabs.Screen name="messages" options={{ title: t('tab.messages'), headerShown: false, tabBarIcon: tabIcon('chatbubbles', 'chatbubbles-outline'), tabBarBadge: unread > 0 ? (unread > 99 ? '99+' : unread) : undefined }} />
       <Tabs.Screen name="rewards" options={{ title: t('tab.rewards'), tabBarIcon: tabIcon('gift', 'gift-outline') }} />
       <Tabs.Screen name="account" options={{ title: t('tab.account'), tabBarIcon: tabIcon('person-circle', 'person-circle-outline') }} />
     </Tabs>

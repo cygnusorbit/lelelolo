@@ -1,0 +1,10 @@
+import sys, os
+sys.path.insert(0, os.path.dirname(__file__))
+from _patchlib import Patch
+p = Patch("227_docs_banners")
+M = "docs/MASTER_PLAN.md"
+p.replace_once(M, "| **Notices**, **Franchise notices** |", "| **Banners**, **Hero** (placement) | Website, Promos: a promo can carry a picture (English, and optionally Thai) and sit in the **Hero** spot, the big picture at the top of Customer Home, or in the Promo carousel. Franchise staff do the same for their own customers. The Hero shows where the Promos widget sits, so move that widget to the top in Home widgets. Named 2026-12-16 |\n| **Notices**, **Franchise notices** |")
+p.replace_once("docs/STATUS.md", "- Category pictures (patch 218,", "- Banners step 1 (patch 226, migration 0065, applied to TEST): a promo can have an English and an optional Thai picture and a Hero or Promo placement (website: Promos). A promo with a picture shows only the picture; a Hero with no picture shows as a normal card. The Hero shows where the Promos widget sits. Next steps not built yet: Sponsored vendors row, Country and Country theme. Not verified on a phone or in a browser.\n- Category pictures (patch 218,")
+p.replace_once("docs/TEST_CHECKLIST.md", "79. [ ] Customer app, Account:", "80. [ ] Website, Promos: edit a promo, set Where it shows to Hero banner, upload an English picture (and a Thai one), Save promo. Customer Home shows the picture big at the top of the Promos widget (move the widget to the top in Home widgets); the app in Thai shows the Thai picture, in English the English one. Remove picture goes back to the text card. A file over 1 MB or an SVG is refused. Franchise staff can do the same for their own promos.\n79. [ ] Customer app, Account:")
+p.replace_once("readme.txt", "  == Unreleased (goes into the next major push) ==\n", "  == Unreleased (goes into the next major push) ==\n  2026-12-16  Banners (migration 0065): promos can carry an English and Thai picture and a Hero placement at the top of Customer Home\n")
+p.apply()

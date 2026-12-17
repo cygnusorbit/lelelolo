@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { parseTerritory, ringProblem, subdomainProblem, type LatLng, type RingProblem, type SubdomainProblem } from '@lelelolo/types';
 import { Shell } from '../../../components/Shell';
 import { TerritoryMap } from '../../../components/TerritoryMap';
-import { Button, Card, Field, H2, Muted, Notice, Row, Select, Table } from '../../../components/ui';
+import { Button, Card, Field, Muted, Notice, Row, Select, Table } from '../../../components/ui';
 import { getClient } from '../../../lib/supabase';
 import { useAction, useLoad } from '../../../lib/useLoad';
 
@@ -21,7 +21,7 @@ const SUBDOMAIN_PROBLEMS: Record<SubdomainProblem, string> = {
   reserved: 'That word is reserved. Choose another.',
 };
 
-/** Master: each franchise's plan and web address, and the area on the map that decides which franchise a customer or provider belongs to. */
+/** Master: each franchise's plan and web address, and the area on the map that decides which franchise a customer or vendor belongs to. */
 export default function AdminTerritories() {
   const client = getClient();
   const list = useLoad<FranchiseRow[]>(async () => (client ? client.from('franchises').select('id, name, plan, subdomain, territory').eq('is_master', false).order('name') : { data: null, error: { message: 'not connected' } }));
@@ -58,16 +58,14 @@ export default function AdminTerritories() {
 
   return (
     <Shell area="master" title="Territories and plans">
-      <Card>
-        <H2>Franchise</H2>
-        <Muted>Each franchise has one area. Customers who open the app inside it join this franchise (unless they have an active order or request). Providers who save their shop location inside it join it too, until the shop is approved. Two areas can share a border but cannot overlap.</Muted>
+      <Card title="Franchise">
+        <Muted>Each franchise has one area. Customers who open the app inside it join this franchise (unless they have an active order or request). Vendors who save their shop location inside it join it too, until the shop is approved. Two areas can share a border but cannot overlap.</Muted>
         {list.error ? <Notice kind="error">{list.error}</Notice> : null}
         {franchises.length > 0 ? <Select label="Franchise" value={current?.id ?? ''} onChange={setPicked} options={franchises.map((f) => ({ value: f.id, label: f.name }))} /> : <Muted>{list.loading ? 'Loading…' : 'No franchises yet. Add one under Franchises and staff.'}</Muted>}
       </Card>
       {current ? (
         <>
-          <Card>
-            <H2>Plan and web address</H2>
+          <Card title="Plan and web address">
             <Muted>White-label franchises can set their own app colours, name, logo and LINE account. The web address (for example sukhumvit for sukhumvit.lelelolo.com) is saved for later; no pages use it yet.</Muted>
             <Row>
               <Select label="Plan" value={plan} onChange={(v) => setPlan(v === 'white_label' ? 'white_label' : 'standard')} options={[{ value: 'standard', label: 'Standard' }, { value: 'white_label', label: 'White-label' }]} />
@@ -76,8 +74,7 @@ export default function AdminTerritories() {
             {planAction.message ? <Notice kind={planAction.message.kind}>{planAction.message.text}</Notice> : null}
             <Row><Button label={planAction.busy ? 'Saving…' : 'Save plan'} onClick={savePlan} disabled={planAction.busy} /></Row>
           </Card>
-          <Card>
-            <H2>Area on the map</H2>
+          <Card title="Area on the map">
             <Muted>Click the map to add points around the area, in order. Drag a point to move it. Other franchises' areas are shown in grey.</Muted>
             <TerritoryMap points={points} onChange={setPoints} others={others} />
             <Muted>{points.length === 0 ? 'No points yet.' : `${points.length} point${points.length === 1 ? '' : 's'}.`}</Muted>
@@ -92,8 +89,7 @@ export default function AdminTerritories() {
           </Card>
         </>
       ) : null}
-      <Card>
-        <H2>All franchises</H2>
+      <Card title="All franchises">
         <Table head={['Name', 'Plan', 'Web address', 'Area']} empty="No franchises yet." loading={list.loading} rows={franchises.map((f) => [f.name, f.plan === 'white_label' ? 'White-label' : 'Standard', f.subdomain ?? '—', parseTerritory(f.territory) ? 'Drawn' : 'Not drawn'])} />
       </Card>
     </Shell>

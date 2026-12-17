@@ -4,8 +4,8 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import { sizes, spacing } from '@lelelolo/tokens';
-import { AffiliateSummarySchema, formatBaht, toAffiliateSummary, type AffiliateSummary } from '@lelelolo/types';
-import { Button, Card, H1, H2, Muted, Notice, Row, Stack, Table } from '../../components/ui';
+import { AffiliateSummarySchema, formatMoney, toAffiliateSummary, type AffiliateSummary } from '@lelelolo/types';
+import { Button, Card, H1, Muted, Notice, Row, Stack, Table } from '../../components/ui';
 import { getClient } from '../../lib/supabase';
 import { useSession } from '../../lib/useSession';
 
@@ -40,15 +40,14 @@ export default function AffiliateDashboard() {
 
   if (session.status === 'loading' || (session.status === 'signed_in' && s === null && !error)) return <main style={{ padding: spacing.xl }}><Muted>Loading…</Muted></main>;
   return (
-    <main style={{ padding: spacing.xl, maxWidth: 760, margin: '0 auto' }}>
+    <main style={{ padding: spacing.xl, maxWidth: sizes.pageWide, margin: '0 auto' }}>
       <Stack gap={spacing.lg}>
         <Row><H1>Affiliate program</H1><Button label="Sign out" variant="secondary" onClick={() => { void session.signOut(); }} /></Row>
         {error ? <Notice kind="error">{error}</Notice> : null}
         {s?.status === 'none' ? <Card><Muted>You are not an affiliate yet. Apply in the lelelolo app under Account, then Affiliate program.</Muted></Card> : null}
         {s && s.status !== 'none' ? (
           <>
-            <Card>
-              <H2>Your code: {s.code}</H2>
+            <Card title={`Your code: ${s.code}`}>
               {s.status === 'waiting' ? <Muted>Waiting for approval. Your code starts working once the team approves it.</Muted> : null}
               {link ? (
                 <>
@@ -59,16 +58,14 @@ export default function AffiliateDashboard() {
             </Card>
             {s.status === 'approved' ? (
               <>
-                <Card>
-                  <H2>Sign-ups and earnings</H2>
-                  <Muted>{`Providers: ${s.providers} · Franchises: ${s.franchises}. Commission waits ${s.refundWindowDays} days (refund window), is then approved and paid monthly.`}</Muted>
-                  <Table head={['Waiting', 'Approved', 'Paid']} empty="" rows={[[formatBaht(s.pendingMinor), formatBaht(s.approvedMinor), formatBaht(s.paidMinor)]]} />
+                <Card title="Sign-ups and earnings">
+                  <Muted>{`Vendors: ${s.providers} · Franchises: ${s.franchises}. Commission waits ${s.refundWindowDays} days (refund window), is then approved and paid monthly.`}</Muted>
+                  <Table head={['Waiting', 'Approved', 'Paid']} empty="" rows={[[formatMoney(s.pendingMinor), formatMoney(s.approvedMinor), formatMoney(s.paidMinor)]]} />
                 </Card>
-                <Card>
-                  <H2>Payouts</H2>
+                <Card title="Payouts">
                   {!s.hasPayoutDetails ? <Notice kind="info">Add your PromptPay or bank details in the app (Affiliate program) so we can pay you.</Notice> : null}
                   <Table head={['Month', 'Commission', 'Tax withheld', 'You receive', 'Status']} empty="No payouts yet."
-                    rows={s.payouts.map((p) => [p.period, formatBaht(p.grossMinor), formatBaht(p.withholdingMinor), formatBaht(p.netMinor), p.status === 'paid' ? 'Paid' : 'Due'])} />
+                    rows={s.payouts.map((p) => [p.period, formatMoney(p.grossMinor), formatMoney(p.withholdingMinor), formatMoney(p.netMinor), p.status === 'paid' ? 'Paid' : 'Due'])} />
                 </Card>
               </>
             ) : null}

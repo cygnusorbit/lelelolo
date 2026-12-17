@@ -98,6 +98,11 @@ def main(argv):
             else:
                 add("WARN", name + "/" + rel + " is missing: re-run .patch-backups/2026-12-10_01_session-memory-system.py")
 
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from check_names import run as run_names
+    for level, msg in run_names():
+        add(level, msg)
+
     failed = False
     for level, msg in results:
         if level == "FAIL":

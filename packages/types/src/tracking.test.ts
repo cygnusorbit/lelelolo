@@ -61,7 +61,7 @@ describe('request now rules', () => {
   });
   it('an offer without a shop name still has a readable name', () => {
     const v = toOfferView({ id: '123e4567-e89b-12d3-a456-426614174001', vendor_id: '123e4567-e89b-12d3-a456-426614174002', shop_name: ' ', price_minor: 1, eta_minutes: 5, distance_m: null, created_at: '' });
-    expect(v.shopName).toBe('Provider');
+    expect(v.shopName).toBe('Vendor');
   });
 });
 

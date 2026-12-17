@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { parsePalette, parseTypography, type Palette, type Typography } from '@lelelolo/tokens';
-import { AppearanceRowSchema, toPaletteInput, toTypographyInput, toWidgetSetting, TypographyRowSchema, WidgetRowSchema, type HomeApp, type WidgetSetting } from '@lelelolo/types';
+import { parseCountrySettings, type CountrySettings, AppearanceRowSchema, toPaletteInput, toTypographyInput, toWidgetSetting, TypographyRowSchema, WidgetRowSchema, type HomeApp, type WidgetSetting } from '@lelelolo/types';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
 export const createAppearanceApi = (client: SupabaseClient) => ({
@@ -13,6 +13,19 @@ export const createAppearanceApi = (client: SupabaseClient) => ({
     if (!rows.success) return unexpected();
     const first = rows.data[0];
     return ok(first ? parsePalette(toPaletteInput(first)) : null);
+  },
+  /** The language of this user's territory's Country, or null when the territory has no Country. */
+  async countryLanguage(): Promise<ApiResult<'en' | 'th' | null>> {
+    const { data, error } = await client.rpc('my_default_language');
+    if (error) return failed(error);
+    return data === 'en' || data === 'th' || data === null ? ok(data) : unexpected();
+  },
+  /** The currency, time zone, phone code, date format and distance unit of this person's Country (website: Admin, Country settings). */
+  async countrySettings(): Promise<ApiResult<CountrySettings>> {
+    const { data, error } = await client.rpc('my_country_settings');
+    if (error) return failed(error);
+    const parsed = parseCountrySettings(data);
+    return parsed ? ok(parsed) : unexpected();
   },
   /** The text settings (size, weight, font) for this user: their white-label franchise's, otherwise the platform's. null when none are stored or they fail the checks. */
   async typography(): Promise<ApiResult<Typography | null>> {
@@ -37,6 +50,13 @@ export type AppearanceApi = ReturnType<typeof createAppearanceApi>;
 export const paletteLoader = (client: SupabaseClient) => async (): Promise<Palette | null> => {
   await client.auth.getSession();
   const r = await createAppearanceApi(client).palette();
+  return r.ok ? r.data : null;
+};
+
+/** For CountrySettingsProvider: waits for the saved sign-in, then asks the server for the person's Country. */
+export const countrySettingsLoader = (client: SupabaseClient) => async (): Promise<CountrySettings | null> => {
+  await client.auth.getSession();
+  const r = await createAppearanceApi(client).countrySettings();
   return r.ok ? r.data : null;
 };
 

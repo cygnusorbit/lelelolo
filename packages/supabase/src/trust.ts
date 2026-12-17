@@ -13,7 +13,7 @@ export const createTrustApi = (client: SupabaseClient) => {
   return {
     reschedule: (orderId: string, startMs: number): Promise<ApiResult<null>> => call('reschedule_order', { p_order: orderId, p_start: new Date(startMs).toISOString() }),
     reportNoShow: (orderId: string): Promise<ApiResult<null>> => call('report_no_show', { p_order: orderId }),
-    /** The customer confirms "Job done" (no code), or the provider types the 4-digit code the customer reads out. */
+    /** The customer confirms "Job done" (no code), or the vendor types the 4-digit code the customer reads out. */
     async confirmCompletion(orderId: string, code?: string): Promise<ApiResult<null>> {
       if (code !== undefined && !isCompletionCode(code)) return { ok: false, message: translate('err.wrongCode') };
       return call('confirm_completion', { p_order: orderId, p_code: code === undefined ? null : code.trim() });

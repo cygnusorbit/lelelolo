@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createTranslator, setActiveTranslator, translate } from '@lelelolo/i18n';
 import { dialable, initialOf, placeProblem, profileProblem, sortPlaces, sosMessage, toPromoView, type PromoRow, type SavedPlace } from './account';
+import { LeaderRowSchema } from './rewardView';
 
 const P = (id: string, kind: SavedPlace['kind'], label: string): SavedPlace => ({ id, kind, label, address: '', note: '', location: { lat: 13.7, lng: 100.5 } });
 afterEach(() => setActiveTranslator('en', createTranslator('en')));
@@ -31,9 +32,19 @@ describe('account helpers', () => {
     expect(dialable('+66 81-234 5678')).toBe('+66812345678');
   });
   it('shows a promo in the phone\'s language', () => {
-    const row: PromoRow = { id: '00000000-0000-4000-8000-000000000001', franchise_id: null, title_en: 'Hi', title_th: 'สวัสดี', body_en: 'b', body_th: 'ข', action: 'rewards', category_id: null, starts_at: '', ends_at: null, sort_order: 0, active: true };
+    const row: PromoRow = { id: '00000000-0000-4000-8000-000000000001', franchise_id: null, title_en: 'Hi', title_th: 'สวัสดี', body_en: 'b', body_th: 'ข', action: 'rewards', category_id: null, starts_at: '', ends_at: null, sort_order: 0, active: true, placement: 'promo', picture_en_path: '00000000-0000-4000-8000-000000000001/en-1.png', picture_th_path: null };
     expect(toPromoView(row).title).toBe('Hi');
+    expect(toPromoView(row).picturePath).toBe('00000000-0000-4000-8000-000000000001/en-1.png'); // no Thai picture: the English one
     setActiveTranslator('th', createTranslator('th'));
     expect(toPromoView(row).title).toBe('สวัสดี');
+    expect(toPromoView({ ...row, picture_th_path: 'th.png' }).picturePath).toBe('th.png');
+  });
+});
+
+describe('LeaderRowSchema', () => {
+  it('reads a leaderboard row and turns stars sent as text into a number', () => {
+    const row = LeaderRowSchema.parse({ place: 1, vendor_id: '11111111-1111-4111-8111-111111111111', shop_name: 'Fix It', stars: '4.8', review_count: 12 });
+    expect(row.stars).toBe(4.8);
+    expect(LeaderRowSchema.safeParse({ place: 1, vendor_id: 'x', shop_name: 'a', stars: 5, review_count: 1 }).success).toBe(false);
   });
 });

@@ -4,7 +4,7 @@ import { CancelReasonNote, CompletionCard, DisputeCard, NoShowCard, PaymentCard,
 import { useApis } from '../state/session';
 import { Reschedule } from './Reschedule';
 
-/** Everything about trust on the customer's order screen: the provider's reliability, rescheduling, the no-show report, the completion code and payment. */
+/** Everything about trust on the customer's order screen: the vendor's reliability, rescheduling, the no-show report, the completion code and payment. */
 export const OrderTrust = ({ order, onChanged }: { order: OrderView; onChanged: () => void }) => {
   const apis = useApis();
   const [code, setCode] = useState<string | null>(null);

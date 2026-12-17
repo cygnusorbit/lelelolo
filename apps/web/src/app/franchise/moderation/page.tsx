@@ -1,7 +1,7 @@
 "use client";
 import { useState } from 'react';
 import { Shell } from '../../../components/Shell';
-import { Button, Card, Field, H2, Muted, Notice, Row, Table } from '../../../components/ui';
+import { Button, Card, Field, Muted, Notice, Row, Table } from '../../../components/ui';
 import { getClient } from '../../../lib/supabase';
 import { useAction, useLoad } from '../../../lib/useLoad';
 import { useSession } from '../../../lib/useSession';
@@ -36,8 +36,7 @@ export default function Moderation() {
     <Shell area="franchise" title="Moderation">
       {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
 
-      <Card>
-        <H2>Reported content</H2>
+      <Card title="Reported content">
         <Muted>Reports about people, services and messages. "Act" means you took action; "Dismiss" means nothing was wrong.</Muted>
         {reports.error ? <Notice kind="error">{reports.error}</Notice> : null}
         <Table head={['What', 'Why', 'Note', 'Reported', '']} empty="Nothing to review." loading={reports.loading}
@@ -48,16 +47,14 @@ export default function Moderation() {
             </Row>])} />
       </Card>
 
-      <Card>
-        <H2>Feedback and support</H2>
+      <Card title="Feedback and support">
         {feedback.error ? <Notice kind="error">{feedback.error}</Notice> : null}
         <Table head={['Type', 'Message', 'Where', 'Sent', '']} empty="Inbox is empty." loading={feedback.loading}
           rows={(feedback.data ?? []).map((f) => [f.kind, f.message, [f.app, f.screen].filter(Boolean).join(' / '), when(f.created_at),
             <Button key={f.id} label="Close" variant="secondary" disabled={busy} onClick={() => { void rpc('close_feedback', { p_id: f.id }, 'Closed', feedback.reload); }} />])} />
       </Card>
 
-      <Card>
-        <H2>Order disputes</H2>
+      <Card title="Order disputes">
         <Muted>While a dispute is open the rewards for that order stay on hold. Decide whether the rewards stand or are taken back.</Muted>
         <Field label="Note for the record (optional)" value={note} onChange={setNote} maxLength={500} />
         {disputes.error ? <Notice kind="error">{disputes.error}</Notice> : null}
@@ -69,8 +66,7 @@ export default function Moderation() {
             </Row>])} />
       </Card>
 
-      <Card>
-        <H2>Reward flags</H2>
+      <Card title="Reward flags">
         <Muted>Raised automatically when someone hits the daily reward limit or sends many invites.</Muted>
         {flags.error ? <Notice kind="error">{flags.error}</Notice> : null}
         <Table head={['Person', 'Why', 'Detail', 'When', '']} empty="No flags." loading={flags.loading}
@@ -79,8 +75,7 @@ export default function Moderation() {
       </Card>
 
       {isMaster ? (
-        <Card>
-          <H2>Account deletion requests</H2>
+        <Card title="Account deletion requests">
           <Muted>The shop is already hidden. Remove the sign-in account in the Supabase dashboard, then mark the request as done here.</Muted>
           {deletions.error ? <Notice kind="error">{deletions.error}</Notice> : null}
           <Table head={['Person', 'Asked', '']} empty="No requests." loading={deletions.loading}

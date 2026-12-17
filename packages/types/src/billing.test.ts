@@ -14,7 +14,9 @@ describe('billing types', () => {
   it('shows prices', () => {
     expect(formatPlanPrice(29900, 'THB')).toBe('฿299');
     expect(formatPlanPrice(29950, 'THB')).toBe('฿299.50');
-    expect(formatPlanPrice(1000, 'USD')).toBe('10.00 USD');
+    expect(formatPlanPrice(1000, 'USD')).toBe('$10');
+    expect(formatPlanPrice(1050, 'USD')).toBe('$10.50');
+    expect(formatPlanPrice(5000, 'JPY')).toBe('¥5,000');
   });
   it('reads the price the Master types', () => {
     expect(parsePriceInput('299')).toBe(29900);
@@ -59,7 +61,7 @@ describe('unpaid franchises', () => {
     expect(describeUnpaidStage({ unpaid_stage: 1, ...base })).toMatch(/did not go through/);
     expect(describeUnpaidStage({ unpaid_stage: 2, ...base })).toMatch(/After 14 days/);
     expect(describeUnpaidStage({ unpaid_stage: 3, ...base })).toMatch(/After 30 days/);
-    expect(describeUnpaidStage({ unpaid_stage: 4, ...base })).toMatch(/approving new providers/i);
+    expect(describeUnpaidStage({ unpaid_stage: 4, ...base })).toMatch(/approving new vendors/i);
     for (const stage of [3, 4]) expect(describeUnpaidStage({ unpaid_stage: stage, ...base })).toMatch(/not affected/);
   });
   it('old answers without the overdue fields read as nothing wrong', () => {

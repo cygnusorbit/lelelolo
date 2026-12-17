@@ -82,7 +82,7 @@ export const createCampaignApi = (client: SupabaseClient) => {
       return parsed.success ? ok(toInviteView(parsed.data)) : unexpected();
     },
     optOutInvite: (token: string): Promise<ApiResult<null>> => call('opt_out_invite', { p_token: token }),
-    /** A signed-in provider claims the invitation they opened. */
+    /** A signed-in vendor claims the invitation they opened. */
     claimInvite: (token: string): Promise<ApiResult<null>> => call('claim_invite', { p_token: token }),
   };
 };

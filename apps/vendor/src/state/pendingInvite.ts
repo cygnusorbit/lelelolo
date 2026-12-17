@@ -3,7 +3,7 @@ import { INVITE_TOKEN, parsePendingInvite, type PendingInvite } from '@lelelolo/
 
 const KEY = 'vendor.pendingInvite.v1';
 export { MAX_INVITE_TRIES } from '@lelelolo/types';
-/** Remembers an invitation opened from a link until the provider has signed in and set up their shop. */
+/** Remembers an invitation opened from a link until the vendor has signed in and set up their shop. */
 export const savePendingInvite = async (token: string): Promise<boolean> => {
   if (!INVITE_TOKEN.test(token)) return false;
   await AsyncStorage.setItem(KEY, JSON.stringify({ token, tries: 0 } satisfies PendingInvite));

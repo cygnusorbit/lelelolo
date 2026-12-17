@@ -38,7 +38,7 @@ export const createPhotosApi = (client: SupabaseClient, readFile: ReadFile = rea
   };
 
   return {
-    /** The provider adds a photo to an order. The server stamps who took it and counts proof photos. */
+    /** The vendor adds a photo to an order. The server stamps who took it and counts proof photos. */
     async uploadOrderPhoto(orderId: string, kind: PhotoKind, uri: string, at: { lat: number; lng: number } | null): Promise<ApiResult<null>> {
       const up = await upload(ORDER_PHOTO_BUCKET, orderId, uri);
       if (!up.ok) return up;

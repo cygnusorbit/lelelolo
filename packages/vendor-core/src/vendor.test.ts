@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { bahtToMinor, minorToBaht } from './money';
+import { setCountrySettings } from '@lelelolo/types';
+import { parseMoney, minorToMajor } from './money';
+
+setCountrySettings({ code: 'TH', currency: 'THB', language: 'th', timeZone: 'Asia/Bangkok', phoneCode: '+66', dateFormat: 'dmy', distanceUnit: 'km' });
 import { isValidOtp, toE164 } from './phone';
 import { canGoOnline, OfferDraftSchema, publishBlockers, shouldGoOffline, type ShopDraft } from './shop';
 import { addMinutes, closeDay, copyDayToAll, isValidSlot, normalizeSlots, openDay, setDay, slotsForDay } from './schedule';
@@ -29,19 +32,19 @@ describe('toE164', () => {
 
 describe('money', () => {
   it('parses baht to satang exactly', () => {
-    expect(bahtToMinor('350')).toBe(35000);
-    expect(bahtToMinor('350.5')).toBe(35050);
-    expect(bahtToMinor('1,200.05')).toBe(120005);
-    expect(bahtToMinor('฿99')).toBe(9900);
-    expect(bahtToMinor('0.1')).toBe(10);
+    expect(parseMoney('350')).toBe(35000);
+    expect(parseMoney('350.5')).toBe(35050);
+    expect(parseMoney('1,200.05')).toBe(120005);
+    expect(parseMoney('฿99')).toBe(9900);
+    expect(parseMoney('0.1')).toBe(10);
   });
   it('rejects junk and negatives', () => {
-    for (const bad of ['', 'abc', '-5', '1.234', '1..2', '12 34 x']) expect(bahtToMinor(bad), bad).toBeNull();
+    for (const bad of ['', 'abc', '-5', '1.234', '1..2', '12 34 x']) expect(parseMoney(bad), bad).toBeNull();
   });
   it('formats satang back to baht', () => {
-    expect(minorToBaht(35000)).toBe('350');
-    expect(minorToBaht(35050)).toBe('350.50');
-    expect(minorToBaht(120000)).toBe('1,200');
+    expect(minorToMajor(35000)).toBe('350');
+    expect(minorToMajor(35050)).toBe('350.50');
+    expect(minorToMajor(120000)).toBe('1,200');
   });
 });
 
