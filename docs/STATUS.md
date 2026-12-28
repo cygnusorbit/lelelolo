@@ -1,6 +1,6 @@
 # lelelolo — live status
 
-Last updated: 2026-12-28
+Last updated: 2026-12-29
 Current version: 0.0.13
 
 Read together with docs/MASTER_PLAN.md (the full design). Update this file at the end of every

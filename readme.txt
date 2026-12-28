@@ -15,8 +15,10 @@ LAYOUT
   packages/vendor-core Vendor rules: phone, money, schedule, publish checks, shop state reducer
   packages/supabase  Supabase client factory and phone-code sign-in (needs your TEST project keys in .env)
   packages/discovery Look Around logic: search, filters, category counts, sorting, pin clustering
+  packages/i18n      Languages and the apps' wording (language list, translator, phone-language rules; English and Thai stay built in)
   packages/db-tests  Security tests for the Supabase schema (run in an in-process Postgres)
-  supabase/migrations  SQL migrations. 0002 needs PostGIS (not covered by automated tests)
+  supabase/migrations  SQL migrations, 0001 to 0108. 0002 needs PostGIS (not covered by automated tests)
+  supabase/functions   Edge Functions (send-push, translate-messages, translate-app-wording, translate-text) and _shared helpers
 
 SETUP
   Needs Node 22 for Expo and pod install (Node 26 fails with "fetch failed"). With Homebrew: brew install node@22, then in each Terminal window:
@@ -24,16 +26,18 @@ SETUP
   cp .env.example .env     (fill the TEST Supabase project values, never production)
   npm install
   npm run typecheck
-  npm test
+  npm test                  (takes several minutes: the database tests build a whole database in memory)
   npm --workspace @lelelolo/customer run dev
-  npm --workspace @lelelolo/web run dev        (website; copy apps/web/.env.example to apps/web/.env.local first)
+  npm --workspace @lelelolo/web run dev        (website at http://localhost:3001; copy apps/web/.env.example to apps/web/.env.local first)
 
 TRYING IT AGAINST SUPABASE (TEST project only)
-  1. Run supabase/migrations 0001 to 0007 in order (0002 needs PostGIS).
+  1. Run supabase/migrations in number order, 0001 to 0108 (0002 needs PostGIS). Migration 0106 drops the old Thai columns and is applied only when you decide.
+     supabase/setup/all_migrations.sql is built by scripts/build-supabase-setup.sh and may be out of date: rebuild it after new migrations.
   2. Insert one franchise (is_master false, for example "Bangkok") and, after signing in once with your phone, set your own profile to role 'master' in the SQL editor.
-  3. On the website: Franchises and staff -> add franchise staff; Categories -> check "Request now" on urgent services; Rewards -> Set up coins, then add rules.
+  3. On the website: Franchises and staff -> add franchise staff; Categories -> switch on "Request now" for urgent services; Rewards -> Set up coins, then add rules.
   4. In the vendor app: fill the shop and press "Send for approval"; approve it on the website (franchise dashboard).
   5. Idle providers are set offline by function app.expire_idle_vendors(minutes). Migration 0006 schedules it with pg_cron if the extension exists; otherwise schedule it yourself (every minute, for example 20).
+  6. Translations: on the website open Look and feel > Translation service, choose Claude or OpenAI and paste its key yourself (never in chat or in a file), then use Translate all on Message templates and App wording. Without a saved key the old Supabase secret ANTHROPIC_API_KEY still works for Claude.
 
 RULES
   - Toggle-slide buttons, not check marks.
@@ -42,51 +46,50 @@ RULES
   - Update this changelog BEFORE every git push.
 
 CHANGELOG
+  == Unreleased (goes into the next major push) ==
+  2026-12-29  Tidy readme changelog, fix duplicate changelog lines
   == 0.0.13 (released 2026-12-28) ==
+    [Translation service]
+  2026-12-28  Key box: a saved key shows inside the box as bullets plus its last 4 letters; click the box to type a new key (patches 286-288, apps/web TranslationServiceManager).
+  2026-12-28  Translation service (step 5f, migration 0108, written directly): new page Admin > Translation service. The Master picks Claude or OpenAI, sets its model and pastes its key. The key is saved encrypted (Supabase Vault), never shown again (only Key set and the last 4 letters) and read only by the server. The three translate functions use the chosen service (the old Supabase secret ANTHROPIC_API_KEY still works for Claude). Redeploy translate-messages, translate-app-wording and translate-text.
+    [Message templates (step 5e)]
+  2026-12-28  Invitation messages and the /invite page (5e-5, migration 0107, applied to TEST): the invitation, reminder, nudge, live and tip messages, the "Stop these messages" line and every /invite page text are now message templates, so each switched-on language can have them (English and Thai read as before; other languages show English until written). A campaign's own message and the franchise's message still win.
+  2026-12-28  Thai copies removed from notifications and the push queue (5e-4, migration 0106 WRITTEN, NOT yet applied to TEST): Thai now comes only from message templates and notice translations. The apps, send-push and tests no longer read the old columns. Send notice ignores its two Thai arguments.
+  2026-12-28  Translate all for messages (5e-3d): fills every message that still shows English in the chosen language, never replaces a text a person wrote (new function translate-messages; it must be deployed).
+  2026-12-28  Message templates page (5e-3c, Look and feel): the Master edits the English text of every message and writes it in each language, keeping the {values} each message needs.
+  2026-12-28  Inbox in the person's language (5e-3b): the Customer and Vendor apps show a template message in the person's own language (other than English), and the stored text when no translation exists.
+  2026-12-28  Messages readable in any language (5e-3a): a message from a template can be read in the person's own language (new function my_notification_texts) and push messages go out in the phone's language. Apps follow in the next step.
+  2026-12-28  App messages moved to templates, same wording (5e-2b): driver and Team (New job, Job taken off you, Driver joined your Team; all app messages now use templates); unpaid franchise plan and SOS alert (SOS stays an in-app notice); payouts and documents (payout being prepared, payout paid, document approved/rejected); Pro and franchise billing (Pro on, Pro granted, payment failed, franchise plan); favourites and alerts (shop-open, coupon, offer, new-provider, rebook, invite); Request now and dispatch (new-offer, job-nearby, running-late).
+  2026-12-19  Orders and chat messages (5e-2b): order, chat, reschedule and problem-report messages now come from templates, same wording.
+  2026-12-19  30 system messages stored as templates with their English and Thai texts, ready to move to any language (5e-2a). Nothing changes for people yet.
+  2026-12-19  Groundwork for messages in any language (5e-1): message templates and a Master-only way to write them. Nothing changes for people yet.
+    [Translations and languages (steps 1 to 5)]
+  2026-12-19  Step 5d-3, part 2: the old Thai columns are removed from the database. Thai is stored only as translations, like every other language.
+  2026-12-19  Step 5d-3, part 1: Thai is stored only as translations like every other language; the old Thai columns are no longer read or written (they are dropped in the next step). Thai can now be removed from the language editor.
+  2026-12-19  Step 5d-2: English is the only required text; Thai is optional for promos, notices, member tiers, badges and countries, and shows English when empty.
+  2026-12-19  Step 5d-1: the apps read Thai promo, category, tier and badge texts from the same translations as every other language (the old Thai columns still back them up).
+  2026-12-19  Step 5c-5: the franchise invite message in any language (website: Franchise, Brand); invitation campaigns can be sent in any switched-on language (the invite uses your message in that language; the reminder and later messages go out in English except Thai).
+  2026-12-19  Step 5c-4: Country names in any language (website: Admin, Country settings, Country names); a country's Thai name can now be changed there.
+  2026-12-19  Step 5c-3: Badge names in any language (website: Admin, Rewards, Badge names); the Rewards badges show them. Also fixed: saving a Thai text for a Promo, Notice, Category or Member tier from the website could be refused by the database.
+  2026-12-19  Step 5c-2: Member tier names and benefits in any language (website: Admin, Member tiers); the customer Member screens show them in the chosen language.
+  2026-12-19  Step 5c-1b: Category names in any language (website: Admin, Categories, Category names; Translate all categories); the apps show the name in the chosen language. Thai names start empty until Translate all categories is run.
+  2026-12-19  Step 5c-1a: the Category disclaimer can be written in any language (website: Admin, Categories, Verification rules); the customer shop screen shows it in the chosen language.
+  2026-12-19  Step 5b of 5, App wording: the Master can write or machine-translate the app's own wording for any language (website: Admin, App wording); phones download it once and again only after a change; English and Thai stay built in. Needs the new Edge Function translate-app-wording deployed (with ANTHROPIC_API_KEY) for Translate all.
+  2026-12-19  Step 5a of 5: the Language page lists the Country's languages; any language can be chosen (app text stays English until its wording is added); push follows the chosen language.
+  2026-12-19  Step 4 of 5: Promos and Notices show in the phone's language when a translation exists (English otherwise); push notices follow the phone's language.
+  2026-12-18  Step 3c of 5, Languages: Master page Languages, a Languages offered card on Country settings, Default language lists read the languages table; a new Country now starts with its default language and English.
+  2026-12-18  Step 3b of 5: Promos and Notices on the website now have language chips, one title and text box per chosen language, and Translate all, instead of fixed Thai boxes.
+  2026-12-18  Step 3a of 5 (no screen yet): remove a translation, the list of languages an item may use, and the translate function accepts any language the Master switched on.
+  2026-12-18  Step 2 of 5 (database only): the text of a Promo or Notice in any language is kept in one table, with Thai copied across and kept equal; a machine translation never replaces typed text. No screen yet.
+  2026-12-18  Step 1 of 5, Languages (database only): a list of languages and the languages each Country offers; a Country's default language must now be in the list. No screen yet.
+    [Fonts and text size]
+  2026-12-18  Outfit font: the Master can choose Outfit (English letters, open licence) in Appearance > Text, next to Prompt, Sarabun, Noto Sans Thai and Inter.
+  2026-12-18  Text size like Grab: page title 26, section title 20, card title and menu row 17, body 15, caption 12, measured from 36 Grab screenshots (Customer app, Vendor app and website).
+    [Fixes and tests]
   2026-12-28  Database tests: a 60 s test limit for packages/db-tests (the 5 s default timed out two heavy dispatch tests on a busy computer; patch 290).
   2026-12-28  Fixed a stale test: the invitation view in packages/supabase now checks its page texts (patch 289, left behind by patch 285).
-  2026-12-28  Translation service: a saved key now shows inside the key box as bullets plus its last 4 letters; click the box to type a new key (patches 286-288, apps/web TranslationServiceManager).
-  2026-12-28  Translation service (step 5f, migration 0108, written directly): the Master picks Claude or OpenAI, sets its model and pastes its key on a new page, Admin > Translation service. The key is saved encrypted (Supabase Vault), never shown again (only Key set and the last 4 letters) and read only by the server. The three translate functions use the chosen service (the old Supabase secret ANTHROPIC_API_KEY still works for Claude). Redeploy translate-messages, translate-app-wording and translate-text.
-  2026-12-28  Invitation messages and the invitation page (step 5e-5): the platform's invitation, reminder, nudge, live and tip messages, the "Stop these messages" line and every text on the /invite page are now message templates, so each switched-on language can have them (English and Thai read as before; other languages show English until written). A campaign's own message and the franchise's message still win. Migration 0107 (applied to TEST).
-  2026-12-28  Thai copies removed from notifications and the push queue (step 5e-4, migration 0106 WRITTEN, NOT yet applied to TEST): Thai now comes only from message templates and notice translations. The apps, send-push and tests no longer read the old columns. Send notice ignores its two Thai arguments.
-  2026-12-28  Notification and push messages (step 5e-3d): Message templates page has Translate all, which fills every message that still shows English in the chosen language (a new function translate-messages; it must be deployed). It never replaces a text a person wrote.
-  2026-12-28  Notification and push messages (step 5e-3c): new Master page Message templates (Look and feel): edit the English text of every message and write it in each language. Keeps the {values} each message needs.
-  2026-12-28  Notification and push messages (step 5e-3b): the Customer and Vendor apps' inbox now shows a template message in the person's own language (other than English), and the stored text when no translation exists.
-  2026-12-28  Notification and push messages (step 5e-3a): a message that came from a template can now be read in the person's own language (new function my_notification_texts) and push messages go out in the phone's language. Apps follow in the next step.
-  2026-12-28  Notification and push messages (step 5e-2b, driver and Team): New job, Job taken off you and Driver joined your Team now come from templates. Same wording. All app messages now use templates.
-  2026-12-28  Notification and push messages (step 5e-2b, unpaid franchise plan and SOS alert): these messages now come from templates, same wording. SOS stays an in-app notice.
-  2026-12-28  Notification and push messages (step 5e-2b, payouts and documents): payout being prepared, payout paid and document approved/rejected messages now come from templates. Same wording as before.
-  2026-12-28  Notification and push messages (step 5e-2b, Pro and franchise billing): Pro on, Pro granted, payment failed and franchise plan messages now come from templates. Same wording as before.
-  2026-12-28  Notification and push messages (step 5e-2b, favourites and alerts): shop-open, coupon, offer, new-provider, rebook and invite messages now come from templates. Same wording as before.
-  2026-12-28  Notification and push messages (step 5e-2b, Request now and dispatch): new-offer, job-nearby and running-late messages now come from templates. Same wording as before.
-  2026-12-19  Notification and push messages (step 5e-2b, orders and chat): order, chat, reschedule and problem-report messages now come from templates. Same wording as before.
-  2026-12-19  Notification and push messages (step 5e-2a): 30 system messages are now stored as templates with their English and Thai texts, ready to move to any language. Nothing changes for people yet.
-  2026-12-19  Notification and push messages (step 5e-1): groundwork for messages in any language (message templates and a Master-only way to write them). Nothing changes for people yet.
   2026-12-19  Security hygiene: five database functions now pin their search_path (no change in behaviour).
-  2026-12-19  Translations (step 5d-3, part 2): the old Thai columns are removed from the database. Thai is stored only as translations, like every other language.
-  2026-12-19  Translations (step 5d-3, part 1): Thai is stored only as translations like every other language; the old Thai columns are no longer read or written (they are dropped in the next step). Thai can now be removed from the language editor.
-  2026-12-19  Translations (step 5d-2): English is the only required text; Thai is optional for promos, notices, member tiers, badges and countries, and shows English when empty.
-  2026-12-19  Translations (step 5d-1): the apps read Thai promo, category, tier and badge texts from the same translations as every other language (the old Thai columns still back them up).
-  2026-12-19  Translations (step 5c-5): the franchise invite message in any language (website: Franchise, Brand); invitation campaigns can be sent in any switched-on language (the invite uses your message in that language; the reminder and later messages go out in English except Thai).
-  2026-12-19  Translations (step 5c-4): Country names in any language (website: Admin, Country settings, Country names); a country's Thai name can now be changed there.
-  2026-12-19  Translations (step 5c-3): Badge names in any language (website: Admin, Rewards, Badge names); the Rewards badges show them. Also fixed: saving a Thai text for a Promo, Notice, Category or Member tier from the website could be refused by the database.
-  2026-12-19  Translations (step 5c-2): Member tier names and benefits in any language (website: Admin, Member tiers); the customer Member screens show them in the chosen language.
-  2026-12-19  Translations (step 5c-1b): Category names in any language (website: Admin, Categories, Category names; Translate all categories); the apps show the name in the chosen language. Thai names start empty until Translate all categories is run.
-  2026-12-19  Translations (step 5c-1a): the Category disclaimer can be written in any language (website: Admin, Categories, Verification rules); the customer shop screen shows it in the chosen language.
-  2026-12-19  Translations (step 5b of 5): App wording. The Master can write or machine-translate the app's own wording for any language (website: Admin, App wording); phones download it once and again only after a change; English and Thai stay built in. Needs the new Edge Function translate-app-wording deployed (with ANTHROPIC_API_KEY) for Translate all.
-  2026-12-19  Translations (step 5a of 5): the Language page lists the Country's languages; any language can be chosen (app text stays English until its wording is added); push follows the chosen language.
-  2026-12-19  Translations (step 4 of 5): Promos and Notices show in the phone's language when a translation exists (English otherwise); push notices follow the phone's language.
-  2026-12-18  Languages (step 3c of 5): Master page Languages, a Languages offered card on Country settings, Default language lists read the languages table; a new Country now starts with its default language and English.
-  2026-12-18  Translations (step 3b of 5): Promos and Notices on the website now have language chips, one title and text box per chosen language, and Translate all, instead of fixed Thai boxes.
-  2026-12-18  Translations (step 3a of 5, no screen yet): remove a translation, the list of languages an item may use, and the translate function accepts any language the Master switched on
-  2026-12-18  Translations (database only, step 2 of 5): the text of a Promo or Notice in any language is kept in one table, with Thai copied across and kept equal; a machine translation never replaces typed text. No screen yet
-  2026-12-18  Languages (database only, step 1 of 5): a list of languages and the languages each Country offers; a Country's default language must now be in the list. No screen yet
-  2026-12-18  Outfit font: the Master can choose Outfit (English letters, open licence) in Appearance > Text, next to Prompt, Sarabun, Noto Sans Thai and Inter
-  2026-12-18  Text size like Grab: page title 26, section title 20, card title and menu row 17, body 15, caption 12, measured from 36 Grab screenshots (Customer app, Vendor app and website)
-  2026-12-17  Fix: the Customer app no longer crashes on Home when the phone has no NumberFormat.formatToParts (currency sign now read another way)
-  2026-12-28  Messages as templates: invite texts, notification Thai columns prepared
-  2026-12-28  Translation service page, saved key shown in field, invite message templates, test fixes
-  2026-12-28  Translation system: Translation service page, message templates, app wording, saved key shown in field
+  2026-12-17  Fix: the Customer app no longer crashes on Home when the phone has no NumberFormat.formatToParts (currency sign now read another way).
   == 0.0.12 (released 2026-12-17) ==
   2026-12-17  Road route: the order page follows the roads with a road arrival time while the Vendor is On my way, with a Master switch and daily limit per Country
   2026-12-17  My ranking: a Vendor sees their own score, place, status and the points of each part of the score
@@ -140,6 +143,7 @@ CHANGELOG
   2026-12-15  Phase 35A (migration 0046): database, types and API for the vendor Team and Driver mode. A vendor invites a driver by phone number or QR code; the driver accepts and becomes role driver; one Team per driver; Pro feature; limits of 10 drivers and 20 open invitations. Screens come in 35B.
   2026-12-15  Decision recorded (docs only): the driver app is option 2, driver mode inside the vendor app first; next stretch is launch-ready Release 1 plus driver mode.
   2026-12-13  Phase 32 (migration 0045): the Master switches each payment method on or off from Pro and plans (Payment methods card). Cash only is the first-launch setting. A method that is off is refused by the database for new orders and Request now, and hidden in the customer app (order, Request now) and the vendor app (Catalog). Orders already made keep their method.
+  == 0.0.11 (released 2026-12-12) ==
   2026-12-12  Phase 25A (migration 0033): Stripe Billing for the Pro plan, in test mode and switched off until the Master turns it on (Pro and plans, Billing card: price, currency, the Stripe Price id, optional fee plan for affiliate commission; it cannot be switched on while Everyone has Pro is on). Vendors get Account, Plan and billing: during the beta it says Pro is free; once billing is on they can get Pro or manage it on Stripe's own secure page (the app never sees a card). A payment moves the vendor's Pro date forward and never shortens a later date set by hand; a cancelled plan keeps the days already paid; a failed payment sends a notice. Each Stripe event is handled once and in order, and a paid invoice records the affiliate commission once. Two new Edge Functions (billing-checkout and stripe-webhook) need the Stripe test keys set as Supabase secrets and a webhook in Stripe (see RELEASE_RUNBOOK). Live keys are refused unless STRIPE_ALLOW_LIVE=1.
   2026-12-12  Phase 25B (migration 0034): Stripe Billing for franchises and the Master's billing report, still in test mode and switched off until the Master turns billing on. Franchise Standard and White-label plans get their own monthly prices (Pro and plans, Franchise plans); franchise staff see Plan and billing on the website and pay or manage on Stripe's own page; paying records the paid-until date and never locks a franchise or changes its plan. New Billing report page for the Master: recurring revenue, paying vendors and franchises, cash after refunds, Pro set by hand, a list of payments that did not go through (Stripe retries the card, people get a notice each time, the row closes when paid) and the latest payments with a Refund button for all or part of a payment. A full refund cancels the affiliate commission for that payment; a refund never shortens Pro dates. New Edge Function billing-refund; billing-checkout also serves franchise staff; stripe-webhook also reads charge.refunded. Deploy the three functions again and add charge.refunded to the Stripe webhook (see RELEASE_RUNBOOK).
   2026-12-12  Phase 25B: Stripe Billing for franchise plans, billing report, failed payments and refunds in test mode (migration 0034, billing-refund function, Billing report and franchise Plan and billing pages)

@@ -210,7 +210,9 @@ if readme.is_file():
         lines[hidx] = head
         end = next((i for i in range(hidx + 1, len(lines)) if ANY_HEAD_RE.match(lines[i])), len(lines))
         section = [l.strip() for l in lines[hidx + 1:end]]
-        if commit_msg not in " ".join(section):
+        # A section that already has an entry dated today was written by hand: do not add the commit message as a second line about the same work.
+        logged_today = any(l.startswith(f"{today}  ") for l in section)
+        if commit_msg not in " ".join(section) and not logged_today:
             last = end
             while last > hidx + 1 and not lines[last - 1].strip():
                 last -= 1
