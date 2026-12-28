@@ -1,6 +1,6 @@
 LELELOLO - nearby services marketplace
 ======================================
-Version: 0.0.12
+Version: 0.0.13
 Design doc: docs/MASTER_PLAN.md (master copy; the claude.ai Project doc design/nearby-services-marketplace-design.md is a synced copy)
 Live status: docs/STATUS.md. Claude Code loads CLAUDE.md + both docs automatically each session. Check with: npm run docs:check
 Stack: Expo (customer + vendor apps), Supabase (Postgres, RLS), Next.js website (admin and franchise dashboard), TypeScript monorepo (npm workspaces + Turborepo).
@@ -42,7 +42,7 @@ RULES
   - Update this changelog BEFORE every git push.
 
 CHANGELOG
-  == Unreleased (goes into the next major push) ==
+  == 0.0.13 (released 2026-12-28) ==
   2026-12-28  Database tests: a 60 s test limit for packages/db-tests (the 5 s default timed out two heavy dispatch tests on a busy computer; patch 290).
   2026-12-28  Fixed a stale test: the invitation view in packages/supabase now checks its page texts (patch 289, left behind by patch 285).
   2026-12-28  Translation service: a saved key now shows inside the key box as bullets plus its last 4 letters; click the box to type a new key (patches 286-288, apps/web TranslationServiceManager).
@@ -86,6 +86,7 @@ CHANGELOG
   2026-12-17  Fix: the Customer app no longer crashes on Home when the phone has no NumberFormat.formatToParts (currency sign now read another way)
   2026-12-28  Messages as templates: invite texts, notification Thai columns prepared
   2026-12-28  Translation service page, saved key shown in field, invite message templates, test fixes
+  2026-12-28  Translation system: Translation service page, message templates, app wording, saved key shown in field
   == 0.0.12 (released 2026-12-17) ==
   2026-12-17  Road route: the order page follows the roads with a road arrival time while the Vendor is On my way, with a Master switch and daily limit per Country
   2026-12-17  My ranking: a Vendor sees their own score, place, status and the points of each part of the score
