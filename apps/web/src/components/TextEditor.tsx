@@ -11,7 +11,7 @@ const toTypography = (r: TypographyRow): Typography => parseTypography({ textSca
 const WEIGHT_LABEL: Readonly<Record<FontWeightStyle, string>> = { light: 'Lighter', standard: 'Standard', bold: 'Bolder' };
 const SIZE_PRESETS: readonly { label: string; pct: number }[] = [{ label: 'Small', pct: 90 }, { label: 'Standard', pct: 100 }, { label: 'Large', pct: 115 }];
 /** How each font is called in CSS for the preview (the apps use the bundled files, see packages/ui/src/fontFiles.ts). */
-const CSS_FAMILY: Readonly<Record<FontFamilyKey, string>> = { system: 'inherit', prompt: 'Prompt, sans-serif', sarabun: 'Sarabun, sans-serif', noto_sans_thai: '"Noto Sans Thai", sans-serif', inter: 'Inter, sans-serif' };
+const CSS_FAMILY: Readonly<Record<FontFamilyKey, string>> = { system: 'inherit', prompt: 'Prompt, sans-serif', sarabun: 'Sarabun, sans-serif', noto_sans_thai: '"Noto Sans Thai", sans-serif', inter: 'Inter, sans-serif', outfit: 'Outfit, sans-serif' };
 const PREVIEW_FONTS_ID = 'lelelolo-preview-fonts';
 const PREVIEW_FONTS_HREF = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&family=Prompt:wght@400;500;600;700&family=Sarabun:wght@400;500;600;700&display=swap';
 const SAMPLE: readonly { role: TextRole; text: string }[] = [

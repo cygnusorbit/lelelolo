@@ -11,7 +11,7 @@ const finish = async (order: string = ID.orderA) => {
   await su(`update orders set proof_photo_count = 1 where id = '${order}'`);
   await su(`update orders set status = 'done' where id = '${order}'`);
 };
-type Progress = { coins: number; coins_value_minor: number | null; currency: string; badges: { code: string; name_th: string }[] };
+type Progress = { coins: number; coins_value_minor: number | null; currency: string; badges: { code: string }[] };
 const progress = async (who: string) => (await as<{ p: Progress }>(db, who, `select public.my_progress() as p`))[0]!.p;
 const ledger = async (who: string) => (await db.query<{ amount: number; fiat_value_minor: number }>(`select amount, fiat_value_minor from token_ledger where user_id = '${who}' and reason like 'reward:%' order by created_at`)).rows;
 const rule = (cols: string, vals: string) => su(`insert into reward_rules (action, audience, ${cols}) values (${vals})`);
@@ -119,16 +119,16 @@ describe('reward rule conditions', () => {
 
 describe('badges', () => {
   it('the Master sets badges up; a rule gives one once; progress lists it; nobody else can give or see another person\'s badges', async () => {
-    expect(await errorOf(db, ID.staffA, `insert into badges (code, name_en, name_th) values ('regular', 'Regular', 'ขาประจำ')`)).not.toBeNull();
-    expect(await errorOf(db, ID.master, `insert into badges (code, name_en, name_th, icon) values ('regular', 'Regular', 'ขาประจำ', 'star')`)).toBeNull();
-    expect(await errorOf(db, ID.master, `insert into badges (code, name_en, name_th) values ('Bad Code', 'x', 'x')`)).not.toBeNull();
+    expect(await errorOf(db, ID.staffA, `insert into badges (code, name_en) values ('regular', 'Regular')`)).not.toBeNull();
+    expect(await errorOf(db, ID.master, `insert into badges (code, name_en, icon) values ('regular', 'Regular', 'star')`)).toBeNull();
+    expect(await errorOf(db, ID.master, `insert into badges (code, name_en) values ('Bad Code', 'x')`)).not.toBeNull();
     await rule('coins, badge_code', `'order_done', 'customer', 0, 'regular'`);
     await finish();
     await finish(await newOrder(1000));
     expect(await ledger(ID.custA)).toEqual([]);
     const p = await progress(ID.custA);
     expect(p.badges.map((b) => b.code)).toEqual(['regular']);
-    expect(p.badges[0]?.name_th).toBe('ขาประจำ');
+    expect(p.badges[0]).not.toHaveProperty('name_th');
     expect(await as(db, ID.custB, `select * from user_badges`)).toEqual([]);
     expect(await errorOf(db, ID.custA, `insert into user_badges (user_id, badge_code) values ('${ID.custA}', 'regular')`)).not.toBeNull();
     await su(`update badges set active = false`);

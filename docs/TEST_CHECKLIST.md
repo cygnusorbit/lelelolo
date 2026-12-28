@@ -293,7 +293,7 @@ Before you start: `npm install` in the repo root, apply migration 0038 on TEST (
 2. [ ] Move the size slider to 115% and press Save. Close and reopen the customer app: all text is larger together; nothing is cut off on Home, Look Around, an order and Account.
 3. [ ] Set the weight to Lighter, save, restart the app: text is lighter; Bolder: text is heavier. Unread items are still clearly bolder than read ones.
 4. [ ] Set the font to Prompt, save, restart the customer app: all text, the tab labels and the screen titles in the top bar use Prompt. Thai letters look right (no boxes, no missing marks above or below letters).
-5. [ ] Try Sarabun and Noto Sans Thai the same way. Try Inter: English uses Inter and Thai still shows (phone font), the page says so.
+5. [ ] Try Sarabun and Noto Sans Thai the same way. Try Inter and Outfit: English uses that font and Thai still shows (phone font), the page says so.
 6. [ ] Set 130% with Prompt and look at the busiest screens (Home, an order, the provider's Orders). Note any text that is cut off or overlaps and tell me which screen.
 7. [ ] Airplane mode: open the app after a restart. It still starts, with the last saved font and size.
 8. [ ] Back to standard text: press Back to standard text, restart the app: the phone's font at 100%.
@@ -306,7 +306,7 @@ Before you start: `npm install` in the repo root, apply migration 0038 on TEST (
 ## Grab standard (text and boxes)
 13. [ ] Open the same screen in Grab and in lelelolo side by side (Home, a provider list, a search page, Account menu). Page title, section titles, card titles, body text and notes look the same size and weight.
 14. [ ] Customer Home with no providers nearby: the message "No providers near you yet" is small grey centred text, not bold and not in a box.
-15. [ ] Cards (provider card, home rail card, order list item) are white with a thin grey border and round corners (about 16). Main buttons are tall (56), fully round, and the label is 16 semibold.
+15. [ ] Cards (provider card, home rail card, order list item) are white with a thin grey border and round corners (about 16). Main buttons are tall (56), fully round, and the label is 17 semibold.
 16. [ ] The search bar on Home is a white pill 40 tall. At text size 130% nothing is cut off on the cards or buttons.
 
 ## Phase 28A (language like Grab)

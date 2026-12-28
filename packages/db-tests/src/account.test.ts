@@ -10,7 +10,7 @@ const place = (who: string, kind: string, label: string, id = 'null') =>
 const contact = (who: string, name: string, phone: string) => as<{ id: string }>(db, who, `select public.save_emergency_contact(null, '${name}', '${phone}') as id`);
 const settings = (police = "'191'", places = 20, contacts = 5) => `select public.set_account_settings(${police}, '1669', '+66 2 000 0000', 'Help@Example.com', ${places}, ${contacts})`;
 const promo = (who: string, franchise = 'null', action = "'rewards'", category = 'null', ends = 'null') =>
-  as<{ id: string }>(db, who, `select public.save_promo(null, ${franchise}, 'Hello', 'สวัสดี', 'Body', 'ข้อความ', ${action}, ${category}, null, ${ends}, 0, true) as id`);
+  as<{ id: string }>(db, who, `select public.save_promo(null, ${franchise}, 'Hello', 'Body', ${action}, ${category}, null, ${ends}, 0, true) as id`);
 
 describe('profile edit', () => {
   it('a person edits their own name, email and preferred payment; bad emails and long names are refused', async () => {
@@ -97,11 +97,11 @@ describe('SOS', () => {
 
 describe('home promos', () => {
   it('the Master makes promos for everyone; staff only for their franchise; people see everyone\'s plus their own franchise\'s', async () => {
-    expect(await errorOf(db, ID.staffA, `select public.save_promo(null, null, 'a', 'a', '', '', 'rewards', null, null, null, 0, true)`)).toContain('not allowed');
+    expect(await errorOf(db, ID.staffA, `select public.save_promo(null, null, 'a', '', 'rewards', null, null, null, 0, true)`)).toContain('not allowed');
     await promo(ID.master);
     await promo(ID.staffA, `'${ID.fA}'`, "'category'", `'${ID.cat}'`);
-    expect(await errorOf(db, ID.staffA, `select public.save_promo(null, '${ID.fB}', 'a', 'a', '', '', 'rewards', null, null, null, 0, true)`)).toContain('not allowed');
-    expect(await errorOf(db, ID.master, `select public.save_promo(null, null, 'a', 'a', '', '', 'category', null, null, null, 0, true)`)).toContain('choose the category');
+    expect(await errorOf(db, ID.staffA, `select public.save_promo(null, '${ID.fB}', 'a', '', 'rewards', null, null, null, 0, true)`)).toContain('not allowed');
+    expect(await errorOf(db, ID.master, `select public.save_promo(null, null, 'a', '', 'category', null, null, null, 0, true)`)).toContain('choose the category');
     expect(await as(db, ID.custA, 'select count(*)::int as n from public.my_home_promos()')).toEqual([{ n: 2 }]);
     expect(await as(db, ID.custB, 'select count(*)::int as n from public.my_home_promos()')).toEqual([{ n: 1 }]);
     expect(await as(db, 'anon', 'select count(*)::int as n from public.my_home_promos()')).toEqual([{ n: 1 }]);

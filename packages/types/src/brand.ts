@@ -22,21 +22,21 @@ export const RESERVED_SUBDOMAINS: readonly string[] = ['www', 'app', 'api', 'adm
 export const MAX_BRAND_NAME = 60;
 export const MAX_INVITE_TEMPLATE = 400;
 
-export type BrandDraft = { displayName: string; lineHandle: string; inviteEn: string; inviteTh: string };
+export type BrandDraft = { displayName: string; lineHandle: string; inviteEn: string };
 export type BrandProblem = 'name' | 'line' | 'invite';
 
-export const toBrandDraft = (f: { display_name: string | null; line_handle: string | null; invite_template_en: string | null; invite_template_th: string | null }): BrandDraft => ({
-  displayName: f.display_name ?? '', lineHandle: f.line_handle ?? '', inviteEn: f.invite_template_en ?? '', inviteTh: f.invite_template_th ?? '',
+export const toBrandDraft = (f: { display_name: string | null; line_handle: string | null; invite_template_en: string | null }): BrandDraft => ({
+  displayName: f.display_name ?? '', lineHandle: f.line_handle ?? '', inviteEn: f.invite_template_en ?? '',
 });
 
 /** Same rules as set_franchise_brand in the database (migration 0024), so mistakes are caught before the request. */
-export const parseBrandDraft = (d: BrandDraft): { ok: true; args: { p_display_name: string; p_line_handle: string; p_invite_en: string; p_invite_th: string } } | { ok: false; problem: BrandProblem } => {
+export const parseBrandDraft = (d: BrandDraft): { ok: true; args: { p_display_name: string; p_line_handle: string; p_invite_en: string } } | { ok: false; problem: BrandProblem } => {
   const name = d.displayName.trim();
   const line = d.lineHandle.trim().replace(/^@/, '');
   if (name.length > MAX_BRAND_NAME) return { ok: false, problem: 'name' };
   if (line !== '' && !LINE_HANDLE.test(line)) return { ok: false, problem: 'line' };
-  if (d.inviteEn.trim().length > MAX_INVITE_TEMPLATE || d.inviteTh.trim().length > MAX_INVITE_TEMPLATE) return { ok: false, problem: 'invite' };
-  return { ok: true, args: { p_display_name: name, p_line_handle: line, p_invite_en: d.inviteEn.trim(), p_invite_th: d.inviteTh.trim() } };
+  if (d.inviteEn.trim().length > MAX_INVITE_TEMPLATE) return { ok: false, problem: 'invite' };
+  return { ok: true, args: { p_display_name: name, p_line_handle: line, p_invite_en: d.inviteEn.trim() } };
 };
 
 export type SubdomainProblem = 'format' | 'reserved';

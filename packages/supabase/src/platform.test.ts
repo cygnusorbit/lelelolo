@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { createTranslator, setActiveTranslator } from '@lelelolo/i18n';
 import { createPlatformApi } from './platform';
 
 const ID = '123e4567-e89b-12d3-a456-426614174001';
@@ -21,9 +22,32 @@ const fake = (res: Res) => {
 
 describe('platform api', () => {
   it('lists notifications in the person\'s language and ids to open', async () => {
-    const { client } = fake({ data: [{ id: ID, kind: 'chat', title: 'New message', body: '', title_th: null, body_th: null, data: { conversationId: ID }, read_at: null, created_at: '2026-12-11T03:00:00Z' }] });
+    const { client } = fake({ data: [{ id: ID, kind: 'chat', title: 'New message', body: '', data: { conversationId: ID }, read_at: null, created_at: '2026-12-11T03:00:00Z' }] });
     const r = await createPlatformApi(client).listNotifications();
     expect(r.ok && r.data[0]).toMatchObject({ kind: 'chat', conversationId: ID, read: false });
+  });
+  it('shows a template message in the person\'s language, and the stored text when the lookup fails or the language is English', async () => {
+    const stored = { id: ID, kind: 'orders', title: 'Order accepted', body: 'Stored', data: { messageKey: 'order.accepted' }, read_at: null, created_at: '2026-12-11T03:00:00Z' };
+    const build = (rpcRes: Res) => {
+      const spy = vi.fn();
+      const chain: Record<string, unknown> = {};
+      const handler: ProxyHandler<Record<string, unknown>> = { get: (_t, p: string) => (p === 'then' ? (r: (v: unknown) => void) => r({ data: [stored], error: null }) : () => new Proxy(chain, handler)) };
+      const client = { from: () => new Proxy(chain, handler), rpc: (n: string, a: unknown) => { spy(n, a); return Promise.resolve({ data: rpcRes.data ?? null, error: rpcRes.error ?? null }); } } as unknown as SupabaseClient;
+      return { client, spy };
+    };
+    setActiveTranslator('en', createTranslator('en'), 'vi');
+    const good = build({ data: [{ id: ID, title: 'Đã nhận', body: 'Xong' }] });
+    const r1 = await createPlatformApi(good.client).listNotifications();
+    expect(r1.ok && r1.data[0]).toMatchObject({ title: 'Đã nhận', body: 'Xong' });
+    expect(good.spy).toHaveBeenCalledWith('my_notification_texts', { p_language: 'vi' });
+    const bad = build({ error: { message: 'boom' } });
+    const r2 = await createPlatformApi(bad.client).listNotifications();
+    expect(r2.ok && r2.data[0]).toMatchObject({ title: 'Order accepted', body: 'Stored' });
+    setActiveTranslator('en', createTranslator('en'));
+    const en = build({ data: [{ id: ID, title: 'X', body: 'Y' }] });
+    const r3 = await createPlatformApi(en.client).listNotifications();
+    expect(r3.ok && r3.data[0]).toMatchObject({ title: 'Order accepted' });
+    expect(en.spy).not.toHaveBeenCalled();
   });
   it('treats a row it cannot read as a plain error', async () => {
     const { client } = fake({ data: [{ id: 'nope' }] });

@@ -9,7 +9,8 @@ export type PushModule = {
   getExpoPushTokenAsync: (options: { projectId: string }) => Promise<{ data: string }>;
 };
 export type PushApp = 'customer' | 'vendor';
-export type PushLocale = 'en' | 'th';
+/** The phone's language code. The database saves it only when the Master switched that language on, otherwise English. */
+export type PushLocale = string;
 export type PushContext = { app: PushApp; platform: 'ios' | 'android'; projectId: string | null; isPhysicalDevice: boolean; locale?: PushLocale };
 
 /** Notification language from a phone's language tag such as "th-TH" or "en-US". Anything that is not Thai gets English. */

@@ -32,11 +32,11 @@ describe('account helpers', () => {
     expect(dialable('+66 81-234 5678')).toBe('+66812345678');
   });
   it('shows a promo in the phone\'s language', () => {
-    const row: PromoRow = { id: '00000000-0000-4000-8000-000000000001', franchise_id: null, title_en: 'Hi', title_th: 'สวัสดี', body_en: 'b', body_th: 'ข', action: 'rewards', category_id: null, starts_at: '', ends_at: null, sort_order: 0, active: true, placement: 'promo', picture_en_path: '00000000-0000-4000-8000-000000000001/en-1.png', picture_th_path: null };
+    const row: PromoRow = { id: '00000000-0000-4000-8000-000000000001', franchise_id: null, title_en: 'Hi', body_en: 'b', action: 'rewards', category_id: null, starts_at: '', ends_at: null, sort_order: 0, active: true, placement: 'promo', picture_en_path: '00000000-0000-4000-8000-000000000001/en-1.png', picture_th_path: null };
     expect(toPromoView(row).title).toBe('Hi');
     expect(toPromoView(row).picturePath).toBe('00000000-0000-4000-8000-000000000001/en-1.png'); // no Thai picture: the English one
     setActiveTranslator('th', createTranslator('th'));
-    expect(toPromoView(row).title).toBe('สวัสดี');
+    expect(toPromoView(row).title).toBe('Hi'); // Thai text comes from translations, not from the promo itself
     expect(toPromoView({ ...row, picture_th_path: 'th.png' }).picturePath).toBe('th.png');
   });
 });

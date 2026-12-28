@@ -1,4 +1,4 @@
-import { isLocale, type Locale } from './locale';
+import { isLanguageCode, isLocale, type Locale } from './locale';
 
 /** The part of AsyncStorage this package uses. The apps pass the real one; tests pass a stand-in. */
 export type KeyValueStorage = { getItem: (key: string) => Promise<string | null>; setItem: (key: string, value: string) => Promise<unknown> };
@@ -37,6 +37,14 @@ export const savePhoneLocale = async (storage: KeyValueStorage, locale: Locale):
   try { await storage.setItem(PHONE_LOCALE_KEY, locale); } catch { /* checked again next start */ }
 };
 
-export const saveLocale = async (storage: KeyValueStorage, locale: Locale): Promise<void> => {
+/** The language the person chose last time (any language code), or null when they never chose or storage failed. */
+export const loadSavedLanguage = async (storage: KeyValueStorage): Promise<string | null> => {
+  try {
+    const saved = await storage.getItem(LOCALE_KEY);
+    return isLanguageCode(saved) ? saved : null;
+  } catch { return null; }
+};
+
+export const saveLocale = async (storage: KeyValueStorage, locale: string): Promise<void> => {
   try { await storage.setItem(LOCALE_KEY, locale); } catch { /* not remembered this time */ }
 };

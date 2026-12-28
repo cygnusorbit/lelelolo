@@ -3,11 +3,14 @@ import { allMessages, createTranslator, type Translate } from './translator';
 import type { Locale } from './locale';
 
 let activeLocale: Locale = 'en';
+let activeLanguage = 'en';
 let active: Translate = createTranslator('en');
 
 /** Called by the language provider whenever the language changes. Plain (non-React) code reads it through `translate`. */
-export const setActiveTranslator = (locale: Locale, translator: Translate): void => { activeLocale = locale; active = translator; };
+export const setActiveTranslator = (locale: Locale, translator: Translate, language: string = locale): void => { activeLocale = locale; active = translator; activeLanguage = language; };
 export const getActiveLocale = (): Locale => activeLocale;
+/** The language the person chose, which may be any language the Master added. Promos, Notices and typed content follow it; the app wording follows getActiveLocale. */
+export const getContentLanguage = (): string => activeLanguage;
 
 /** Text in the current language, for code that is not a React component (error messages, labels built by shared functions). */
 export const translate: Translate = (key, params) => active(key, params);

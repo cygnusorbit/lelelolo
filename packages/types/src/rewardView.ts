@@ -1,8 +1,8 @@
 import { z } from 'zod';
 
-const BadgeRowSchema = z.object({ code: z.string(), name_en: z.string(), name_th: z.string(), icon: z.string(), awarded_at: z.string() });
+const BadgeRowSchema = z.object({ code: z.string(), name_en: z.string(), icon: z.string(), awarded_at: z.string() });
 /** my_progress(). The value and badges arrive from migration 0020 on; an older database simply leaves them out. */
-export const MemberTierSchema = z.object({ from_level: z.number().int(), name_en: z.string(), name_th: z.string(), benefits_en: z.string(), benefits_th: z.string() });
+export const MemberTierSchema = z.object({ id: z.string().uuid().optional(), from_level: z.number().int(), name_en: z.string(), benefits_en: z.string() });
 /** my_member() (migration 0064): the tier, the next tier and the Star rank (null until there are enough ratings or when the Master switched it off). */
 export const MemberRowSchema = z.object({
   level: z.number().int(), tier: MemberTierSchema, next_tier: MemberTierSchema.nullable(),
@@ -26,26 +26,32 @@ export const LeaderRowSchema = z.object({ place: z.number().int(), vendor_id: z.
 export type LeaderRow = z.infer<typeof LeaderRowSchema>;
 /** A Leaderboard row with the shop's thumbnail path (vendors.profile_photo_path), null when the vendor has no photo. */
 export type LeaderEntry = LeaderRow & { photoPath: string | null };
-export type MemberTier = z.infer<typeof MemberTierSchema>;
+/** `other` is the name and benefits in a language other than English, when the Master wrote them (Thai included; filled by the rewards api). */
+export type MemberTier = z.infer<typeof MemberTierSchema> & { other?: { name?: string; benefits?: string } };
 export type Member = z.infer<typeof MemberRowSchema>;
 /** The name or benefits text in the person's language. */
-export const tierText = (tier: MemberTier, locale: string): { name: string; benefits: string } =>
-  locale === 'th' ? { name: tier.name_th, benefits: tier.benefits_th } : { name: tier.name_en, benefits: tier.benefits_en };
+export const tierText = (tier: MemberTier, locale: string): { name: string; benefits: string } => {
+  // English is the base text; every other language (Thai included) comes from `other`, and an empty one shows English.
+  const base = { name: tier.name_en, benefits: tier.benefits_en };
+  const name = tier.other?.name?.trim();
+  const benefits = tier.other?.benefits?.trim();
+  return { name: name ? name : base.name, benefits: benefits ? benefits : base.benefits };
+};
 
 export const ProgressRowSchema = z.object({
   coins: z.number(), pending_coins: z.number(), xp: z.number().int(), level: z.number().int(), xp_for_next_level: z.number().int(),
   coins_value_minor: z.number().int().nullable().optional(), currency: z.string().optional(), badges: z.array(BadgeRowSchema).optional(),
 });
-export type BadgeView = { code: string; nameEn: string; nameTh: string; icon: string; awardedAtMs: number };
+export type BadgeView = { code: string; nameEn: string; icon: string; awardedAtMs: number; other?: string };
 /** coinsValueMinor: what the coins are worth in minor units of the Country's currency at today's rate; null until the Master sets a coin value. */
 export type Progress = { coins: number; pendingCoins: number; xp: number; level: number; xpForNextLevel: number; coinsValueMinor: number | null; badges: BadgeView[] };
 export const toProgress = (r: z.infer<typeof ProgressRowSchema>): Progress => ({
   coins: r.coins, pendingCoins: r.pending_coins, xp: r.xp, level: r.level, xpForNextLevel: r.xp_for_next_level, coinsValueMinor: r.coins_value_minor ?? null,
-  badges: (r.badges ?? []).map((b) => ({ code: b.code, nameEn: b.name_en, nameTh: b.name_th, icon: b.icon, awardedAtMs: Date.parse(b.awarded_at) })),
+  badges: (r.badges ?? []).map((b) => ({ code: b.code, nameEn: b.name_en, icon: b.icon, awardedAtMs: Date.parse(b.awarded_at) })),
 });
 export const emptyProgress: Progress = { coins: 0, pendingCoins: 0, xp: 0, level: 1, xpForNextLevel: 100, coinsValueMinor: null, badges: [] };
-/** A badge's name in the app's language (the Master writes both). */
-export const badgeName = (b: BadgeView, locale: 'en' | 'th'): string => (locale === 'th' ? b.nameTh : b.nameEn);
+/** A badge's name in the app's language: the name the Master wrote for that language (other, Thai included), else English. */
+export const badgeName = (b: BadgeView): string => (b.other && b.other.trim() !== '' ? b.other : b.nameEn);
 /** 0 to 1: how far through the current level. */
 export const levelFraction = (p: Pick<Progress, 'xp' | 'level' | 'xpForNextLevel'>): number => {
   const start = (p.level - 1) * (p.level - 1) * 100;

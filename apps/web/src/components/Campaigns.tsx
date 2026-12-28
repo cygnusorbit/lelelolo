@@ -95,7 +95,9 @@ export const Campaigns = ({ master }: { master: boolean }) => {
   // New campaign
   const [name, setName] = useState('');
   const [channel, setChannel] = useState<CampaignChannel>('sms');
-  const [language, setLanguage] = useState<'en' | 'th'>('th');
+  const [language, setLanguage] = useState('th');
+  const languages = useLoad<{ code: string; name_en: string }[]>(async () => (client ? client.from('languages').select('code, name_en').eq('active', true).order('position') : { data: null, error: { message: 'not connected' } }));
+  const languageName = (code: string) => (languages.data ?? []).find((l) => l.code === code)?.name_en ?? code;
   const [template, setTemplate] = useState('');
   const [sendAt, setSendAt] = useState('');
   const [formProblem, setFormProblem] = useState<string | null>(null);
@@ -186,10 +188,10 @@ export const Campaigns = ({ master }: { master: boolean }) => {
         <Row>
           <Field label="Campaign name" value={name} onChange={setName} maxLength={80} placeholder="Hardware shops, March" />
           <Select label="Channel" value={channel} onChange={(v) => setChannel(v as CampaignChannel)} options={CHANNELS} />
-          <Select label="Language" value={language} onChange={(v) => setLanguage(v as 'en' | 'th')} options={[{ value: 'th', label: 'Thai' }, { value: 'en', label: 'English' }]} />
+          <Select label="Language" value={language} onChange={setLanguage} options={(languages.data ?? [{ code: 'th', name_en: 'Thai' }, { code: 'en', name_en: 'English' }]).map((l) => ({ value: l.code, label: l.name_en }))} />
         </Row>
         <Field label="Message (optional)" value={template} onChange={setTemplate} maxLength={400} placeholder="Hi {name}, join us: {link}" />
-        <Muted>Leave the message empty to use your franchise invite message (Brand and LINE), or the platform wording. Use {'{name}'} and {'{link}'}; the link and a stop line are always added.</Muted>
+        <Muted>Leave the message empty to use your franchise invite message in this language (Brand and LINE), else your English one, else the platform wording. The reminder and later messages are sent in English until they are translated, in any language except Thai. Use {'{name}'} and {'{link}'}; the link and a stop line are always added.</Muted>
         <Field label="Send from (optional)" type="datetime-local" value={sendAt} onChange={setSendAt} />
         {formProblem ? <Notice kind="error">{formProblem}</Notice> : null}
         {create.message ? <Notice kind={create.message.kind}>{create.message.text}</Notice> : null}
@@ -241,7 +243,7 @@ export const Campaigns = ({ master }: { master: boolean }) => {
         {(campaigns.data ?? []).filter((c) => c.channel !== 'poster').length === 0 ? <Muted>{campaigns.loading ? 'Loading…' : 'No campaigns yet.'}</Muted> : null}
         {(campaigns.data ?? []).filter((c) => c.channel !== 'poster').map((c) => (
           <div key={c.id} style={{ display: 'flex', flexDirection: 'column', gap: spacing.xs, borderTop: `${sizes.borderThin}px solid ${themeVar.line}`, paddingTop: spacing.sm }}>
-            <Row><strong>{c.name}</strong><Muted>{CHANNEL_NAME[c.channel] ?? c.channel} · {c.language === 'th' ? 'Thai' : 'English'} · {c.status === 'active' ? 'Active' : 'Stopped'}</Muted>
+            <Row><strong>{c.name}</strong><Muted>{CHANNEL_NAME[c.channel] ?? c.channel} · {languageName(c.language)} · {c.status === 'active' ? 'Active' : 'Stopped'}</Muted>
               {c.status === 'active' ? <Button label="Stop campaign" variant="secondary" disabled={stop.busy} onClick={() => { if (client) void stop.run(() => client.rpc('stop_campaign', { p_campaign: c.id }), 'Campaign stopped. Waiting messages were dropped.', reloadAll); }} /> : null}
             </Row>
             <FunnelRow campaign={c} />

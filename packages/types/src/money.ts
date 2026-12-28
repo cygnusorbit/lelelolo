@@ -16,8 +16,9 @@ export const currencySymbol = (currency: string): string => {
   if (known !== undefined) return known;
   let symbol = currency;
   if (typeof Intl !== 'undefined' && typeof Intl.NumberFormat === 'function') {
-    const part = new Intl.NumberFormat('en', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).formatToParts(0).find((x) => x.type === 'currency');
-    if (part) symbol = part.value;
+    // format(0) exists on every phone; NumberFormat.formatToParts does not (Hermes). Drop the digits, separators and spaces and what is left is the sign.
+    const sign = new Intl.NumberFormat('en', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).format(0).replace(/[\d\s.,\u00a0\u202f]/g, '');
+    if (sign !== '') symbol = sign;
   }
   symbols.set(currency, symbol);
   return symbol;

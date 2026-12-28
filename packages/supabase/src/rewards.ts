@@ -4,27 +4,51 @@ import {
   HandymanInviteRowSchema, LeaderRowSchema, MemberRowSchema, MyRankingRowSchema, MemberTierSchema, ProgressRowSchema, RewardRowSchema, handymanProblem, inviteKind, normaliseInviteCode, toProgress, toRewardView,
   type HandymanDraft, type HandymanInviteView, type LeaderEntry, type Member, type MyRanking, type MemberTier, type Progress, type RewardView, type RewardsActions,
 } from '@lelelolo/types';
-import { translate } from '@lelelolo/i18n';
+import { getContentLanguage, translate } from '@lelelolo/i18n';
+import type { TranslatedTexts } from '@lelelolo/types';
+import { createContentTextsApi } from './contentTexts';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
 /** Rewards you can see, invites, disputes and the "nobody offers this yet" log. Everything writes through database functions. */
+const withTierTexts = (tier: MemberTier, texts: ReadonlyMap<string, TranslatedTexts>): MemberTier => {
+  const t = tier.id ? texts.get(tier.id) : undefined;
+  return t ? { ...tier, other: { name: t.title, benefits: t.body } } : tier;
+};
+
 export const createRewardsApi = (client: SupabaseClient) => {
+  /** The tier texts of the person's language; a failed lookup keeps the English and Thai texts. */
+  const tierTexts = async (): Promise<ReadonlyMap<string, TranslatedTexts>> => {
+    const r = await createContentTextsApi(client).tierTexts(getContentLanguage());
+    return r.ok ? r.data : new Map();
+  };
   const call = async (fn: string, args?: Record<string, unknown>): Promise<ApiResult<null>> => {
     const { error } = await client.rpc(fn, args);
     return error ? failed(error) : ok(null);
+  };
+  /** Adds the badge names of the person's language. A failed lookup keeps the English and Thai names. */
+  const withBadgeNames = async (progress: Progress): Promise<Progress> => {
+    const language = getContentLanguage();
+    if (progress.badges.length === 0 || language === 'en') return progress;
+    const [names, ids] = await Promise.all([createContentTextsApi(client).badgeNames(language), client.from('badges').select('id, code')]);
+    if (!names.ok || ids.error || !Array.isArray(ids.data)) return progress;
+    const idOf = new Map((ids.data as { id: string; code: string }[]).map((b) => [b.code, b.id]));
+    return { ...progress, badges: progress.badges.map((b) => { const t = names.data.get(idOf.get(b.code) ?? ''); return t?.title ? { ...b, other: t.title } : b; }) };
   };
   return {
     async progress(): Promise<ApiResult<Progress>> {
       const { data, error } = await client.rpc('my_progress');
       if (error) return failed(error);
       const parsed = ProgressRowSchema.safeParse(data);
-      return parsed.success ? ok(toProgress(parsed.data)) : unexpected();
+      if (!parsed.success) return unexpected();
+      return ok(await withBadgeNames(toProgress(parsed.data)));
     },
     async member(): Promise<ApiResult<Member>> {
       const { data, error } = await client.rpc('my_member');
       if (error) return failed(error);
       const parsed = MemberRowSchema.safeParse(data);
-      return parsed.success ? ok(parsed.data) : unexpected();
+      if (!parsed.success) return unexpected();
+      const texts = await tierTexts();
+      return ok({ ...parsed.data, tier: withTierTexts(parsed.data.tier, texts), next_tier: parsed.data.next_tier ? withTierTexts(parsed.data.next_tier, texts) : null });
     },
     /** My ranking: the signed-in Vendor's own score, place, status and points per part. */
     async myRanking(): Promise<ApiResult<MyRanking>> {
@@ -58,10 +82,12 @@ export const createRewardsApi = (client: SupabaseClient) => {
       return parsed.success ? ok(parsed.data?.franchise_id ?? null) : unexpected();
     },
     async tiers(): Promise<ApiResult<MemberTier[]>> {
-      const { data, error } = await client.from('member_tiers').select('from_level, name_en, name_th, benefits_en, benefits_th').order('from_level');
+      const { data, error } = await client.from('member_tiers').select('id, from_level, name_en, benefits_en').order('from_level');
       if (error) return failed(error);
       const parsed = z.array(MemberTierSchema).safeParse(data);
-      return parsed.success ? ok(parsed.data) : unexpected();
+      if (!parsed.success) return unexpected();
+      const texts = await tierTexts();
+      return ok(parsed.data.map((t) => withTierTexts(t, texts)));
     },
     async history(limit = 50): Promise<ApiResult<RewardView[]>> {
       const { data, error } = await client.rpc('my_rewards', { p_limit: limit });

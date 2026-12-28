@@ -6,8 +6,8 @@ let db: PGlite;
 const su = async (sql: string) => { await db.exec(`select set_config('request.jwt.claim.sub', '', false)`); await db.exec(sql); };
 const rows = async <T,>(sql: string): Promise<T[]> => (await db.query<T>(sql)).rows;
 const verified = async (id: string = ID.vendorA) => (await rows<{ verified: boolean }>(`select verified from vendors where id = '${id}'`))[0]?.verified;
-const require_ = (docs: string, en = 'null', th = 'null', privacy = 'standard') =>
-  as(db, ID.master, `select public.set_category_requirements('${ID.cat}', ${docs}, ${en}, ${th}, '${privacy}')`);
+const require_ = (docs: string, en = 'null', privacy = 'standard') =>
+  as(db, ID.master, `select public.set_category_requirements('${ID.cat}', ${docs}, ${en}, '${privacy}')`);
 const send = (who: string, label: string, file = 'licence.jpg') => errorOf(db, who, `select public.submit_vendor_document('${label}', '${who}/${file}')`);
 const docId = async (label: string, vendor: string = ID.vendorA) => (await rows<{ id: string }>(`select id from vendor_documents where vendor_id = '${vendor}' and label = '${label}'`))[0]?.id ?? '';
 
@@ -15,20 +15,20 @@ beforeEach(async () => { db = await makeDb(); });
 
 describe('category requirements', () => {
   it('only the Master sets them, with sensible limits', async () => {
-    const call = (who: string, docs: string, privacy = 'standard') => errorOf(db, who, `select public.set_category_requirements('${ID.cat}', ${docs}, null, null, '${privacy}')`);
+    const call = (who: string, docs: string, privacy = 'standard') => errorOf(db, who, `select public.set_category_requirements('${ID.cat}', ${docs}, null, '${privacy}')`);
     for (const who of [ID.staffA, ID.vendorA, ID.custA]) expect(await call(who, `array['Licence']`)).toMatch(/not allowed/);
     expect(await call(ID.master, `array['Licence', ' Licence ', '']`)).toBeNull();
     expect((await rows<{ required_documents: string[] }>(`select required_documents from categories where id = '${ID.cat}'`))[0]?.required_documents).toEqual(['Licence']);
     expect(await call(ID.master, `array['x']`)).toMatch(/2 to 60/);
     expect(await call(ID.master, `array['a1','a2','a3','a4','a5','a6','a7','a8','a9']`)).toMatch(/8 documents/);
     expect(await call(ID.master, `array['Licence']`, 'secret')).toMatch(/privacy level/);
-    expect(await errorOf(db, ID.master, `select public.set_category_requirements('${ID.cat}', null, '${'x'.repeat(501)}', null, 'standard')`)).toMatch(/too long/);
-    expect(await errorOf(db, ID.master, `select public.set_category_requirements('${ID.vendorA}', null, null, null, 'standard')`)).toMatch(/category not found/);
+    expect(await errorOf(db, ID.master, `select public.set_category_requirements('${ID.cat}', null, '${'x'.repeat(501)}', 'standard')`)).toMatch(/too long/);
+    expect(await errorOf(db, ID.master, `select public.set_category_requirements('${ID.vendorA}', null, null, 'standard')`)).toMatch(/category not found/);
   });
   it('everybody can read the requirements and the disclaimer', async () => {
-    await require_(`array['Licence']`, `'See a doctor'`, `'พบแพทย์'`);
+    await require_(`array['Licence']`, `'See a doctor'`);
     for (const who of [ID.custA, ID.vendorA, 'anon']) {
-      expect(await as(db, who, `select required_documents, disclaimer_en, disclaimer_th, privacy_level from categories where id = '${ID.cat}'`)).toEqual([{ required_documents: ['Licence'], disclaimer_en: 'See a doctor', disclaimer_th: 'พบแพทย์', privacy_level: 'standard' }]);
+      expect(await as(db, who, `select required_documents, disclaimer_en, privacy_level from categories where id = '${ID.cat}'`)).toEqual([{ required_documents: ['Licence'], disclaimer_en: 'See a doctor', privacy_level: 'standard' }]);
     }
   });
 });
@@ -121,7 +121,7 @@ describe('private categories and the public page', () => {
     await su(`update vendors set published = true, description = 'About me', address = '12 Sukhumvit' where id = '${ID.vendorA}'`);
     const page = async () => (await as<{ s: Record<string, unknown> }>(db, 'anon', `select public.public_shop('${ID.vendorA}') as s`))[0]?.s;
     expect(await page()).toMatchObject({ description: 'About me', address: '12 Sukhumvit', verified: false });
-    await require_(`array['Licence']`, 'null', 'null', 'private');
+    await require_(`array['Licence']`, 'null', 'private');
     expect(await page()).toMatchObject({ description: null, address: null });
   });
 });

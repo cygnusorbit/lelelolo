@@ -163,8 +163,8 @@ export default function OrderScreen() {
           {publicInfo.founding ? <Text style={{ ...nativeText.h3, color: colors.primaryInk }}>{t('shop.foundingBadge')}</Text> : null}
         </View>
       ) : null}
-      {publicInfo && pickDisclaimer(locale, publicInfo.disclaimerEn, publicInfo.disclaimerTh) ? (
-        <Card><Text style={{ ...nativeText.caption }}>{pickDisclaimer(locale, publicInfo.disclaimerEn, publicInfo.disclaimerTh)}</Text></Card>
+      {publicInfo && pickDisclaimer(publicInfo.disclaimerEn, publicInfo.disclaimerOther) ? (
+        <Card><Text style={{ ...nativeText.caption }}>{pickDisclaimer(publicInfo.disclaimerEn, publicInfo.disclaimerOther)}</Text></Card>
       ) : null}
       {offers === null && !loadError ? <Text style={{ ...nativeText.bodyMuted }}>{t('common.loading')}</Text> : null}
       {offers && offers.length === 0 ? <Text style={{ ...nativeText.bodyMuted }}>{t('c.place.noServices')}</Text> : null}

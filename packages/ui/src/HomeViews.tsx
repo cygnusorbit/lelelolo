@@ -75,7 +75,7 @@ export const SectionHeader = ({ title, actionLabel, onAction }: { title: string;
   </View>
 );
 
-/** One service: a big icon with no box and its name in 14 regular underneath, like Grab. Five fit in a row (TileGrid). */
+/** One service: a big icon with no box and its name in body size underneath, like Grab. Five fit in a row (TileGrid). */
 export const ServiceTile = ({ icon, label, onPress, width, imageUrl, badge }: { icon: IconName; label: string; onPress: () => void; width?: number; imageUrl?: string | null; badge?: string }) => (
   <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ width: width ?? `${100 / TILES_PER_ROW}%`, alignItems: 'center', gap: spacing.xs, opacity: pressed ? 0.7 : 1 })}>
     <View style={{ width: sizes.tile, height: sizes.tile, alignItems: 'center', justifyContent: 'center' }}>
@@ -276,7 +276,7 @@ export const CountBadge = ({ n }: { n: number }) => (
 
 /**
  * The standard empty state. A message alone (nothing yet, nothing near you) is plain grey centred text like Grab's, never a heading.
- * With help text or a next step it becomes a card with a 16 semibold title, the help line and the button.
+ * With help text or a next step it becomes a card with a large semibold title, the help line and the button.
  */
 export const EmptyState = ({ title, help, actionLabel, onAction }: { title: string; help?: string; actionLabel?: string; onAction?: () => void }) => {
   if (!help && !(actionLabel && onAction)) {

@@ -26,6 +26,10 @@ const FILES: Readonly<Record<BundledFamily, Readonly<Record<FontWeightValue, num
     '400': require('@expo-google-fonts/inter/400Regular/Inter_400Regular.ttf'), '500': require('@expo-google-fonts/inter/500Medium/Inter_500Medium.ttf'),
     '600': require('@expo-google-fonts/inter/600SemiBold/Inter_600SemiBold.ttf'), '700': require('@expo-google-fonts/inter/700Bold/Inter_700Bold.ttf'),
   },
+  outfit: {
+    '400': require('@expo-google-fonts/outfit/400Regular/Outfit_400Regular.ttf'), '500': require('@expo-google-fonts/outfit/500Medium/Outfit_500Medium.ttf'),
+    '600': require('@expo-google-fonts/outfit/600SemiBold/Outfit_600SemiBold.ttf'), '700': require('@expo-google-fonts/outfit/700Bold/Outfit_700Bold.ttf'),
+  },
 };
 
 /** Makes the four weights of one family ready to draw. The phone's own font needs nothing. false when a file could not be loaded: the caller then keeps the phone's font. */

@@ -4,7 +4,7 @@ import { ID, as, errorOf, makeDb } from './harness';
 
 let db: PGlite;
 const make = async (who: string, franchise = 'null') =>
-  (await as<{ id: string }>(db, who, `select public.save_promo(null, ${franchise}, 'Hello', 'สวัสดี', '', '', 'rewards', null, null, null, 0, true) as id`))[0]!.id;
+  (await as<{ id: string }>(db, who, `select public.save_promo(null, ${franchise}, 'Hello', '', 'rewards', null, null, null, 0, true) as id`))[0]!.id;
 beforeEach(async () => { db = await makeDb(); });
 
 describe('promo banners', () => {

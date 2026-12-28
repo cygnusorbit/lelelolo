@@ -40,22 +40,18 @@ export default function InvitePage() {
   if (error) return <Notice kind="error">{error}</Notice>;
   if (view === undefined) return <Muted>Loading…</Muted>;
   if (view === null) return <Notice kind="error">This invitation link is not valid. Ask the person who sent it for a new one.</Notice>;
-  const sender = view.brand ?? 'lelelolo';
+  const t = view.texts;
   return (
     <Stack>
-      <H1>{view.language === 'th' ? `${sender} เชิญคุณเปิดร้านบนแอป` : `${sender} invites you to put your services online`}</H1>
-      <Muted>
-        {view.language === 'th'
-          ? 'ลูกค้าใกล้คุณจะเห็นร้านบนแผนที่ คุยแชท จอง และชำระเงินได้ในแอป เปิดแอปพาร์ทเนอร์เพื่อเริ่มต้น'
-          : 'Customers near you find your shop on a map, chat, book and pay in the app. Open the partner app to get started.'}
-      </Muted>
+      <H1>{t.page_title}</H1>
+      <Muted>{t.page_body}</Muted>
       <Row>
-        <a href={partnerAppInviteUrl(token)}><Button label={view.language === 'th' ? 'เปิดแอปพาร์ทเนอร์' : 'Open the partner app'} /></a>
+        <a href={partnerAppInviteUrl(token)}><Button label={t.open_app} /></a>
       </Row>
-      <Muted>{view.language === 'th' ? 'ยังไม่มีแอป? ติดตั้งแอปพาร์ทเนอร์ของ lelelolo จากร้านแอปของคุณ แล้วเปิดลิงก์นี้อีกครั้ง' : 'No app yet? Install the lelelolo partner app from your app store, then open this link again.'}</Muted>
+      <Muted>{t.open_app_note}</Muted>
       {stopped
-        ? <Notice kind="ok">{view.language === 'th' ? 'เราจะไม่ส่งข้อความถึงคุณอีก' : 'We will not message you again.'}</Notice>
-        : <Row><Button label={view.language === 'th' ? 'ไม่รับข้อความอีก' : 'Stop these messages'} variant="secondary" onClick={() => { void stop(); }} disabled={busy} /></Row>}
+        ? <Notice kind="ok">{t.stopped}</Notice>
+        : <Row><Button label={t.stop_button} variant="secondary" onClick={() => { void stop(); }} disabled={busy} /></Row>}
     </Stack>
   );
 }

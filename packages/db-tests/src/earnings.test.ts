@@ -81,7 +81,7 @@ describe('shop visits', () => {
 
 describe('customers and rebook reminders', () => {
   const customers = async () => (await as<{ c: { customer_id: string; jobs: number; spent_minor: number; can_remind: boolean; last_reminder_at: string | null }[] }>(db, ID.vendorA, `select public.my_customers() as c`))[0]!.c;
-  const outbox = async (user: string) => (await db.query<{ title: string; title_th: string; data: Record<string, unknown> }>(`select title, title_th, data from push_outbox where user_id = '${user}'`)).rows;
+  const outbox = async (user: string) => (await db.query<{ title: string; title_th: string; data: Record<string, unknown> }>(`select title, (select r.title from app.render_message(data->>'messageKey', 'th', coalesce(data->'messageParams', '{}'::jsonb)) r) as title_th, data from push_outbox where user_id = '${user}'`)).rows;
 
   it('lists people with a finished job, with their totals', async () => {
     await job(1000, 100, 5);
@@ -99,7 +99,7 @@ describe('customers and rebook reminders', () => {
     const [m] = await outbox(ID.custA);
     expect(m?.title).toContain('would love to see you again');
     expect(m?.title_th).toContain('ยินดีให้บริการ');
-    expect(m?.data).toEqual({ shopId: ID.vendorA, kind: 'promotions' });
+    expect(m?.data).toMatchObject({ shopId: ID.vendorA, kind: 'promotions', messageKey: 'rebook.reminder' });
     expect(await errorOf(db, ID.vendorA, `select public.send_rebook_reminder('${ID.custA}')`)).toMatch(/recently/);
     expect(await outbox(ID.custA)).toHaveLength(1);
     expect((await customers())[0]).toMatchObject({ can_remind: false });

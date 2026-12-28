@@ -59,7 +59,7 @@ describe('offer cards', () => {
     expect(await cards(ID.custA)).toEqual([]);
   });
   it('shows only the Country of the person: a Vendor in another Country is not listed', async () => {
-    await su(`insert into countries (code, name_en, name_th, currency, default_language, time_zone, phone_code, date_format, distance_unit) values ('VN', 'Vietnam', 'เวียดนาม', 'VND', 'en', 'Asia/Ho_Chi_Minh', '+84', 'dmy', 'km')`);
+    await su(`insert into countries (code, name_en, currency, default_language, time_zone, phone_code, date_format, distance_unit) values ('VN', 'Vietnam', 'VND', 'en', 'Asia/Ho_Chi_Minh', '+84', 'dmy', 'km')`);
     await su(`update franchises set country_id = (select id from countries where code = 'VN') where id = '${ID.fB}'`);
     await sale();
     await su(`update vendors set approved = true, online = true where id = '${ID.vendorB}'; insert into offers (franchise_id, vendor_id, category_id, title, price_minor, discount_price_minor) values ('${ID.fB}', '${ID.vendorB}', '${ID.cat}', 'Fix sink', 100000, 50000)`);

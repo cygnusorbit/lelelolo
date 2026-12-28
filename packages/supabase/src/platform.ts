@@ -1,11 +1,12 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import {
-  NotificationPrefsRowSchema, NotificationRowSchema, PaymentMethodSchema, defaultNotificationPrefs, feedbackProblem, toNotificationView,
-  type PaymentMethodValue,
+  MessageTextRowSchema, NotificationPrefsRowSchema, NotificationRowSchema, PaymentMethodSchema, defaultNotificationPrefs, feedbackProblem, messageKeyOf, noticeIdOf, toNotificationView,
+  type MessageText, type PaymentMethodValue, type TranslatedTexts,
   type FeedbackKind, type NotificationPrefs, type NotificationView, type PlatformActions, type ReportReason, type ReportTarget,
 } from '@lelelolo/types';
-import { translate } from '@lelelolo/i18n';
+import { getContentLanguage, translate } from '@lelelolo/i18n';
+import { createContentTextsApi } from './contentTexts';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
 /** Notification centre, settings, safety (block, report), feedback, consent, data export and account deletion. Everything writes through database functions. */
@@ -24,10 +25,22 @@ export const createPlatformApi = (client: SupabaseClient) => {
       return parsed.success ? ok(parsed.data) : unexpected();
     },
     async listNotifications(limit = 50): Promise<ApiResult<NotificationView[]>> {
-      const { data, error } = await client.from('notifications').select('id, kind, title, body, title_th, body_th, data, read_at, created_at').order('created_at', { ascending: false }).limit(limit);
+      const { data, error } = await client.from('notifications').select('id, kind, title, body, data, read_at, created_at').order('created_at', { ascending: false }).limit(limit);
       if (error) return failed(error);
       const parsed = z.array(NotificationRowSchema).safeParse(data);
-      return parsed.success ? ok(parsed.data.map(toNotificationView)) : unexpected();
+      if (!parsed.success) return unexpected();
+      const language = getContentLanguage();
+      // A failed lookup only means the notices show in English.
+      const texts = parsed.data.some((r) => noticeIdOf(r) !== null) ? await createContentTextsApi(client).noticeTexts(language) : null;
+      const byId = texts?.ok ? texts.data : new Map<string, TranslatedTexts>();
+      // A message that came from a template is shown in the person's language by the database (English keeps the text stored at the time); a failed lookup only means the stored text shows.
+      const messages = new Map<string, MessageText>();
+      if (language !== 'en' && parsed.data.some((r) => messageKeyOf(r) !== null)) {
+        const { data: found, error: lookupError } = await client.rpc('my_notification_texts', { p_language: language });
+        const rows = lookupError ? null : z.array(MessageTextRowSchema).safeParse(found);
+        if (rows?.success) for (const m of rows.data) messages.set(m.id, { title: m.title, body: m.body });
+      }
+      return ok(parsed.data.map((r) => { const id = noticeIdOf(r); return toNotificationView(r, id ? byId.get(id) : undefined, language, messages.get(r.id)); }));
     },
     /** Marks the given notifications (or all, when no list is given) as read. */
     deleteNotification: (id: string): Promise<ApiResult<null>> => call('delete_my_notification', { p_id: id }),

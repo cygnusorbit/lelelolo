@@ -149,11 +149,11 @@ export const radius = { sm: 6, md: 12, lg: 16, xl: 24, pill: 999 } as const;
 // before the first screen draws (ThemeProvider in packages/ui), exactly like the colours. The website itself always uses the defaults. =====
 
 /** The fonts an admin may choose. "system" is the phone's own font. Each other one is bundled in the apps (packages/ui/src/fontFiles.ts). Same list as app_typography in migration 0038. */
-export const FONT_FAMILIES = ['system', 'prompt', 'sarabun', 'noto_sans_thai', 'inter'] as const;
+export const FONT_FAMILIES = ['system', 'prompt', 'sarabun', 'noto_sans_thai', 'inter', 'outfit'] as const;
 export type FontFamilyKey = (typeof FONT_FAMILIES)[number];
-/** Names shown on the website. Prompt, Sarabun and Noto Sans Thai draw Thai and English; Inter draws English only (Thai falls back to the phone's font). */
+/** Names shown on the website. Prompt, Sarabun and Noto Sans Thai draw Thai and English; Inter and Outfit draw English only (Thai falls back to the phone's font). */
 export const FONT_FAMILY_LABEL: Readonly<Record<FontFamilyKey, string>> = {
-  system: 'Phone font (default)', prompt: 'Prompt (Thai and English)', sarabun: 'Sarabun (Thai and English)', noto_sans_thai: 'Noto Sans Thai (Thai and English)', inter: 'Inter (English only)',
+  system: 'Phone font (default)', prompt: 'Prompt (Thai and English)', sarabun: 'Sarabun (Thai and English)', noto_sans_thai: 'Noto Sans Thai (Thai and English)', inter: 'Inter (English only)', outfit: 'Outfit (English only)',
 };
 export const FONT_WEIGHT_STYLES = ['light', 'standard', 'bold'] as const;
 export type FontWeightStyle = (typeof FONT_WEIGHT_STYLES)[number];
@@ -163,10 +163,10 @@ export type FontWeightValue = '400' | '500' | '600' | '700';
 export type Typography = { textScalePct: number; weight: FontWeightStyle; family: FontFamilyKey };
 export const defaultTypography: Readonly<Typography> = Object.freeze({ textScalePct: 100, weight: 'standard', family: 'system' });
 
-/** The five text sizes, measured from the Grab app (24 page title, 18 section title, 16 list title and row, 14 body, 12 caption). */
-const BASE_FONT_SIZES = { caption: 12, body: 14, large: 16, title: 18, headline: 24 } as const;
-/** Line height in px for each size at 100 percent (Grab: 12/16, 14/18, 16/20, 18/24, 24/30). */
-const BASE_LINE_HEIGHTS: Readonly<Record<keyof typeof BASE_FONT_SIZES, number>> = { caption: 16, body: 18, large: 20, title: 24, headline: 30 };
+/** The five text sizes, measured from the Grab screenshots (26 page title, 20 section title, 17 list title and row, 15 body, 12 caption). See docs/GRAB_STYLE_AUDIT.md. */
+const BASE_FONT_SIZES = { caption: 12, body: 15, large: 17, title: 20, headline: 26 } as const;
+/** Line height in px for each size at 100 percent (12/16, 15/20, 17/22, 20/26, 26/32). */
+const BASE_LINE_HEIGHTS: Readonly<Record<keyof typeof BASE_FONT_SIZES, number>> = { caption: 16, body: 20, large: 22, title: 26, headline: 32 };
 type WeightName = 'regular' | 'medium' | 'semibold' | 'bold';
 /** What each weight name means in each style. "standard" is the original look. */
 const WEIGHT_STEPS: Readonly<Record<FontWeightStyle, Readonly<Record<WeightName, FontWeightValue>>>> = {
@@ -222,7 +222,7 @@ export const scaledFontSizes = (scalePct: number): Record<keyof typeof BASE_FONT
   headline: Math.round((BASE_FONT_SIZES.headline * scalePct) / 100),
 });
 
-const FONT_FILE_PREFIX: Readonly<Record<Exclude<FontFamilyKey, 'system'>, string>> = { prompt: 'Prompt', sarabun: 'Sarabun', noto_sans_thai: 'NotoSansThai', inter: 'Inter' };
+const FONT_FILE_PREFIX: Readonly<Record<Exclude<FontFamilyKey, 'system'>, string>> = { prompt: 'Prompt', sarabun: 'Sarabun', noto_sans_thai: 'NotoSansThai', inter: 'Inter', outfit: 'Outfit' };
 const FONT_FILE_SUFFIX: Readonly<Record<FontWeightValue, string>> = { '400': '400Regular', '500': '500Medium', '600': '600SemiBold', '700': '700Bold' };
 /** The name a bundled font file is registered under for one weight (for example "Prompt_600SemiBold"), or null for the phone's own font. */
 export const fontFaceName = (family: FontFamilyKey, weight: FontWeightValue): string | null =>

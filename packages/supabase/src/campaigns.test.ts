@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { inviteEnglishTexts } from '@lelelolo/types';
 import { createCampaignApi } from './campaigns';
 
 const rpcClient = (replies: { data?: unknown; error?: { message: string } | null }[]) => {
@@ -35,7 +36,10 @@ describe('campaign api', () => {
     const funnel = { people: 1, invited: 1, opened: 1, scans: 0, signed_up: 0, approved: 0, first_job: 0, active_30_days: 0, opted_out: 0, waiting: 0 };
     expect(await rpcClient([{ data: funnel }]).api.funnel('c')).toEqual({ ok: true, data: funnel });
     expect((await rpcClient([{ data: { people: 'x' } }]).api.funnel('c')).ok).toBe(false);
-    expect(await rpcClient([{ data: { valid: true, language: 'th', brand: 'Home Pros', opted_out: false } }]).api.openInvite('t')).toEqual({ ok: true, data: { valid: true, language: 'th', brand: 'Home Pros', optedOut: false } });
+    expect(await rpcClient([{ data: { valid: true, language: 'th', brand: 'Home Pros', opted_out: false } }]).api.openInvite('t')).toEqual({ ok: true, data: { valid: true, language: 'th', brand: 'Home Pros', optedOut: false, texts: inviteEnglishTexts('Home Pros') } });
+    const sentTexts = await rpcClient([{ data: { valid: true, language: 'th', brand: 'Home Pros', opted_out: false, texts: { stop_button: 'หยุดรับข้อความ' } } }]).api.openInvite('t');
+    expect(sentTexts.ok && sentTexts.data.texts.stop_button).toBe('หยุดรับข้อความ');
+    expect(sentTexts.ok && sentTexts.data.texts.open_app).toBe(inviteEnglishTexts('Home Pros').open_app);
     expect(await rpcClient([{ data: 3 }]).api.markSent(['a'])).toEqual({ ok: true, data: 3 });
     expect((await rpcClient([{ data: 'x' }]).api.markSent(['a'])).ok).toBe(false);
   });

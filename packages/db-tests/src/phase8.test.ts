@@ -22,7 +22,7 @@ describe('push outbox', () => {
     await withTokens(ID.custA, ID.vendorA);
     await as(db, ID.custA, `insert into messages (conversation_id, sender_id, body) values ('${ID.conv}','${ID.custA}','my secret address is 12 Soi 5')`);
     const rows = await outbox();
-    expect(rows).toEqual([{ user_id: ID.vendorA, title: 'New message', data: { conversationId: ID.conv, orderId: ID.orderA } }]);
+    expect(rows).toEqual([{ user_id: ID.vendorA, title: 'New message', data: { conversationId: ID.conv, orderId: ID.orderA, messageKey: 'chat.new_message', messageParams: {} } }]);
     expect(JSON.stringify((await db.query('select * from push_outbox')).rows)).not.toContain('secret');
   });
   it('status changes notify the customer, and cancel notifies both when the caller is unknown', async () => {

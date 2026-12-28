@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { createVerificationApi } from './verification';
 import { createShopFrontApi } from './shopfront';
+import { createTranslator, setActiveTranslator } from '@lelelolo/i18n';
 
 const ID = '123e4567-e89b-12d3-a456-426614174001';
 const fake = (res: { data?: unknown; error?: { message: string } | null }, upload: { error: { message: string } | null } = { error: null }) => {
@@ -67,15 +68,15 @@ describe('verification api', () => {
   it('saves category requirements: names cleaned, blanks sent as null, bad lists never leave the app', async () => {
     const { client, spy } = fake({});
     const api = createVerificationApi(client);
-    await api.setRequirements(ID, ' Licence \n\nLicence\nInsurance', ' ', 'ไทย', 'private');
-    expect(spy).toHaveBeenCalledWith('rpc', 'set_category_requirements', { p_category: ID, p_documents: ['Licence', 'Insurance'], p_disclaimer_en: null, p_disclaimer_th: 'ไทย', p_privacy: 'private' });
+    await api.setRequirements(ID, ' Licence \n\nLicence\nInsurance', ' ', 'private');
+    expect(spy).toHaveBeenCalledWith('rpc', 'set_category_requirements', { p_category: ID, p_documents: ['Licence', 'Insurance'], p_disclaimer_en: null, p_privacy: 'private' });
     spy.mockClear();
-    expect((await api.setRequirements(ID, 'x', '', '', 'standard')).ok).toBe(false);
+    expect((await api.setRequirements(ID, 'x', '', 'standard')).ok).toBe(false);
     expect(spy).not.toHaveBeenCalled();
   });
   it('lists categories and my requirements', async () => {
-    const cat = { id: ID, name: 'Dentist', required_documents: ['Licence'], disclaimer_en: null, disclaimer_th: 'ข', privacy_level: 'private' };
-    expect(await createVerificationApi(fake({ data: [cat] }).client).listCategories()).toEqual({ ok: true, data: [{ id: ID, name: 'Dentist', documents: ['Licence'], disclaimerEn: '', disclaimerTh: 'ข', privacy: 'private' }] });
+    const cat = { id: ID, name: 'Dentist', required_documents: ['Licence'], disclaimer_en: null, privacy_level: 'private' };
+    expect(await createVerificationApi(fake({ data: [cat] }).client).listCategories()).toEqual({ ok: true, data: [{ id: ID, name: 'Dentist', documents: ['Licence'], disclaimerEn: '', privacy: 'private' }] });
     expect(await createVerificationApi(fake({ data: { categories: { required_documents: ['A'] } } }).client).myRequirements(ID)).toEqual({ ok: true, data: ['A'] });
     expect(await createVerificationApi(fake({ data: null }).client).myRequirements(ID)).toEqual({ ok: true, data: [] });
   });
@@ -105,7 +106,34 @@ describe('shop images', () => {
     expect(api.imageUrl('a/b.jpg')).toBe('https://x/vendor-photos/a/b.jpg');
   });
   it('reads the public info of a shop', async () => {
-    const row = { verified: true, logo_path: 'a/l.jpg', banner_path: null, categories: { disclaimer_en: 'Care', disclaimer_th: null } };
-    expect(await createShopFrontApi(fake({ data: row }).client).publicInfo(ID)).toEqual({ ok: true, data: { verified: true, founding: false, logoPath: 'a/l.jpg', bannerPath: null, disclaimerEn: 'Care', disclaimerTh: null } });
+    const row = { verified: true, logo_path: 'a/l.jpg', banner_path: null, categories: { disclaimer_en: 'Care' } };
+    expect(await createShopFrontApi(fake({ data: row }).client).publicInfo(ID)).toEqual({ ok: true, data: { verified: true, founding: false, logoPath: 'a/l.jpg', bannerPath: null, disclaimerEn: 'Care', categoryId: null, disclaimerOther: null } });
+  });
+  describe('the disclaimer in another language', () => {
+    const CAT = '123e4567-e89b-12d3-a456-426614174099';
+    const row = { verified: true, logo_path: null, banner_path: null, categories: { id: CAT, disclaimer_en: 'Care' } };
+    const clientWith = (rpcAnswer: { data: unknown; error: { message: string } | null }) => {
+      const rpc = vi.fn(() => Promise.resolve(rpcAnswer));
+      const chain: Record<string, unknown> = { select: () => chain, eq: () => chain, maybeSingle: () => Promise.resolve({ data: row, error: null }) };
+      return { client: { from: () => chain, rpc } as unknown as SupabaseClient, rpc };
+    };
+    it('adds the translated disclaimer when the person uses a language other than English', async () => {
+      setActiveTranslator('en', createTranslator('en'), 'vi');
+      const { client, rpc } = clientWith({ data: [{ entity_id: CAT, field: 'body', text_value: 'Lưu ý' }], error: null });
+      const r = await createShopFrontApi(client).publicInfo(ID);
+      expect(rpc).toHaveBeenCalledWith('my_category_disclaimers', { p_ids: [CAT], p_language: 'vi' });
+      expect(r.ok && r.data.disclaimerOther).toBe('Lưu ý');
+      setActiveTranslator('en', createTranslator('en'));
+    });
+    it('keeps the English text when the lookup fails, and asks nothing for English', async () => {
+      setActiveTranslator('en', createTranslator('en'), 'vi');
+      const failing = clientWith({ data: null, error: { message: 'offline' } });
+      const r = await createShopFrontApi(failing.client).publicInfo(ID);
+      expect(r.ok && r.data.disclaimerOther).toBeNull();
+      setActiveTranslator('en', createTranslator('en'));
+      const english = clientWith({ data: [], error: null });
+      await createShopFrontApi(english.client).publicInfo(ID);
+      expect(english.rpc).not.toHaveBeenCalled();
+    });
   });
 });

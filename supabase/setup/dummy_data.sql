@@ -15,10 +15,14 @@ begin
   select id into f_th from franchises where not is_master and country_id = th order by created_at limit 1;
   if f_th is null then raise exception 'no Thai territory found: nothing to attach the Thai dummy data to'; end if;
 
-  insert into countries (id, code, name_en, name_th, currency, default_language, time_zone, phone_code, date_format, distance_unit) values
-    (vn, 'VN', 'Vietnam', 'เวียดนาม', 'VND', 'en', 'Asia/Ho_Chi_Minh', '+84', 'dmy', 'km'),
-    (jp, 'JP', 'Japan', 'ญี่ปุ่น', 'JPY', 'en', 'Asia/Tokyo', '+81', 'ymd', 'km')
+  insert into countries (id, code, name_en, currency, default_language, time_zone, phone_code, date_format, distance_unit) values
+    (vn, 'VN', 'Vietnam', 'VND', 'en', 'Asia/Ho_Chi_Minh', '+84', 'dmy', 'km'),
+    (jp, 'JP', 'Japan', 'JPY', 'en', 'Asia/Tokyo', '+81', 'ymd', 'km')
   on conflict (id) do nothing;
+  insert into translations (entity, entity_id, field, language_code, text_value, source) values
+    ('country', vn, 'title', 'th', 'เวียดนาม', 'typed'),
+    ('country', jp, 'title', 'th', 'ญี่ปุ่น', 'typed')
+  on conflict (entity, entity_id, field, language_code) do nothing;
   insert into franchises (id, name, plan, is_master, timezone, country_id) values
     (f_vn, 'Hanoi (dummy)', 'standard', false, 'Asia/Ho_Chi_Minh', vn),
     (f_jp, 'Tokyo (dummy)', 'standard', false, 'Asia/Tokyo', jp)

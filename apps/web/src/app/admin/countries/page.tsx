@@ -1,14 +1,15 @@
 'use client';
 import { useState } from 'react';
 import { Shell } from '../../../components/Shell';
+import { ItemNames } from '../../../components/ItemNames';
 import { AppearanceEditor } from '../../../components/AppearanceEditor';
+import { CountryLanguages } from '../../../components/CountryLanguages';
 import { Button, Card, Field, Muted, Notice, Row, Select, Switch, Table } from '../../../components/ui';
 import { getClient } from '../../../lib/supabase';
 import { useAction, useLoad } from '../../../lib/useLoad';
 
-type Country = { id: string; code: string; name_en: string; name_th: string; currency: string; default_language: 'en' | 'th'; time_zone: string; phone_code: string; date_format: 'dmy' | 'mdy' | 'ymd'; distance_unit: 'km' | 'mi'; offer_cards_enabled: boolean; offer_cards_limit: number; road_route_enabled: boolean; road_route_limit: number };
+type Country = { id: string; code: string; name_en: string; currency: string; default_language: string; time_zone: string; phone_code: string; date_format: 'dmy' | 'mdy' | 'ymd'; distance_unit: 'km' | 'mi'; offer_cards_enabled: boolean; offer_cards_limit: number; road_route_enabled: boolean; road_route_limit: number };
 type Territory = { id: string; name: string; country_id: string | null };
-const LANGUAGES = [{ value: 'en', label: 'English' }, { value: 'th', label: 'Thai' }];
 const DATE_FORMATS = [{ value: 'dmy', label: 'Day / month / year (31/12/2026)' }, { value: 'mdy', label: 'Month / day / year (12/31/2026)' }, { value: 'ymd', label: 'Year / month / day (2026/12/31)' }];
 const DISTANCE_UNITS = [{ value: 'km', label: 'Kilometres' }, { value: 'mi', label: 'Miles' }];
 /** The browser's own lists of time zones and currencies; older browsers without them get a short list. */
@@ -24,16 +25,19 @@ const PHONE_CODE = /^\+[0-9]{1,4}$/;
 const limitOk = (text: string) => /^\d+$/.test(text) && Number(text) >= 1 && Number(text) <= 30;
 /** Road route requests per person per day: 1 to 2000 (the database checks the same). */
 const routeLimitOk = (text: string) => /^\d+$/.test(text) && Number(text) >= 1 && Number(text) <= 2000;
-const BLANK = { code: '', nameEn: '', nameTh: '', currency: '', language: 'en', timeZone: '', phoneCode: '', dateFormat: 'dmy', distanceUnit: 'km' };
+const BLANK = { code: '', nameEn: '', currency: '', language: 'en', timeZone: '', phoneCode: '', dateFormat: 'dmy', distanceUnit: 'km' };
 type Basics = { currency: string; language: string; timeZone: string; phoneCode: string; dateFormat: string; distanceUnit: string; offerCards: boolean; offerCardsLimit: string; roadRoute: boolean; roadRouteLimit: string };
 
 /** Master: the countries and their basics (currency, language, time zone, phone code, date format, distance unit), each territory's country, and each country's colour theme. The apps do not read the basics yet. */
 export default function AdminCountries() {
   const client = getClient();
   const none = { data: null, error: { message: 'not connected' } };
-  const countries = useLoad<Country[]>(async () => (client ? client.from('countries').select('id, code, name_en, name_th, currency, default_language, time_zone, phone_code, date_format, distance_unit, offer_cards_enabled, offer_cards_limit, road_route_enabled, road_route_limit').order('name_en') : none));
+  const countries = useLoad<Country[]>(async () => (client ? client.from('countries').select('id, code, name_en, currency, default_language, time_zone, phone_code, date_format, distance_unit, offer_cards_enabled, offer_cards_limit, road_route_enabled, road_route_limit').order('name_en') : none));
   const territories = useLoad<Territory[]>(async () => (client ? client.from('franchises').select('id, name, country_id').eq('is_master', false).order('name') : none));
   const { busy, message, run } = useAction();
+  const languages = useLoad<{ code: string; name_en: string }[]>(async () => (client ? client.from('languages').select('code, name_en').eq('active', true).order('position') : none));
+  const languageOptions = (languages.data ?? []).map((l) => ({ value: l.code, label: l.name_en }));
+  const languageName = (code: string) => (languages.data ?? []).find((l) => l.code === code)?.name_en ?? code;
   const [draft, setDraft] = useState(BLANK);
   const [editFor, setEditFor] = useState('');
   const [edit, setEdit] = useState<Basics | null>(null);
@@ -41,7 +45,7 @@ export default function AdminCountries() {
   const list = countries.data ?? [];
   const theme = list.find((c) => c.id === (themeFor || list[0]?.id));
   const refresh = async () => { await Promise.all([countries.reload(), territories.reload()]); };
-  const valid = /^[A-Za-z]{2}$/.test(draft.code) && draft.nameEn.trim() !== '' && draft.nameTh.trim() !== '' && draft.currency !== '' && draft.timeZone !== '' && PHONE_CODE.test(draft.phoneCode.trim());
+  const valid = /^[A-Za-z]{2}$/.test(draft.code) && draft.nameEn.trim() !== '' && draft.currency !== '' && draft.timeZone !== '' && PHONE_CODE.test(draft.phoneCode.trim());
   const pick = (id: string) => {
     setEditFor(id);
     const c = list.find((x) => x.id === id);
@@ -54,7 +58,7 @@ export default function AdminCountries() {
 
   const add = async () => {
     if (!client || !valid) return;
-    const ok = await run(async () => client.from('countries').insert({ code: draft.code.toUpperCase(), name_en: draft.nameEn.trim(), name_th: draft.nameTh.trim(), currency: draft.currency.toUpperCase(), default_language: draft.language, time_zone: draft.timeZone, phone_code: draft.phoneCode.trim(), date_format: draft.dateFormat, distance_unit: draft.distanceUnit }), 'Country added', refresh);
+    const ok = await run(async () => client.from('countries').insert({ code: draft.code.toUpperCase(), name_en: draft.nameEn.trim(), currency: draft.currency.toUpperCase(), default_language: draft.language, time_zone: draft.timeZone, phone_code: draft.phoneCode.trim(), date_format: draft.dateFormat, distance_unit: draft.distanceUnit }), 'Country added', refresh);
     if (ok) setDraft(BLANK);
   };
   const assign = (territory: string, country: string) => { if (client) void run(async () => client.from('franchises').update({ country_id: country || null }).eq('id', territory), 'Territory saved', refresh); };
@@ -69,14 +73,13 @@ export default function AdminCountries() {
         <Muted>Each territory belongs to a country. A country has its own colour theme (below) and can have its own promos (website: Promos). A country also holds the basics that prices, dates and labels will read: currency, default language, time zone, phone code, date format and distance unit. The apps do not read the basics yet, so prices still show baht until the next step. A country's currency cannot change once a vendor there has an offer or an order.</Muted>
         {countries.error ? <Notice kind="error">{countries.error}</Notice> : null}
         {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
-        <Table head={['Code', 'Name (English / Thai)', 'Currency', 'Default language', 'Time zone', 'Phone code', 'Date format', 'Distance unit', '']} empty="No countries yet." loading={countries.loading}
-          rows={list.map((c) => [c.code, `${c.name_en} / ${c.name_th}`, c.currency, c.default_language === 'th' ? 'Thai' : 'English', c.time_zone, c.phone_code, c.date_format, c.distance_unit === 'mi' ? 'Miles' : 'Kilometres', <Button key={c.id} label="Delete" variant="secondary" onClick={() => remove(c)} disabled={busy} />])} />
+        <Table head={['Code', 'Name (English)', 'Currency', 'Default language', 'Time zone', 'Phone code', 'Date format', 'Distance unit', '']} empty="No countries yet." loading={countries.loading}
+          rows={list.map((c) => [c.code, c.name_en, c.currency, languageName(c.default_language), c.time_zone, c.phone_code, c.date_format, c.distance_unit === 'mi' ? 'Miles' : 'Kilometres', <Button key={c.id} label="Delete" variant="secondary" onClick={() => remove(c)} disabled={busy} />])} />
         <Row>
           <Field label="Code (2 letters)" value={draft.code} onChange={(v) => setDraft({ ...draft, code: v })} maxLength={2} />
           <Field label="Name (English)" value={draft.nameEn} onChange={(v) => setDraft({ ...draft, nameEn: v })} maxLength={60} />
-          <Field label="Name (Thai)" value={draft.nameTh} onChange={(v) => setDraft({ ...draft, nameTh: v })} maxLength={60} />
           <Select label="Currency" value={draft.currency} onChange={(v) => setDraft({ ...draft, currency: v })} options={choose(CURRENCIES, draft.currency)} />
-          <Select label="Default language" value={draft.language} onChange={(v) => setDraft({ ...draft, language: v })} options={LANGUAGES} />
+          <Select label="Default language" value={draft.language} onChange={(v) => setDraft({ ...draft, language: v })} options={languageOptions} />
           <Select label="Time zone" value={draft.timeZone} onChange={(v) => setDraft({ ...draft, timeZone: v })} options={choose(TIME_ZONES, draft.timeZone)} />
           <Field label="Phone code (for example +66)" value={draft.phoneCode} onChange={(v) => setDraft({ ...draft, phoneCode: v })} inputMode="tel" maxLength={5} />
           <Select label="Date format" value={draft.dateFormat} onChange={(v) => setDraft({ ...draft, dateFormat: v })} options={DATE_FORMATS} />
@@ -86,6 +89,13 @@ export default function AdminCountries() {
       </Card>
 
       {list.length > 0 ? (
+        <ItemNames entity="country" maxLength={60} title="Country names" pickLabel="Country" pickPlaceholder="Choose a country" saveLabel="Save country names"
+          intro="The name of a country in each language. English is the name in the table above. A language with no name shows the English name."
+          hint="Choose a language, then write the country name in it. Every language is optional."
+          items={list.map((c) => ({ id: c.id, label: `${c.code} · ${c.name_en}`, english: c.name_en }))} onSaved={refresh} />
+      ) : null}
+
+      {list.length > 0 ? (
         <Card title="Change a country's basics">
           <Muted>Pick a country, change its basics, then save. The currency is locked while a vendor in that country has an offer or an order.</Muted>
           <Select label="Country" value={editFor} onChange={pick} options={[{ value: '', label: 'Choose' }, ...list.map((c) => ({ value: c.id, label: c.name_en }))]} />
@@ -93,7 +103,7 @@ export default function AdminCountries() {
             <>
               <Row>
                 <Select label="Currency" value={edit.currency} onChange={(v) => setEdit({ ...edit, currency: v })} options={choose(CURRENCIES, edit.currency)} />
-                <Select label="Default language" value={edit.language} onChange={(v) => setEdit({ ...edit, language: v })} options={LANGUAGES} />
+                <Select label="Default language" value={edit.language} onChange={(v) => setEdit({ ...edit, language: v })} options={languageOptions} />
                 <Select label="Time zone" value={edit.timeZone} onChange={(v) => setEdit({ ...edit, timeZone: v })} options={choose(TIME_ZONES, edit.timeZone)} />
               </Row>
               <Row>
@@ -112,6 +122,8 @@ export default function AdminCountries() {
           ) : null}
         </Card>
       ) : null}
+
+      {list.length > 0 ? <CountryLanguages countries={list} version={list.map((c) => c.default_language).join(',')} /> : null}
 
       <Card title="Territories">
         <Muted>Choose each territory's country. A territory with no country uses the platform colours.</Muted>

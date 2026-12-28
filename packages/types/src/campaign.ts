@@ -72,11 +72,11 @@ export const batchPeople = (people: readonly CsvPerson[], size = MAX_ROWS_PER_UP
   return out;
 };
 
-export type CampaignDraft = { name: string; channel: CampaignChannel; language: 'en' | 'th'; template: string; sendAt: string };
+export type CampaignDraft = { name: string; channel: CampaignChannel; language: string; template: string; sendAt: string };
 export type CampaignProblem = 'name' | 'template';
 export const MAX_CAMPAIGN_TEMPLATE = 400;
 
-export const parseCampaignDraft = (d: CampaignDraft): { ok: true; args: { p_name: string; p_channel: CampaignChannel; p_language: 'en' | 'th'; p_template: string | null; p_send_at: string | null } } | { ok: false; problem: CampaignProblem } => {
+export const parseCampaignDraft = (d: CampaignDraft): { ok: true; args: { p_name: string; p_channel: CampaignChannel; p_language: string; p_template: string | null; p_send_at: string | null } } | { ok: false; problem: CampaignProblem } => {
   const name = d.name.trim();
   if (name === '' || name.length > MAX_CAMPAIGN_NAME) return { ok: false, problem: 'name' };
   if (d.template.trim().length > MAX_CAMPAIGN_TEMPLATE) return { ok: false, problem: 'template' };
@@ -106,9 +106,26 @@ export type QueuedMessage = z.infer<typeof QueuedMessageSchema>;
 export const CampaignSettingsSchema = z.object({ link_base: z.string(), cap_per_30_days: z.number(), reminder_after_days: z.number(), nudge_after_days: z.number() });
 export type CampaignSettings = z.infer<typeof CampaignSettingsSchema>;
 
-export const InviteViewSchema = z.object({ valid: z.boolean(), language: z.string().optional(), brand: z.string().nullable().optional(), opted_out: z.boolean().optional() });
-export type InviteView = { valid: boolean; language: 'en' | 'th'; brand: string | null; optedOut: boolean };
-export const toInviteView = (r: z.infer<typeof InviteViewSchema>): InviteView => ({ valid: r.valid, language: r.language === 'th' ? 'th' : 'en', brand: r.brand ?? null, optedOut: r.opted_out === true });
+export const InviteViewSchema = z.object({ valid: z.boolean(), language: z.string().optional(), brand: z.string().nullable().optional(), opted_out: z.boolean().optional(), texts: z.record(z.string()).optional() });
+export const inviteTextKeys = ['page_title', 'page_body', 'open_app', 'open_app_note', 'stopped', 'stop_button'] as const;
+export type InviteTexts = Record<(typeof inviteTextKeys)[number], string>;
+/** English is the base text: shown when the database sends no text (an older database, or a language with none). */
+export const inviteEnglishTexts = (sender: string): InviteTexts => ({
+  page_title: `${sender} invites you to put your services online`,
+  page_body: 'Customers near you find your shop on a map, chat, book and pay in the app. Open the partner app to get started.',
+  open_app: 'Open the partner app',
+  open_app_note: 'No app yet? Install the lelelolo partner app from your app store, then open this link again.',
+  stopped: 'We will not message you again.',
+  stop_button: 'Stop these messages',
+});
+export type InviteView = { valid: boolean; language: string; brand: string | null; optedOut: boolean; texts: InviteTexts };
+export const toInviteView = (r: z.infer<typeof InviteViewSchema>): InviteView => {
+  const base = inviteEnglishTexts(r.brand ?? 'lelelolo');
+  const sent = r.texts ?? {};
+  const texts = { ...base };
+  for (const k of inviteTextKeys) { const v = sent[k]; if (typeof v === 'string' && v.trim() !== '') texts[k] = v; }
+  return { valid: r.valid, language: r.language ?? 'en', brand: r.brand ?? null, optedOut: r.opted_out === true, texts };
+};
 
 /** The link inside a message and on a poster. */
 export const inviteLink = (base: string, token: string): string => `${base.replace(/\/+$/, '')}/invite/${token}`;

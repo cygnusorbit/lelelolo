@@ -134,8 +134,8 @@ describe('routing providers', () => {
 });
 
 describe('brand', () => {
-  const brand = (who: string, franchise: string, name: string | null = 'Sukhumvit Home Pros', line: string | null = '@sukhumvit', en: string | null = 'Join us', th: string | null = 'ร่วมกับเรา') =>
-    errorOf(db, who, `select public.set_franchise_brand('${franchise}', ${name === null ? 'null' : `'${name}'`}, ${line === null ? 'null' : `'${line}'`}, ${en === null ? 'null' : `'${en}'`}, ${th === null ? 'null' : `'${th}'`})`);
+  const brand = (who: string, franchise: string, name: string | null = 'Sukhumvit Home Pros', line: string | null = '@sukhumvit', en: string | null = 'Join us') =>
+    errorOf(db, who, `select public.set_franchise_brand('${franchise}', ${name === null ? 'null' : `'${name}'`}, ${line === null ? 'null' : `'${line}'`}, ${en === null ? 'null' : `'${en}'`})`);
   const plan = (who: string, franchise: string, p: string, sub: string | null) => errorOf(db, who, `select public.set_franchise_plan('${franchise}', '${p}', ${sub === null ? 'null' : `'${sub}'`})`);
   const getBrand = (who: string) => as<{ franchise_id: string; display_name: string | null; logo_path: string | null; line_handle: string | null }>(db, who, 'select * from public.get_brand()');
 
@@ -153,8 +153,8 @@ describe('brand', () => {
     expect(await brand(ID.master, ID.fA)).toBeNull(); // the Master can always
     await plan(ID.master, ID.fA, 'white_label', null);
     expect(await brand(ID.staffA, ID.fA, 'Sukhumvit Home Pros', '@sukhumvit')).toBeNull();
-    const [f] = await rows<{ display_name: string; line_handle: string; invite_template_en: string; invite_template_th: string }>(`select display_name, line_handle, invite_template_en, invite_template_th from franchises where id = '${ID.fA}'`);
-    expect(f).toEqual({ display_name: 'Sukhumvit Home Pros', line_handle: 'sukhumvit', invite_template_en: 'Join us', invite_template_th: 'ร่วมกับเรา' });
+    const [f] = await rows<{ display_name: string; line_handle: string; invite_template_en: string }>(`select display_name, line_handle, invite_template_en from franchises where id = '${ID.fA}'`);
+    expect(f).toEqual({ display_name: 'Sukhumvit Home Pros', line_handle: 'sukhumvit', invite_template_en: 'Join us' });
     for (const who of [ID.vendorA, ID.custA, 'anon']) expect(await brand(who, ID.fA)).not.toBeNull();
     await plan(ID.master, ID.fB, 'white_label', null);
     expect(await brand(ID.staffA, ID.fB)).toMatch(/not allowed/);
@@ -165,7 +165,7 @@ describe('brand', () => {
     expect(await brand(ID.staffA, ID.fA, 'Ok', 'a b')).toMatch(/LINE account looks wrong/);
     expect(await brand(ID.staffA, ID.fA, 'Ok', 'ab')).toMatch(/LINE account looks wrong/);
     expect(await brand(ID.staffA, ID.fA, 'Ok', null, 'x'.repeat(401))).toMatch(/too long/);
-    expect(await brand(ID.staffA, ID.fA, '  ', '', '', '')).toBeNull();
+    expect(await brand(ID.staffA, ID.fA, '  ', '', '')).toBeNull();
     expect((await rows(`select 1 from franchises where id = '${ID.fA}' and display_name is null and line_handle is null and invite_template_en is null`))).toHaveLength(1);
   });
   it('shows the brand to people in a White-label franchise only', async () => {

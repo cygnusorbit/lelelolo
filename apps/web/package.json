@@ -10,6 +10,8 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@lelelolo/i18n": "*",
+    "@lelelolo/supabase": "*",
     "@lelelolo/tokens": "*",
     "@lelelolo/types": "*",
     "@supabase/supabase-js": "^2.46.0",

@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { parsePalette, parseTypography, type Palette, type Typography } from '@lelelolo/tokens';
-import { parseCountrySettings, type CountrySettings, AppearanceRowSchema, toPaletteInput, toTypographyInput, toWidgetSetting, TypographyRowSchema, WidgetRowSchema, type HomeApp, type WidgetSetting } from '@lelelolo/types';
+import { LanguageRowSchema, toLanguageOption, type LanguageOption, parseCountrySettings, type CountrySettings, AppearanceRowSchema, toPaletteInput, toTypographyInput, toWidgetSetting, TypographyRowSchema, WidgetRowSchema, type HomeApp, type WidgetSetting } from '@lelelolo/types';
+import { isLanguageCode } from '@lelelolo/i18n';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
 export const createAppearanceApi = (client: SupabaseClient) => ({
@@ -15,10 +16,17 @@ export const createAppearanceApi = (client: SupabaseClient) => ({
     return ok(first ? parsePalette(toPaletteInput(first)) : null);
   },
   /** The language of this user's territory's Country, or null when the territory has no Country. */
-  async countryLanguage(): Promise<ApiResult<'en' | 'th' | null>> {
+  async countryLanguage(): Promise<ApiResult<string | null>> {
     const { data, error } = await client.rpc('my_default_language');
     if (error) return failed(error);
-    return data === 'en' || data === 'th' || data === null ? ok(data) : unexpected();
+    return data === null || isLanguageCode(data) ? ok(data) : unexpected();
+  },
+  /** The languages the apps offer this person: their Country's languages in the Master's order, or every active language when they have no Country. */
+  async myLanguages(): Promise<ApiResult<LanguageOption[]>> {
+    const { data, error } = await client.rpc('my_languages');
+    if (error) return failed(error);
+    const parsed = z.array(LanguageRowSchema).safeParse(data);
+    return parsed.success ? ok(parsed.data.map(toLanguageOption)) : unexpected();
   },
   /** The currency, time zone, phone code, date format and distance unit of this person's Country (website: Admin, Country settings). */
   async countrySettings(): Promise<ApiResult<CountrySettings>> {

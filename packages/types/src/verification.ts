@@ -50,18 +50,18 @@ export const checkDocumentFile = (type: string, bytes: number): { ok: true; ext:
   return bytes > MAX_DOCUMENT_BYTES ? { ok: false, problem: 'size' } : { ok: true, ext };
 };
 
-/** The disclaimer in the reader's language, falling back to the other language; null when the category has none. */
-export const pickDisclaimer = (locale: string, en: string | null, th: string | null): string | null => {
-  const first = locale === 'th' ? th : en;
-  const second = locale === 'th' ? en : th;
-  return (first && first.trim() !== '' ? first : second && second.trim() !== '' ? second : null);
+/** The disclaimer in the reader's language (`other`, Thai included), else English; null when the category has none. */
+export const pickDisclaimer = (en: string | null, other: string | null = null): string | null => {
+  if (other && other.trim() !== '') return other;
+  return en && en.trim() !== '' ? en : null;
 };
 
 export const PublicInfoRowSchema = z.object({
   verified: z.boolean(), founding_at: z.string().nullable().optional(), logo_path: z.string().nullable(), banner_path: z.string().nullable(),
-  categories: z.object({ disclaimer_en: z.string().nullable(), disclaimer_th: z.string().nullable() }).nullable(),
+  categories: z.object({ id: z.string().optional(), disclaimer_en: z.string().nullable() }).nullable(),
 });
-export type ShopPublicInfo = { verified: boolean; founding: boolean; logoPath: string | null; bannerPath: string | null; disclaimerEn: string | null; disclaimerTh: string | null };
+export type ShopPublicInfo = { verified: boolean; founding: boolean; logoPath: string | null; bannerPath: string | null; disclaimerEn: string | null;
+  /** The category's id, to look up its disclaimer in another language. */ categoryId: string | null; /** The disclaimer in a language other than English, Thai included (filled by the shop front api), else null. */ disclaimerOther: string | null };
 export const toShopPublicInfo = (r: z.infer<typeof PublicInfoRowSchema>): ShopPublicInfo => ({
-  verified: r.verified, founding: r.founding_at != null, logoPath: r.logo_path, bannerPath: r.banner_path, disclaimerEn: r.categories?.disclaimer_en ?? null, disclaimerTh: r.categories?.disclaimer_th ?? null,
+  verified: r.verified, founding: r.founding_at != null, logoPath: r.logo_path, bannerPath: r.banner_path, disclaimerEn: r.categories?.disclaimer_en ?? null, categoryId: r.categories?.id ?? null, disclaimerOther: null,
 });

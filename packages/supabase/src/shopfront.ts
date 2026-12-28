@@ -6,9 +6,10 @@ import {
   CategoryPercentRowSchema, OfferCardRowSchema, OfferPercentRowSchema, toOfferCard, type OfferCard,
   type CouponDraft, type CouponView, type OfferFront, type PublicShop, type SectionView,
 } from '@lelelolo/types';
-import { translate } from '@lelelolo/i18n';
+import { getContentLanguage, translate } from '@lelelolo/i18n';
 import { majorToMinor } from '@lelelolo/types';
 import { MAX_PHOTO_BYTES, readWithFetch, type ReadFile } from './photos';
+import { createContentTextsApi } from './contentTexts';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
 const OFFER_COLUMNS = 'id, title, price_minor, discount_price_minor, discount_ends_on, duration_minutes, section_id, stock, available, photo_path';
@@ -25,10 +26,18 @@ export const createShopFrontApi = (client: SupabaseClient, readFile: ReadFile = 
   return {
     /** Verified flag, logo, banner and the category disclaimer of one shop: what a customer sees before ordering. */
     async publicInfo(vendorId: string): Promise<ApiResult<ShopPublicInfo>> {
-      const { data, error } = await client.from('vendors').select('verified, founding_at, logo_path, banner_path, categories(disclaimer_en, disclaimer_th)').eq('id', vendorId).maybeSingle();
+      const { data, error } = await client.from('vendors').select('verified, founding_at, logo_path, banner_path, categories(id, disclaimer_en)').eq('id', vendorId).maybeSingle();
       if (error) return failed(error);
       const parsed = PublicInfoRowSchema.safeParse(data);
-      return parsed.success ? ok(toShopPublicInfo(parsed.data)) : unexpected();
+      if (!parsed.success) return unexpected();
+      const info = toShopPublicInfo(parsed.data);
+      // Any language but English (Thai included): its disclaimer comes from the translations. A failed lookup keeps the English text.
+      if (info.categoryId) {
+        const other = await createContentTextsApi(client).categoryTexts([info.categoryId], getContentLanguage());
+        const text = other.ok ? other.data.get(info.categoryId)?.body : undefined;
+        if (text) return ok({ ...info, disclaimerOther: text });
+      }
+      return ok(info);
     },
     imageUrl: (path: string): string => client.storage.from(SHOP_IMAGE_BUCKET).getPublicUrl(path).data.publicUrl,
     /** Uploads a logo or banner into the vendor's own folder and records it. Resolves to the stored path. */

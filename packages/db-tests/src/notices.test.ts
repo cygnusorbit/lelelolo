@@ -4,7 +4,7 @@ import { ID, as, errorOf, makeDb } from './harness';
 
 let db: PGlite;
 beforeEach(async () => { db = await makeDb(); });
-const send = (who: string, franchise: string, title = 'Hello') => as<{ n: number }>(db, who, `select public.send_notice(${franchise}, '${title}', 'สวัสดี', 'Body', 'ข้อความ') as n`);
+const send = (who: string, franchise: string, title = 'Hello') => as<{ n: number }>(db, who, `select public.send_notice(${franchise}, '${title}', 'Body', 'สวัสดี', 'ข้อความ') as n`);
 const mine = (who: string) => as<{ title: string; kind: string }>(db, who, `select title, kind from notifications where data ? 'noticeId'`);
 
 describe('notices', () => {
@@ -19,14 +19,16 @@ describe('notices', () => {
     const [r] = await send(ID.staffA, `'${ID.fA}'`);
     expect(r!.n).toBe(2);
     expect(await mine(ID.custB)).toHaveLength(0);
-    expect(await errorOf(db, ID.staffA, `select public.send_notice('${ID.fB}', 'x', 'y', '', '')`)).toContain('cannot send for this franchise');
-    expect(await errorOf(db, ID.staffA, `select public.send_notice(null, 'x', 'y', '', '')`)).toContain('only the master');
-    expect(await errorOf(db, ID.custA, `select public.send_notice('${ID.fA}', 'x', 'y', '', '')`)).toContain('cannot send');
+    expect(await errorOf(db, ID.staffA, `select public.send_notice('${ID.fB}', 'x', '', 'y', '')`)).toContain('cannot send for this franchise');
+    expect(await errorOf(db, ID.staffA, `select public.send_notice(null, 'x', '', 'y', '')`)).toContain('only the master');
+    expect(await errorOf(db, ID.custA, `select public.send_notice('${ID.fA}', 'x', '', 'y', '')`)).toContain('cannot send');
   });
-  it('both titles are needed and at most 3 a day per audience', async () => {
-    expect(await errorOf(db, ID.master, `select public.send_notice(null, ' ', 'y', '', '')`)).toContain('English and in Thai');
+  it('the English title is needed (the Thai one is not) and at most 3 a day per audience', async () => {
+    expect(await errorOf(db, ID.master, `select public.send_notice(null, ' ', '', 'y', '')`)).toContain('title in English');
+    expect(await errorOf(db, ID.master, `select public.send_notice(null, 'only English', '', null, null)`)).toBeNull();
+    await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false); delete from notices`);
     await send(ID.master, 'null', 'a'); await send(ID.master, 'null', 'b'); await send(ID.master, 'null', 'c');
-    expect(await errorOf(db, ID.master, `select public.send_notice(null, 'd', 'y', '', '')`)).toContain('at most 3');
+    expect(await errorOf(db, ID.master, `select public.send_notice(null, 'd', '', 'y', '')`)).toContain('at most 3');
     expect(await as(db, ID.master, 'select id from notices')).toHaveLength(3);
     expect(await as(db, ID.custA, 'select id from notices')).toHaveLength(0);
   });

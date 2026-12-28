@@ -3,9 +3,10 @@ import { z } from 'zod';
 import {
   AccountSettingsRowSchema, BrandRowSchema, EmergencyContactRowSchema, ProfileRowSchema, PromoRowSchema, SavedPlaceRowSchema,
   RouteResultSchema, routingPosition, toAccountSettings, toBrand, toMyProfile, toPromoView, toSavedPlace,
-  type AccountSettings, type Brand, type EmergencyContact, type MyProfile, type PlaceDraft, type ProfileDraft, type PromoView, type RouteResult, type SavedPlace,
+  type AccountSettings, type Brand, type TranslatedTexts, type EmergencyContact, type MyProfile, type PlaceDraft, type ProfileDraft, type PromoView, type RouteResult, type SavedPlace,
 } from '@lelelolo/types';
-import { translate } from '@lelelolo/i18n';
+import { getContentLanguage, translate } from '@lelelolo/i18n';
+import { createContentTextsApi } from './contentTexts';
 import { MAX_PHOTO_BYTES, readWithFetch, type ReadFile } from './photos';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
@@ -88,7 +89,12 @@ export const createAccountApi = (client: SupabaseClient, getUserId: () => string
       const { data, error } = await client.rpc('my_home_promos');
       if (error) return failed(error);
       const parsed = z.array(PromoRowSchema).safeParse(data);
-      return parsed.success ? ok(parsed.data.map(toPromoView)) : unexpected();
+      if (!parsed.success) return unexpected();
+      const language = getContentLanguage();
+      // A failed lookup only means the texts show in English; the promos themselves still show.
+      const texts = await createContentTextsApi(client).promoTexts(parsed.data.map((r) => r.id), language);
+      const byId = texts.ok ? texts.data : new Map<string, TranslatedTexts>();
+      return ok(parsed.data.map((r) => toPromoView(r, byId.get(r.id), language)));
     },
 
     /** The caller's franchise brand, or null while their franchise is on the Standard plan (the apps then show the platform's own brand). */

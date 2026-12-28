@@ -8,9 +8,9 @@ export const AppText = ({ variant, style, ...rest }: TextProps & { variant: Text
 export const H1 = (p: TextProps) => <AppText accessibilityRole="header" {...p} variant="h1" />;
 /** Section title. */
 export const H2 = (p: TextProps) => <AppText accessibilityRole="header" {...p} variant="h2" />;
-/** Card, list item or field title (16 semibold). */
+/** Card, list item or field title (large, semibold). */
 export const H3 = (p: TextProps) => <AppText {...p} variant="h3" />;
-/** Menu row label (16 regular). */
+/** Menu row label (large, regular). */
 export const Row = (p: TextProps) => <AppText {...p} variant="row" />;
 export const Body = (p: TextProps) => <AppText {...p} variant="body" />;
 /** Helper and secondary text at body size. */

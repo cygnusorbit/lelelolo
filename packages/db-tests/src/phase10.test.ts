@@ -38,7 +38,7 @@ describe('queued notifications carry Thai text', () => {
     await su(`update orders set status = 'cancelled' where id = '${placed?.id}'`);
     const [req] = await as<{ id: string }>(db, ID.custA, `select public.create_request('${CAT_PLUMB}', 'Leaking tap', 50000, 'cash', 13.7563, 100.5018) as id`);
     await as(db, ID.vendorA, `select public.respond_to_request('${req?.id}', 44500, 15)`);
-    const { rows } = await db.query<{ title: string; title_th: string | null; body: string; body_th: string | null }>('select title, title_th, body, body_th from push_outbox');
+    const { rows } = await db.query<{ title: string; title_th: string | null; body: string; body_th: string | null }>(`select title, (select r.title from app.render_message(data->>'messageKey', 'th', coalesce(data->'messageParams', '{}'::jsonb)) r) as title_th, body, (select r.body from app.render_message(data->>'messageKey', 'th', coalesce(data->'messageParams', '{}'::jsonb)) r) as body_th from push_outbox`);
     expect(rows.length).toBeGreaterThanOrEqual(9);
     for (const r of rows) {
       expect(r.title_th, r.title).toMatch(THAI);

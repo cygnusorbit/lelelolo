@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { getActiveLocale, labelMap } from '@lelelolo/i18n';
+import { getContentLanguage, labelMap } from '@lelelolo/i18n';
+import { translatedFor, type TranslatedTexts } from './contentTexts';
 import { formatLocalDateTime, utcOffsetMinutes } from './booking';
 import { activeTimeZone } from './countrySettings';
 import { isUuid } from './domain';
@@ -15,8 +16,6 @@ export const NotificationRowSchema = z.object({
   kind: z.enum(notificationKinds),
   title: z.string(),
   body: z.string(),
-  title_th: z.string().nullable(),
-  body_th: z.string().nullable(),
   data: z.record(z.unknown()),
   read_at: z.string().nullable(),
   created_at: z.string(),
@@ -26,13 +25,23 @@ export type NotificationView = { id: string; kind: NotificationKind; title: stri
 
 const idOrNull = (v: unknown): string | null => (isUuid(v) ? v : null);
 
-/** Text in the phone's language when a Thai version exists. Notifications never carry chat text, prices or places, so everything here is safe to show. */
-export const toNotificationView = (row: z.infer<typeof NotificationRowSchema>): NotificationView => {
-  const thai = getActiveLocale() === 'th';
+/** The notice a notification came from, when it came from one (its translations are looked up by this id). */
+export const noticeIdOf = (row: z.infer<typeof NotificationRowSchema>): string | null => idOrNull(row.data.noticeId);
+
+/** The message template a notification came from, when it came from one (its text in the person's language is looked up by this key). */
+export const messageKeyOf = (row: z.infer<typeof NotificationRowSchema>): string | null => (typeof row.data.messageKey === 'string' && row.data.messageKey !== '' ? row.data.messageKey : null);
+
+/** What the database returns for one template notification in the person's language (public.my_notification_texts). */
+export const MessageTextRowSchema = z.object({ id: z.string().uuid(), title: z.string(), body: z.string() });
+export type MessageText = { title: string; body: string };
+
+/** Text in the phone's language when a version exists (the message template's text, else the notice's translation, else English). Notifications never carry chat text, prices or places, so everything here is safe to show. */
+export const toNotificationView = (row: z.infer<typeof NotificationRowSchema>, translated?: TranslatedTexts, language: string = getContentLanguage(), message?: MessageText): NotificationView => {
+  const other = translatedFor(language, translated);
   return {
     id: row.id, kind: row.kind,
-    title: thai && row.title_th ? row.title_th : row.title,
-    body: thai && row.body_th !== null ? row.body_th : row.body,
+    title: message?.title || other?.title || row.title,
+    body: message ? message.body : other?.body || row.body,
     orderId: idOrNull(row.data.orderId), conversationId: idOrNull(row.data.conversationId),
     read: row.read_at !== null, createdAtMs: Date.parse(row.created_at),
   };

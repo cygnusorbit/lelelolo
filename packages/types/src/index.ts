@@ -36,6 +36,8 @@ export * from './onboarding';
 export * from './vouchers';
 export * from './billing';
 export * from './translate';
+export * from './translations';
+export * from './contentTexts';
 export * from './team';
 export * from './orderPeople';
 export * from './nameCard';

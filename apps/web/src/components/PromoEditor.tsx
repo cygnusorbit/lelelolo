@@ -1,19 +1,21 @@
 'use client';
 import { useState } from 'react';
 import { radius, sizes, spacing } from '@lelelolo/tokens';
-import { dayRangeProblem, promoActions, type PromoAction, type PromoRow } from '@lelelolo/types';
+import { dayRangeProblem, promoActions, translationLimit, type PromoAction, type PromoRow } from '@lelelolo/types';
 import { getClient } from '../lib/supabase';
 import { useAction, useLoad } from '../lib/useLoad';
 import { Button, Card, Field, Muted, Notice, Row, Select, Switch, Table } from './ui';
+import { TranslationEditor, saveExtraTexts } from './TranslationEditor';
+import { tooLongProblem, type Texts } from '../lib/translationTexts';
 
 type Category = { id: string; name: string };
-type Draft = { id: string | null; titleEn: string; titleTh: string; bodyEn: string; bodyTh: string; action: PromoAction; categoryId: string; starts: string; ends: string; sort: string; active: boolean; placement: 'promo' | 'hero'; pictureEn: string | null; pictureTh: string | null };
+type Draft = { id: string | null; titleEn: string; bodyEn: string; action: PromoAction; categoryId: string; starts: string; ends: string; sort: string; active: boolean; placement: 'promo' | 'hero'; pictureEn: string | null; pictureTh: string | null };
 
 /** What each promo button does in the customer app, in the admin's words. */
 const ACTION_LABEL: Readonly<Record<PromoAction, string>> = {
   look_around: 'Open the map (Look Around)', request_now: 'Start a Request now', rewards: 'Open Rewards', invite: 'Invite friends (Rewards)', affiliate: 'Open the affiliate program', category: 'Open the map on one service',
 };
-const empty: Draft = { id: null, titleEn: '', titleTh: '', bodyEn: '', bodyTh: '', action: 'look_around', categoryId: '', starts: '', ends: '', sort: '0', active: true, placement: 'promo', pictureEn: null, pictureTh: null };
+const empty: Draft = { id: null, titleEn: '', bodyEn: '', action: 'look_around', categoryId: '', starts: '', ends: '', sort: '0', active: true, placement: 'promo', pictureEn: null, pictureTh: null };
 const day = (iso: string | null) => (iso ? iso.slice(0, 10) : '');
 const isDay = (s: string) => s === '' || /^\d{4}-\d{2}-\d{2}$/.test(s);
 /** A yyyy-mm-dd day as the start of that day in the browser's time zone. */
@@ -28,26 +30,28 @@ export const PromoEditor = ({ franchiseId, scopeLabel, countryId = null }: { fra
   const none = { data: null, error: { message: 'not connected' } };
   const promos = useLoad<PromoRow[]>(async () => {
     if (!client) return none;
-    const q = client.from('home_promos').select('id, franchise_id, title_en, title_th, body_en, body_th, action, category_id, starts_at, ends_at, sort_order, active, picture_en_path, picture_th_path, placement').order('sort_order').order('created_at');
+    const q = client.from('home_promos').select('id, franchise_id, title_en, body_en, action, category_id, starts_at, ends_at, sort_order, active, picture_en_path, picture_th_path, placement').order('sort_order').order('created_at');
     if (franchiseId !== null) return q.eq('franchise_id', franchiseId);
     return countryId === null ? q.is('franchise_id', null).is('country_id', null) : q.is('franchise_id', null).eq('country_id', countryId);
   }, true, `${franchiseId}|${countryId}`);
   const categories = useLoad<Category[]>(async () => (client ? client.from('categories').select('id, name').order('sort_order') : none));
   const [draft, setDraft] = useState<Draft | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [texts, setTexts] = useState<Texts>({});
   const { busy, message, run } = useAction();
   const set = (patch: Partial<Draft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
 
   const save = async () => {
     if (!client || !draft) return;
     setProblem(null);
-    if (draft.titleEn.trim() === '' || draft.titleTh.trim() === '') { setProblem('Write the title in English and in Thai.'); return; }
-    if (draft.titleEn.length > 60 || draft.titleTh.length > 60 || draft.bodyEn.length > 160 || draft.bodyTh.length > 160) { setProblem('Titles can be 60 characters and text 160.'); return; }
+    if (draft.titleEn.trim() === '') { setProblem('Write the title in English.'); return; }
+    const tooLong = tooLongProblem(texts, (f) => translationLimit('promo', f)) ?? (draft.titleEn.length > translationLimit('promo', 'title') || draft.bodyEn.length > translationLimit('promo', 'body') ? 'Titles can be 60 characters and text 160.' : null);
+    if (tooLong) { setProblem(tooLong); return; }
     if (!isDay(draft.starts) || !isDay(draft.ends)) { setProblem('Dates look like 2026-12-31.'); return; }
     if (!/^\d{1,5}$/.test(draft.sort.trim())) { setProblem('Order is a whole number from 0 to 10000.'); return; }
     if (draft.action === 'category' && draft.categoryId === '') { setProblem('Choose the service this promo opens.'); return; }
     const saved = await client.rpc('save_promo', {
-      p_id: draft.id, p_franchise: franchiseId, p_title_en: draft.titleEn.trim(), p_title_th: draft.titleTh.trim(), p_body_en: draft.bodyEn.trim(), p_body_th: draft.bodyTh.trim(),
+      p_id: draft.id, p_franchise: franchiseId, p_title_en: draft.titleEn.trim(), p_body_en: draft.bodyEn.trim(),
       p_action: draft.action, p_category: draft.action === 'category' ? draft.categoryId : null, p_starts_at: toIso(draft.starts), p_ends_at: toIso(draft.ends),
       p_sort: Number(draft.sort.trim()), p_active: draft.active,
     });
@@ -59,7 +63,10 @@ export const PromoEditor = ({ franchiseId, scopeLabel, countryId = null }: { fra
       if (placed.error || franchiseId !== null) return placed;
       return client.rpc('set_promo_country', { p_promo: id, p_country: countryId });
     }, 'Promo saved.', promos.reload);
-    if (ok) setDraft(null);
+    if (!ok) return;
+    const extra = id ? await saveExtraTexts('promo', id, texts) : null;
+    if (extra) { setProblem(extra); return; }
+    setDraft(null);
   };
   const pictureTypes: Readonly<Record<string, string>> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
   const uploadPicture = (lang: 'en' | 'th', file: File | undefined) => {
@@ -95,8 +102,9 @@ export const PromoEditor = ({ franchiseId, scopeLabel, countryId = null }: { fra
     if (!client || !window.confirm('Delete this promo? Customers stop seeing it at once.')) return;
     void run(() => client.rpc('delete_promo', { p_id: id }), 'Promo deleted.', promos.reload);
   };
-  const edit = (p: PromoRow) => setDraft({
-    id: p.id, titleEn: p.title_en, titleTh: p.title_th, bodyEn: p.body_en, bodyTh: p.body_th, action: p.action, categoryId: p.category_id ?? '',
+  const edit = (p: PromoRow) => { setTexts({}); openDraft(p); };
+  const openDraft = (p: PromoRow) => setDraft({
+    id: p.id, titleEn: p.title_en, bodyEn: p.body_en, action: p.action, categoryId: p.category_id ?? '',
     starts: day(p.starts_at), ends: day(p.ends_at), sort: String(p.sort_order), active: p.active,
     placement: p.placement, pictureEn: p.picture_en_path ?? null, pictureTh: p.picture_th_path ?? null,
   });
@@ -109,23 +117,22 @@ export const PromoEditor = ({ franchiseId, scopeLabel, countryId = null }: { fra
         {promos.error ? <Notice kind="error">{promos.error}</Notice> : null}
         {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
         <Table
-          head={['Order', 'Title (English / Thai)', 'Opens', 'Dates', 'Shown', '']}
+          head={['Order', 'Title (English)', 'Opens', 'Dates', 'Shown', '']}
           loading={promos.loading}
           empty="No promos yet."
           rows={(promos.data ?? []).map((p) => [
-            String(p.sort_order), `${p.title_en} / ${p.title_th}`, p.action === 'category' ? `${ACTION_LABEL.category}: ${categoryName(p.category_id)}` : ACTION_LABEL[p.action],
+            String(p.sort_order), p.title_en, p.action === 'category' ? `${ACTION_LABEL.category}: ${categoryName(p.category_id)}` : ACTION_LABEL[p.action],
             `${day(p.starts_at)} to ${p.ends_at ? day(p.ends_at) : 'no end'}`, p.active ? 'Yes' : 'No',
             <Row key={p.id}><Button label="Edit" variant="secondary" onClick={() => edit(p)} disabled={busy} /><Button label="Delete" variant="secondary" onClick={() => remove(p.id)} disabled={busy} /></Row>,
           ])}
         />
-        {draft === null ? <Row><Button label="Add a promo" onClick={() => { setProblem(null); setDraft(empty); }} /></Row> : null}
+        {draft === null ? <Row><Button label="Add a promo" onClick={() => { setProblem(null); setTexts({}); setDraft(empty); }} /></Row> : null}
       </Card>
       {draft ? (
         <Card title={draft.id ? 'Change promo' : 'New promo'}>
           <Field label="Title (English)" value={draft.titleEn} onChange={(v) => set({ titleEn: v })} maxLength={60} />
-          <Field label="Title (Thai)" value={draft.titleTh} onChange={(v) => set({ titleTh: v })} maxLength={60} />
           <Field label="Text (English, optional)" value={draft.bodyEn} onChange={(v) => set({ bodyEn: v })} maxLength={160} />
-          <Field label="Text (Thai, optional)" value={draft.bodyTh} onChange={(v) => set({ bodyTh: v })} maxLength={160} />
+          <TranslationEditor franchiseId={franchiseId} entity="promo" itemId={draft.id} english={{ title: draft.titleEn, body: draft.bodyEn }} texts={texts} onTexts={setTexts} disabled={busy} />
           <Select label="Where it shows" value={draft.placement} onChange={(v) => set({ placement: v === 'hero' ? 'hero' : 'promo' })} options={[{ value: 'promo', label: 'Promo carousel (swipeable cards)' }, { value: 'hero', label: 'Hero banner (big picture at the top; needs a picture)' }]} />
           {draft.id ? (
             <>

@@ -23,14 +23,16 @@ describe('verification helpers', () => {
     expect(checkDocumentFile('image/png', 5 * 1024 * 1024 + 1)).toEqual({ ok: false, problem: 'size' });
     expect(checkDocumentFile('image/png', 0)).toEqual({ ok: false, problem: 'empty' });
   });
-  it('shows the disclaimer in the reader\'s language, else the other, else none', () => {
-    expect(pickDisclaimer('th', 'En', 'ไทย')).toBe('ไทย');
-    expect(pickDisclaimer('en', 'En', 'ไทย')).toBe('En');
-    expect(pickDisclaimer('th', 'En', null)).toBe('En');
-    expect(pickDisclaimer('en', null, ' ')).toBeNull();
+  it('shows the disclaimer in the reader\'s language (Thai included), else English, else none', () => {
+    expect(pickDisclaimer('En', 'ไทย')).toBe('ไทย');
+    expect(pickDisclaimer('En', 'Tiếng Việt')).toBe('Tiếng Việt');
+    expect(pickDisclaimer('En', '  ')).toBe('En');
+    expect(pickDisclaimer('En')).toBe('En');
+    expect(pickDisclaimer(null, ' ')).toBeNull();
+    expect(pickDisclaimer(' ')).toBeNull();
   });
   it('reads the public info of a shop', () => {
-    expect(toShopPublicInfo({ verified: true, logo_path: 'v/l.png', banner_path: null, categories: { disclaimer_en: 'x', disclaimer_th: null } })).toEqual({ verified: true, founding: false, logoPath: 'v/l.png', bannerPath: null, disclaimerEn: 'x', disclaimerTh: null });
+    expect(toShopPublicInfo({ verified: true, logo_path: 'v/l.png', banner_path: null, categories: { disclaimer_en: 'x' } })).toEqual({ verified: true, founding: false, logoPath: 'v/l.png', bannerPath: null, disclaimerEn: 'x', categoryId: null, disclaimerOther: null });
     expect(toShopPublicInfo({ verified: false, logo_path: null, banner_path: null, categories: null }).disclaimerEn).toBeNull();
   });
   it('turns the new database messages into plain words', () => {

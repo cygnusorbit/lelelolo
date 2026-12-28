@@ -30,7 +30,7 @@ describe('text roles', () => {
     applyPalette({ ...defaultPalette, text: '#111111' });
     expect({ ...textStyles.body }.color).toBe('#111111');
     expect(applyTypography({ textScalePct: 120, weight: 'bold', family: 'system' })).toBe(true);
-    expect({ ...textStyles.h2 }.fontSize).toBe(Math.round(18 * 1.2));
+    expect({ ...textStyles.h2 }.fontSize).toBe(Math.round(20 * 1.2));
     expect({ ...textStyles.body }.fontWeight).toBe('500');
     expect(fontWeights.regular).toBe('500');
   });
@@ -48,7 +48,7 @@ describe('text settings', () => {
     expect(currentTypography()).toEqual(defaultTypography);
   });
   it('the default leaves the original sizes and weights', () => {
-    expect({ ...fontSizes }).toEqual({ caption: 12, body: 14, large: 16, title: 18, headline: 24 });
+    expect({ ...fontSizes }).toEqual({ caption: 12, body: 15, large: 17, title: 20, headline: 26 });
     expect({ ...fontWeights }).toEqual({ regular: '400', medium: '500', semibold: '600', bold: '700' });
   });
   it('light and bold shift the four weights', () => {
@@ -61,20 +61,21 @@ describe('text settings', () => {
     expect(fontFaceName('system', '400')).toBeNull();
     expect(fontFaceName('prompt', '600')).toBe('Prompt_600SemiBold');
     expect(fontFaceName('noto_sans_thai', '700')).toBe('NotoSansThai_700Bold');
+    expect(fontFaceName('outfit', '500')).toBe('Outfit_500Medium');
     applyTypography({ textScalePct: 100, weight: 'standard', family: 'sarabun' });
     expect(textStyle('h2')).toMatchObject({ fontFamily: 'Sarabun_700Bold', fontWeight: '400' });
   });
   it('the preview scale does not change what is in use', () => {
-    expect(scaledFontSizes(130)).toEqual({ caption: 16, body: 18, large: 21, title: 23, headline: 31 });
-    expect(fontSizes.body).toBe(14);
+    expect(scaledFontSizes(130)).toEqual({ caption: 16, body: 20, large: 22, title: 26, headline: 34 });
+    expect(fontSizes.body).toBe(15);
   });
 });
 
 describe('text settings for a preview, and font-only helpers', () => {
   it('textStyleFor gives the style of any settings without touching the ones in use', () => {
     const s = textStyleFor('h2', { textScalePct: 130, weight: 'light', family: 'prompt' });
-    expect(s).toMatchObject({ fontSize: 23, fontFamily: 'Prompt_600SemiBold', fontWeight: '400' });
-    expect(textStyle('h2').fontSize).toBe(18);
+    expect(s).toMatchObject({ fontSize: 26, fontFamily: 'Prompt_600SemiBold', fontWeight: '400' });
+    expect(textStyle('h2').fontSize).toBe(20);
   });
   it('fontOnly leaves the colour out, navTitleStyle carries weight and family only', () => {
     expect('color' in fontOnly('label')).toBe(false);
@@ -102,19 +103,19 @@ describe('text that grows with the setting', () => {
 });
 
 describe('Grab standard', () => {
-  it('has eleven roles including the 16 regular menu row', () => {
+  it('has eleven roles including the 17 regular menu row', () => {
     expect(TEXT_ROLES).toHaveLength(11);
-    expect(textStyles.row).toMatchObject({ fontSize: 16, fontWeight: '400' });
-    expect(textStyles.h3).toMatchObject({ fontSize: 16, fontWeight: '600' });
-    expect(textStyles.bodyMuted.fontSize).toBe(14);
+    expect(textStyles.row).toMatchObject({ fontSize: 17, fontWeight: '400' });
+    expect(textStyles.h3).toMatchObject({ fontSize: 17, fontWeight: '600' });
+    expect(textStyles.bodyMuted.fontSize).toBe(15);
     expect(textStyles.caption.fontSize).toBe(12);
   });
   it('the web styles carry no pixel line height but the phone styles do', () => {
     expect('lineHeight' in textStyles.body).toBe(false);
-    expect(nativeText.body.lineHeight).toBe(18);
-    expect(nativeText.h1.lineHeight).toBe(30);
+    expect(nativeText.body.lineHeight).toBe(20);
+    expect(nativeText.h1.lineHeight).toBe(32);
     applyTypography({ textScalePct: 130, weight: 'standard', family: 'system' });
-    expect(nativeText.body.lineHeight).toBe(Math.round(18 * 1.3));
+    expect(nativeText.body.lineHeight).toBe(Math.round(20 * 1.3));
   });
   it('boxes use the Grab radii and heights', () => {
     expect({ ...radius }).toEqual({ sm: 6, md: 12, lg: 16, xl: 24, pill: 999 });

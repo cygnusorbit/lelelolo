@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { getActiveLocale, labelMap, type Translate, type TranslationKey } from '@lelelolo/i18n';
+import { getContentLanguage, labelMap, type Translate, type TranslationKey } from '@lelelolo/i18n';
+import { translatedFor, type TranslatedTexts } from './contentTexts';
 import { paymentMethods, type PaymentMethodValue } from './domain';
 
 // Account, Saved Places, Safety Centre and home promos (migration 0022). Rows are checked here before any screen uses them.
@@ -76,16 +77,17 @@ export const dialable = (phone: string): string => phone.replace(/[^\d+]/g, '');
 export const promoActions = ['look_around', 'request_now', 'rewards', 'invite', 'affiliate', 'category'] as const;
 export type PromoAction = (typeof promoActions)[number];
 export const PromoRowSchema = z.object({
-  id: z.string().uuid(), franchise_id: z.string().uuid().nullable(), title_en: z.string(), title_th: z.string(), body_en: z.string(), body_th: z.string(),
+  id: z.string().uuid(), franchise_id: z.string().uuid().nullable(), title_en: z.string(), body_en: z.string(),
   action: z.enum(promoActions), category_id: z.string().uuid().nullable(), starts_at: z.string(), ends_at: z.string().nullable(), sort_order: z.number().int(), active: z.boolean(),
   picture_en_path: z.string().nullish(), picture_th_path: z.string().nullish(), placement: z.enum(['promo', 'hero']).default('promo'),
 });
 export type PromoRow = z.infer<typeof PromoRowSchema>;
 export type PromoView = { id: string; title: string; body: string; action: PromoAction; categoryId: string | null; placement: 'promo' | 'hero'; /** Path in the public promo-pictures bucket: the Thai picture in Thai when there is one, else the English one. */ picturePath: string | null };
-/** The promo in the phone's language. */
-export const toPromoView = (r: PromoRow): PromoView => {
-  const thai = getActiveLocale() === 'th';
-  return { id: r.id, title: thai ? r.title_th : r.title_en, body: thai ? r.body_th : r.body_en, action: r.action, categoryId: r.category_id, placement: r.placement, picturePath: (thai ? r.picture_th_path : null) ?? r.picture_en_path ?? null };
+/** The promo in the phone's language: the translated text when there is one (Thai included), else English. */
+export const toPromoView = (r: PromoRow, translated?: TranslatedTexts, language: string = getContentLanguage()): PromoView => {
+  const thai = language === 'th';
+  const other = translatedFor(language, translated);
+  return { id: r.id, title: other?.title || r.title_en, body: other?.body || r.body_en, action: r.action, categoryId: r.category_id, placement: r.placement, picturePath: (thai ? r.picture_th_path : null) ?? r.picture_en_path ?? null };
 };
 
 // ----- SOS alerts (website) -----

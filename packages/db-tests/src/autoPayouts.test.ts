@@ -36,6 +36,7 @@ describe('automatic affiliate payouts', () => {
     expect(await auto()).toBe(1);
     expect((await db.query('select period, gross_minor, withholding_minor, net_minor, status from affiliate_payouts')).rows).toEqual([{ period: '2026-11', gross_minor: 10000, withholding_minor: 300, net_minor: 9700, status: 'due' }]);
     expect(await count(`select count(*) as n from notifications where user_id = '${ID.custA}' and title = 'Your payout is being prepared'`)).toBe(1);
+    expect((await db.query<{ body: string; body_th: string }>(`select body, (select r.body from app.render_message(data->>'messageKey', 'th', coalesce(data->'messageParams', '{}'::jsonb)) r) as body_th from notifications where user_id = '${ID.custA}' and title = 'Your payout is being prepared'`)).rows).toEqual([{ body: 'Your commission for 2026-11 (97.00 after tax) is due. You will get a notice when it is paid.', body_th: 'ค่าคอมมิชชันเดือน 2026-11 (97.00 หลังหักภาษี) ถึงกำหนดจ่ายแล้ว คุณจะได้รับแจ้งเมื่อจ่ายเรียบร้อย' }]);
     expect(await auto()).toBe(0);
     expect(await count('select count(*) as n from affiliate_payouts')).toBe(1);
   });
@@ -76,6 +77,7 @@ describe('automatic affiliate payouts', () => {
     expect((await db.query('select status, reference from affiliate_payouts')).rows).toEqual([{ status: 'paid', reference: 'BANK-1' }]);
     expect(await count(`select count(*) as n from affiliate_commissions where status = 'paid'`)).toBe(1);
     expect(await count(`select count(*) as n from notifications where user_id = '${ID.custA}' and title = 'Your payout has been paid'`)).toBe(1);
+    expect((await db.query<{ body: string }>(`select body from notifications where user_id = '${ID.custA}' and title = 'Your payout has been paid'`)).rows).toEqual([{ body: 'Your payout for 2026-11 (97.00) was sent. Reference: BANK-1' }]);
     expect((await as<{ n: number }>(db, ID.master, `select public.mark_all_affiliate_payouts_paid('BANK-2') as n`))[0]!.n).toBe(0);
   });
 

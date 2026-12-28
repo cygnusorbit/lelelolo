@@ -1,20 +1,20 @@
-// Translates the text vendors typed (shop names, service titles) into the app language. Body: { "texts": ["..."], "target": "en" | "th" } with the person's normal
+// Translates the text vendors typed (shop names, service titles) into the app language. Body: { "texts": ["..."], "target": "<a language code the Master switched on, such as en, th or vi>" } with the person's normal
 // sign-in; the answer is { translations: ["..."] } in the same order. Each text is translated once and kept in text_translations (by hash), so the cost stays small.
 // A person can ask for at most TRANSLATE_LIMITS.dailyTexts new texts a day (translate_usage).
-// Secrets: ANTHROPIC_API_KEY (set it as a Supabase secret, never in a chat or in the app). Without it the function answers 503 and the apps show the original text.
+// The translation service and its key are set on the Master's "Translation service" page (the old Supabase secret ANTHROPIC_API_KEY still works for Claude). Without a key the function answers 503 and the apps show the original text.
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { TRANSLATE_LIMITS, modelText, parseModelTranslations, parseTranslateBody, sha256Hex, translationSystemPrompt } from '../_shared/translate.ts';
+import { askModel, loadAiService } from '../_shared/aiService.ts';
+import { TRANSLATE_LIMITS, parseModelTranslations, parseTranslateBody, sha256Hex, translationSystemPrompt } from '../_shared/translate.ts';
 
-const MODEL = 'claude-haiku-5-5';
 const json = (status: number, payload: unknown) => new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json' } });
 const bangkokDay = (): string => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
 
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json(405, { error: 'POST only' });
-  const apiKey = Deno.env.get('ANTHROPIC_API_KEY');
-  if (!apiKey) return json(503, { error: 'translation is not set up' });
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  const ai = await loadAiService(db, Deno.env.get('ANTHROPIC_API_KEY'));
+  if (!ai) return json(503, { error: 'translation is not set up' });
   const jwt = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
   const { data: auth } = await db.auth.getUser(jwt);
   const userId = auth.user?.id;
@@ -22,6 +22,9 @@ Deno.serve(async (req) => {
   const parsed = parseTranslateBody(await req.json().catch(() => null));
   if (!parsed.ok) return json(400, { error: parsed.error });
   const { texts, target } = parsed;
+  // The target must be a language the Master has switched on; its English name goes into the instruction to the model.
+  const { data: lang } = await db.from('languages').select('name_en').eq('code', target).eq('active', true).maybeSingle();
+  if (!lang) return json(400, { error: 'unknown or switched-off language' });
 
   const hashes = await Promise.all(texts.map(sha256Hex));
   const { data: cached, error: cacheError } = await db.from('text_translations').select('source_hash, translated').eq('target_lang', target).in('source_hash', hashes);
@@ -36,13 +39,9 @@ Deno.serve(async (req) => {
     if (used + missing.length > TRANSLATE_LIMITS.dailyTexts) return json(429, { error: 'daily translation limit reached' });
 
     const toAsk = missing.map((h) => texts[hashes.indexOf(h)]!);
-    const res = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: { 'x-api-key': apiKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
-      body: JSON.stringify({ model: MODEL, max_tokens: 4000, system: translationSystemPrompt(target), messages: [{ role: 'user', content: JSON.stringify(toAsk) }] }),
-    });
+    const res = await askModel(ai, translationSystemPrompt(target, (lang as { name_en: string }).name_en), JSON.stringify(toAsk));
     if (!res.ok) return json(502, { error: 'the translation service did not accept the request' });
-    const answer = parseModelTranslations(modelText(await res.json().catch(() => null)), toAsk.length);
+    const answer = parseModelTranslations(res.text, toAsk.length);
     if (!answer) return json(502, { error: 'the translation service gave an answer we could not use' });
 
     const rows = missing.map((h, i) => ({ source_hash: h, target_lang: target, translated: answer[i]! }));

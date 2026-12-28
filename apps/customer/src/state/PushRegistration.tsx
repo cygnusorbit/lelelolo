@@ -1,12 +1,12 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Linking, Platform } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useLocale, type Locale } from '@lelelolo/i18n';
+import { useLanguage } from '@lelelolo/i18n';
 import { registerForPush, signOutEverywhere, signOutWithPush, usePushRegistration, usePushTap, type AuthResult, type NativePush, type PushTapModule } from '@lelelolo/supabase';
 import { useAuth } from './session';
 
 /** Loads the notification modules only when this build includes them. A build without them returns null and push stays off. */
-const loadNativePush = async (locale: Locale): Promise<NativePush | null> => {
+const loadNativePush = async (locale: string): Promise<NativePush | null> => {
   try {
     const [Notifications, Device, Constants] = await Promise.all([import('expo-notifications'), import('expo-device'), import('expo-constants')]);
     Notifications.setNotificationHandler({ handleNotification: async () => ({ shouldShowAlert: true, shouldPlaySound: true, shouldSetBadge: false }) });
@@ -26,7 +26,7 @@ const loadPushTap = async (): Promise<PushTapModule | null> => {
 /** Sign out of the customer app: this phone's push token is removed first. */
 export const useSignOut = (): (() => Promise<AuthResult>) => {
   const { client } = useAuth();
-  const { locale } = useLocale();
+  const { language: locale } = useLanguage();
   const load = useMemo(() => () => loadNativePush(locale), [locale]);
   return useCallback(async () => (client ? signOutWithPush(client, load) : { ok: true }), [client, load]);
 };
@@ -43,7 +43,7 @@ export const useSignOutEverywhere = (): (() => Promise<AuthResult>) => {
  */
 export const useNotificationPrompt = (): { show: boolean; turnOn: () => Promise<void> } => {
   const { client, userId } = useAuth();
-  const { locale } = useLocale();
+  const { language: locale } = useLanguage();
   const [granted, setGranted] = useState<boolean | null>(null);
   const refresh = useCallback(async () => {
     try {
@@ -73,7 +73,7 @@ export const useNotificationPrompt = (): { show: boolean; turnOn: () => Promise<
 export const PushRegistration = () => {
   const { client, userId } = useAuth();
   const router = useRouter();
-  const { locale } = useLocale();
+  const { language: locale } = useLanguage();
   // A new function when the language changes, so the phone registers again and notifications switch language too.
   const loadForLocale = useMemo(() => () => loadNativePush(locale), [locale]);
   usePushRegistration(client, userId, 'customer', loadForLocale);

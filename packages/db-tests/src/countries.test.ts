@@ -19,8 +19,8 @@ describe('countries', () => {
   it('only the master changes countries and themes', async () => {
     const th = await thailand();
     expect(await errorOf(db, ID.staffA, `select public.set_country_appearance('${th}', ${GREEN})`)).toContain('only the master');
-    expect(await errorOf(db, ID.staffA, `insert into countries (code, name_en, name_th, currency, default_language, time_zone, phone_code, date_format, distance_unit) values ('VN', 'Vietnam', 'เวียดนาม', 'VND', 'en', 'Asia/Ho_Chi_Minh', '+84', 'dmy', 'km')`)).not.toBeNull();
-    expect(await errorOf(db, ID.master, `insert into countries (code, name_en, name_th, currency, default_language, time_zone, phone_code, date_format, distance_unit) values ('VN', 'Vietnam', 'เวียดนาม', 'VND', 'en', 'Asia/Ho_Chi_Minh', '+84', 'dmy', 'km')`)).toBeNull();
+    expect(await errorOf(db, ID.staffA, `insert into countries (code, name_en, currency, default_language, time_zone, phone_code, date_format, distance_unit) values ('VN', 'Vietnam', 'VND', 'en', 'Asia/Ho_Chi_Minh', '+84', 'dmy', 'km')`)).not.toBeNull();
+    expect(await errorOf(db, ID.master, `insert into countries (code, name_en, currency, default_language, time_zone, phone_code, date_format, distance_unit) values ('VN', 'Vietnam', 'VND', 'en', 'Asia/Ho_Chi_Minh', '+84', 'dmy', 'km')`)).toBeNull();
     expect(await errorOf(db, ID.master, `select public.set_country_appearance('${th}', '#111111', '#222222', '#FFFFFF', '#F4F7F5', '#D8E2DC', '#14231B', '#4A5A51')`)).toContain('too close');
   });
   it('colours go franchise first, then country, then platform', async () => {
@@ -52,11 +52,11 @@ describe('countries', () => {
     expect(await colour(ID.custA)).not.toBe('#0B6B3A');
   });
   it('a promo aimed at a country reaches only that country\'s customers', async () => {
-    await su(`insert into countries (code, name_en, name_th, currency, default_language, time_zone, phone_code, date_format, distance_unit) values ('VN', 'Vietnam', 'เวียดนาม', 'VND', 'en', 'Asia/Ho_Chi_Minh', '+84', 'dmy', 'km')`);
+    await su(`insert into countries (code, name_en, currency, default_language, time_zone, phone_code, date_format, distance_unit) values ('VN', 'Vietnam', 'VND', 'en', 'Asia/Ho_Chi_Minh', '+84', 'dmy', 'km')`);
     const vn = (await db.query<{ id: string }>(`select id from countries where code = 'VN'`)).rows[0]!.id;
     const th = await thailand();
     await su(`update franchises set country_id = '${vn}' where id = '${ID.fB}'`);
-    const id = (await as<{ id: string }>(db, ID.master, `select public.save_promo(null, null, 'Hello', 'สวัสดี', '', '', 'rewards', null, null, null, 0, true) as id`))[0]!.id;
+    const id = (await as<{ id: string }>(db, ID.master, `select public.save_promo(null, null, 'Hello', '', 'rewards', null, null, null, 0, true) as id`))[0]!.id;
     expect(await errorOf(db, ID.master, `select public.set_promo_country('${id}', '${th}')`)).toBeNull();
     const ids = async (who: string) => (await as<{ id: string }>(db, who, 'select id from public.my_home_promos()')).map((r) => r.id);
     expect(await ids(ID.custA)).toContain(id);

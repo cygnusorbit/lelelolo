@@ -26,7 +26,7 @@ describe('sponsored vendors', () => {
   });
   it('a Country entry shows only to customers in that Country', async () => {
     const th = (await db.query<{ id: string }>(`select id from countries where code = 'TH'`)).rows[0]!.id;
-    await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false); insert into countries (code, name_en, name_th, currency, default_language, time_zone, phone_code, date_format, distance_unit) values ('VN', 'Vietnam', 'เวียดนาม', 'VND', 'en', 'Asia/Ho_Chi_Minh', '+84', 'dmy', 'km'); update franchises set country_id = '${th}' where id = '${ID.fA}'`);
+    await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false); insert into countries (code, name_en, currency, default_language, time_zone, phone_code, date_format, distance_unit) values ('VN', 'Vietnam', 'VND', 'en', 'Asia/Ho_Chi_Minh', '+84', 'dmy', 'km'); update franchises set country_id = '${th}' where id = '${ID.fA}'`);
     const vn = (await db.query<{ id: string }>(`select id from countries where code = 'VN'`)).rows[0]!.id;
     expect(await errorOf(db, ID.master, `select public.set_sponsored('${ID.vendorA}', null, null, '${vn}')`)).toBeNull();
     expect((await ranks()).some((x) => x.sponsored)).toBe(false); // custA is in Thailand

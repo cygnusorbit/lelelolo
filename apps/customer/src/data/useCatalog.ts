@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useLanguage } from '@lelelolo/i18n';
+import { createContentTextsApi } from '@lelelolo/supabase';
 import { z } from 'zod';
-import { BoostSchema } from '@lelelolo/types';
+import { BoostSchema, nameFrom, type TranslatedTexts } from '@lelelolo/types';
 import { CategoryRowSchema, OfferPriceRowSchema, RankRowSchema, RatingRowSchema, VendorRowSchema, listingsFromRows, type VendorListing } from '@lelelolo/discovery';
 import { useAuth } from '../state/session';
 import { categories as seedCategories, seedVendors, type CategoryInfo } from './seed';
@@ -40,5 +42,20 @@ export const useCatalog = (): Catalog => {
     return () => { alive = false; };
   }, [client]);
 
-  return live ? { ...live, source: 'live' } : { vendors: seedVendors, categories: seedCategories, source: 'sample' };
+  // Category names in the person's language (the Master writes them on the website). Until they load, or when a name has none, the English name shows.
+  const { language } = useLanguage();
+  const [names, setNames] = useState<{ language: string; byId: Map<string, TranslatedTexts> } | null>(null);
+  useEffect(() => {
+    if (!client || language === 'en') { setNames(null); return; }
+    let alive = true;
+    void createContentTextsApi(client).categoryNames(language).then((r) => { if (alive && r.ok) setNames({ language, byId: r.data }); });
+    return () => { alive = false; };
+  }, [client, language]);
+  const named = useMemo(() => {
+    if (!live) return null;
+    const byId = names && names.language === language ? names.byId : null;
+    return byId ? { ...live, categories: live.categories.map((c) => ({ ...c, name: nameFrom(c.name, byId.get(c.id)) })) } : live;
+  }, [live, names, language]);
+
+  return named ? { ...named, source: 'live' } : { vendors: seedVendors, categories: seedCategories, source: 'sample' };
 };

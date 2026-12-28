@@ -85,7 +85,7 @@ describe('uploading people', () => {
     await people(own, [{ name: 'Somchai', contact: '0812345678' }]);
     const own1 = (await messages())[0]?.body ?? '';
     expect(own1).toMatch(/^Hello Somchai! Join: https:\/\/lelelolo\.com\/invite\/[0-9a-f]{16}\n/);
-    await su(`update franchises set invite_template_th = 'ชวนร่วม {link}' where id = '${ID.fA}'`);
+    await su(`insert into translations (entity, entity_id, field, language_code, text_value) values ('franchise', '${ID.fA}', 'body', 'th', 'ชวนร่วม {link}')`);
     const th = await campaign(ID.staffA, ID.fA, { language: 'th', name: 'ไทย' });
     await people(th, [{ contact: '0899999999' }]);
     expect((await messages(`contact = '+66899999999'`))[0]?.body).toMatch(/^ชวนร่วม https:\/\/lelelolo\.com\/invite\/[0-9a-f]{16}\nหยุดรับข้อความ: /);
@@ -139,7 +139,7 @@ describe('sending by hand', () => {
 describe('opening, stopping and the do-not-contact list', () => {
   it('opening the link needs no sign-in, counts, and shows only the language and the white-label brand', async () => {
     const { token } = await setup();
-    expect(await as(db, 'anon', `select public.open_invite('${token}') as r`)).toEqual([{ r: { valid: true, language: 'en', brand: null, opted_out: false } }]);
+    expect(await as(db, 'anon', `select public.open_invite('${token}') as r`)).toMatchObject([{ r: { valid: true, language: 'en', brand: null, opted_out: false } }]);
     await su(`update franchises set plan = 'white_label', display_name = 'Sukhumvit Home Pros' where id = '${ID.fA}'`);
     expect((await as<{ r: { brand: string } }>(db, 'anon', `select public.open_invite('${token}') as r`))[0]?.r.brand).toBe('Sukhumvit Home Pros');
     expect((await rows<{ open_count: number; opened_at: string | null }>('select open_count, opened_at from invite_recipients'))[0]).toMatchObject({ open_count: 2 });

@@ -11,9 +11,9 @@ export const DOCUMENT_BUCKET = 'vendor-documents';
 const SIGNED_URL_SECONDS = 10 * 60;
 
 const RequirementsRowSchema = z.object({
-  id: z.string(), name: z.string(), required_documents: z.array(z.string()), disclaimer_en: z.string().nullable(), disclaimer_th: z.string().nullable(), privacy_level: z.enum(['standard', 'private']),
+  id: z.string(), name: z.string(), required_documents: z.array(z.string()), disclaimer_en: z.string().nullable(), privacy_level: z.enum(['standard', 'private']),
 });
-export type CategoryRequirements = { id: string; name: string; documents: string[]; disclaimerEn: string; disclaimerTh: string; privacy: PrivacyLevel };
+export type CategoryRequirements = { id: string; name: string; documents: string[]; disclaimerEn: string; privacy: PrivacyLevel };
 
 const QueueRowSchema = DocumentRowSchema.extend({ vendors: z.object({ shop_name: z.string().nullable() }).nullable() });
 export type QueueItem = DocumentView & { vendorId: string; shopName: string };
@@ -68,17 +68,17 @@ export const createVerificationApi = (client: SupabaseClient, readFile: ReadFile
     },
     review: (documentId: string, approve: boolean, reason: string): Promise<ApiResult<null>> => call('review_vendor_document', { p_document: documentId, p_approve: approve, p_reason: approve ? null : reason.trim() }),
     async listCategories(): Promise<ApiResult<CategoryRequirements[]>> {
-      const { data, error } = await client.from('categories').select('id, name, required_documents, disclaimer_en, disclaimer_th, privacy_level').order('sort_order');
+      const { data, error } = await client.from('categories').select('id, name, required_documents, disclaimer_en, privacy_level').order('sort_order');
       if (error) return failed(error);
       const parsed = z.array(RequirementsRowSchema).safeParse(data ?? []);
       if (!parsed.success) return unexpected();
-      return ok(parsed.data.map((r) => ({ id: r.id, name: r.name, documents: r.required_documents, disclaimerEn: r.disclaimer_en ?? '', disclaimerTh: r.disclaimer_th ?? '', privacy: r.privacy_level })));
+      return ok(parsed.data.map((r) => ({ id: r.id, name: r.name, documents: r.required_documents, disclaimerEn: r.disclaimer_en ?? '', privacy: r.privacy_level })));
     },
     /** Master only. `documentsText` is one name per line. */
-    async setRequirements(categoryId: string, documentsText: string, disclaimerEn: string, disclaimerTh: string, privacy: PrivacyLevel): Promise<ApiResult<null>> {
+    async setRequirements(categoryId: string, documentsText: string, disclaimerEn: string, privacy: PrivacyLevel): Promise<ApiResult<null>> {
       const list = parseDocumentList(documentsText);
       if (!list.ok) return { ok: false, message: translate('err.categoryInvalid') };
-      return call('set_category_requirements', { p_category: categoryId, p_documents: list.names, p_disclaimer_en: disclaimerEn.trim() || null, p_disclaimer_th: disclaimerTh.trim() || null, p_privacy: privacy });
+      return call('set_category_requirements', { p_category: categoryId, p_documents: list.names, p_disclaimer_en: disclaimerEn.trim() || null, p_privacy: privacy });
     },
   };
 };

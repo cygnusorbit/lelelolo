@@ -3,14 +3,16 @@ import { useEffect, useState } from 'react';
 import { parseBrandDraft, parseTerritory, toBrandDraft, type BrandDraft, type BrandProblem } from '@lelelolo/types';
 import { spacing, textStyles } from '@lelelolo/tokens';
 import { Shell } from '../../../components/Shell';
+import { TranslationEditor, saveExtraTexts } from '../../../components/TranslationEditor';
 import { TerritoryMap } from '../../../components/TerritoryMap';
 import { Button, Card, Field, H2, Muted, Notice, Row } from '../../../components/ui';
 import { getClient } from '../../../lib/supabase';
 import { useStyleScope } from '../../../lib/useStyleScope';
 import { useAction, useLoad } from '../../../lib/useLoad';
 import { themeVar } from '../../../lib/webTheme';
+import { tooLongProblem, type Texts } from '../../../lib/translationTexts';
 
-type BrandRow = { name: string; display_name: string | null; logo_path: string | null; line_handle: string | null; invite_template_en: string | null; invite_template_th: string | null; territory: unknown };
+type BrandRow = { name: string; display_name: string | null; logo_path: string | null; line_handle: string | null; invite_template_en: string | null; territory: unknown };
 
 const PROBLEMS: Record<BrandProblem, string> = {
   name: 'The display name can be up to 60 characters.',
@@ -25,13 +27,15 @@ export default function FranchiseBrand() {
   const client = getClient();
   const scope = useStyleScope('franchise');
   const id = scope.franchiseId;
-  const row = useLoad<BrandRow>(async () => (client && id ? client.from('franchises').select('name, display_name, logo_path, line_handle, invite_template_en, invite_template_th, territory').eq('id', id).single() : { data: null, error: { message: 'not connected' } }), scope.ready, id);
+  const row = useLoad<BrandRow>(async () => (client && id ? client.from('franchises').select('name, display_name, logo_path, line_handle, invite_template_en, territory').eq('id', id).single() : { data: null, error: { message: 'not connected' } }), scope.ready, id);
   const [form, setForm] = useState<BrandDraft | null>(null);
+  // The invite message in every language except English (Thai included). It starts with the Thai the franchise already has.
+  const [texts, setTexts] = useState<Texts>({});
   const [problem, setProblem] = useState<string | null>(null);
   const [logoProblem, setLogoProblem] = useState<string | null>(null);
   const save = useAction();
   const logo = useAction();
-  useEffect(() => { if (row.data) setForm(toBrandDraft(row.data)); }, [row.data]);
+  useEffect(() => { if (row.data) { setForm(toBrandDraft(row.data)); setTexts({}); } }, [row.data]);
   const set = (patch: Partial<BrandDraft>) => setForm((f) => (f ? { ...f, ...patch } : f));
   const ring = parseTerritory(row.data?.territory) ?? [];
   const logoUrl = client && row.data?.logo_path ? client.storage.from('franchise-logos').getPublicUrl(row.data.logo_path).data.publicUrl : null;
@@ -40,8 +44,15 @@ export default function FranchiseBrand() {
     if (!client || !id || !form) return;
     const parsed = parseBrandDraft(form);
     if (!parsed.ok) { setProblem(PROBLEMS[parsed.problem]); return; }
+    const tooLong = tooLongProblem(texts, () => 400);
+    if (tooLong) { setProblem(tooLong); return; }
     setProblem(null);
-    void save.run(() => client.rpc('set_franchise_brand', { p_franchise: id, ...parsed.args }), 'Saved. The apps show the new name and LINE account the next time they open the Account tab or Help.', row.reload);
+    void save.run(async () => {
+      const r = await client.rpc('set_franchise_brand', { p_franchise: id, ...parsed.args });
+      if (r.error) return r;
+      const extra = await saveExtraTexts('franchise', id, texts);
+      return extra ? { ...r, error: { message: extra } } : r;
+    }, 'Saved. The apps show the new name and LINE account the next time they open the Account tab or Help.', row.reload);
   };
   const upload = (file: File | undefined) => {
     if (!client || !id || !file) return;
@@ -76,7 +87,8 @@ export default function FranchiseBrand() {
                 <H2>Invite messages</H2>
                 <Muted>Used by invitation campaigns to invite local vendors. Leave empty to use the platform's wording.</Muted>
                 <Field label="English" value={form.inviteEn} onChange={(v) => set({ inviteEn: v })} maxLength={400} />
-                <Field label="Thai" value={form.inviteTh} onChange={(v) => set({ inviteTh: v })} maxLength={400} />
+                <TranslationEditor franchiseId={id} entity="franchise" itemId={id!} english={{ title: '', body: form.inviteEn }} texts={texts} onTexts={setTexts} disabled={save.busy}
+                  fields={['body']} labels={{ title: 'Title', body: 'Invite message' }} hint="Other languages. Choose a language, then write the invite message in it. Use {name} and {link}. Every language is optional." />
                 {problem ? <Notice kind="error">{problem}</Notice> : null}
                 {save.message ? <Notice kind={save.message.kind}>{save.message.text}</Notice> : null}
                 <Row><Button label={save.busy ? 'Saving…' : 'Save'} onClick={submit} disabled={save.busy} /></Row>

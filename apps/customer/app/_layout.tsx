@@ -3,7 +3,7 @@ import { I18nProvider, useCountryLanguage, useT } from '@lelelolo/i18n';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, type ReactNode } from 'react';
-import { asRewardsActions, countrySettingsLoader, paletteLoader, typographyLoader } from '@lelelolo/supabase';
+import { appWordingSource, asRewardsActions, countrySettingsLoader, paletteLoader, typographyLoader } from '@lelelolo/supabase';
 import { colors, navTitleStyle } from '@lelelolo/tokens';
 import { AutoTranslateProvider, CountrySettingsProvider, RewardPopupHost, ThemeProvider, type TranslateFn } from '@lelelolo/ui';
 import { AuthProvider, client, useApis, useAuth } from '../src/state/session';
@@ -16,6 +16,8 @@ import { NameCardGate } from '../src/components/NameCardGate';
 const loadPalette = client ? paletteLoader(client) : null;
 const loadTypography = client ? typographyLoader(client) : null;
 const loadCountry = client ? countrySettingsLoader(client) : null;
+/** Downloads the app wording of languages beyond English and Thai (Master: App wording). null when Supabase is not configured. */
+const wording = client ? appWordingSource(client) : undefined;
 
 /** Shows a banner when new rewards have landed. Nothing when signed out. */
 const RewardWatcher = () => {
@@ -90,7 +92,7 @@ const CountryGate = ({ children }: { children: ReactNode }) => {
 
 export default function RootLayout() {
   return (
-    <I18nProvider storage={AsyncStorage}>
+    <I18nProvider storage={AsyncStorage} wording={wording}>
       <ThemeProvider storage={AsyncStorage} load={loadPalette} loadTypography={loadTypography}>
         <AuthProvider>
          <CountryGate>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { batchPeople, FunnelSchema, inviteLink, normalizeContact, parseCampaignDraft, parsePeople, parsePendingInvite, partnerAppInviteUrl, queueToCsv, stagePercent, sumUploads, toInviteView } from './campaign';
+import { inviteEnglishTexts, batchPeople, FunnelSchema, inviteLink, normalizeContact, parseCampaignDraft, parsePeople, parsePendingInvite, partnerAppInviteUrl, queueToCsv, stagePercent, sumUploads, toInviteView } from './campaign';
 import { friendlyOrderError } from './orderView';
 
 describe('campaign contacts', () => {
@@ -51,8 +51,16 @@ describe('campaign form and numbers', () => {
     expect(inviteLink('https://lelelolo.com/', 'abc')).toBe('https://lelelolo.com/invite/abc');
     expect(partnerAppInviteUrl('abc')).toBe('lelelolo-partner://invite/abc');
     expect(queueToCsv([{ id: '1', campaign_id: 'c', step: 'invite', channel: 'sms', contact: '+66812345678', body: 'Hi, "you"\nlink', due_at: '' }])).toBe('contact,step,message\n+66812345678,invite,"Hi, ""you""\nlink"');
-    expect(toInviteView({ valid: true, language: 'th', brand: null })).toEqual({ valid: true, language: 'th', brand: null, optedOut: false });
-    expect(toInviteView({ valid: false })).toEqual({ valid: false, language: 'en', brand: null, optedOut: false });
+    expect(toInviteView({ valid: true, language: 'th', brand: null })).toEqual({ valid: true, language: 'th', brand: null, optedOut: false, texts: inviteEnglishTexts('lelelolo') });
+    expect(toInviteView({ valid: false })).toMatchObject({ valid: false, language: 'en', brand: null, optedOut: false });
+  });
+  it('shows the texts the database sent, in any language, and English for any that are missing or blank', () => {
+    const v = toInviteView({ valid: true, language: 'vi', brand: 'Home Pros', texts: { page_title: 'Home Pros mời bạn', stop_button: '  ' } });
+    expect(v.language).toBe('vi');
+    expect(v.texts.page_title).toBe('Home Pros mời bạn');
+    expect(v.texts.stop_button).toBe('Stop these messages');
+    expect(v.texts.open_app).toBe('Open the partner app');
+    expect(inviteEnglishTexts('Home Pros').page_title).toBe('Home Pros invites you to put your services online');
   });
 });
 

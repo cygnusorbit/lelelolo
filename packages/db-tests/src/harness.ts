@@ -124,6 +124,46 @@ export const makeDb = async (): Promise<PGlite> => {
   await db.exec(migration('0075_service_badges.sql'));
   await db.exec(migration('0076_my_ranking.sql'));
   await db.exec(migration('0077_road_route.sql'));
+  await db.exec(migration('0078_font_outfit.sql'));
+  await db.exec(migration('0079_languages.sql'));
+  await db.exec(migration('0080_translations.sql'));
+  await db.exec(migration('0081_translation_tools.sql'));
+  await db.exec(migration('0082_country_language_sync.sql'));
+  await db.exec(migration('0083_read_translations.sql'));
+  await db.exec(migration('0084_my_languages.sql'));
+  await db.exec(migration('0085_app_wording.sql'));
+  await db.exec(migration('0086_category_disclaimer_translations.sql'));
+  await db.exec(migration('0087_category_name_translations.sql'));
+  await db.exec(migration('0088_member_tier_translations.sql'));
+  await db.exec(migration('0089_badge_name_translations.sql'));
+  await db.exec(migration('0090_country_name_translations.sql'));
+  await db.exec(migration('0091_franchise_invite_translations.sql'));
+  await db.exec(migration('0092_english_only_required.sql'));
+  await db.exec(migration('0093_thai_only_in_translations.sql'));
+  await db.exec(migration('0094_drop_thai_columns.sql'));
+  await db.exec(migration('0095_pin_search_path.sql'));
+  await db.exec(migration('0096_message_templates.sql'));
+  await db.exec(migration('0097_seed_message_templates.sql'));
+  await db.exec(migration('0098_messages_orders_chat.sql'));
+  await db.exec(migration('0099_messages_requests_dispatch.sql'));
+  await db.exec(migration('0100_messages_favourites_alerts.sql'));
+  await db.exec(migration('0101_messages_billing.sql'));
+  await db.exec(migration('0102_messages_payouts_documents.sql'));
+  await db.exec(migration('0103_messages_unpaid_sos.sql'));
+  await db.exec(migration('0104_messages_driver_team.sql'));
+  await db.exec(migration('0105_my_notification_texts.sql'));
+  await db.exec(migration('0106_drop_notification_thai_columns.sql'));
+  await db.exec(migration('0107_messages_invite.sql'));
+  // Stand-ins for Supabase Vault and the service role, so the translation key storage can be tested.
+  await db.exec(`
+    create role service_role nologin;
+    create schema vault;
+    create table vault.secrets (id uuid primary key default gen_random_uuid(), name text unique, description text, secret text not null);
+    create view vault.decrypted_secrets as select id, name, secret as decrypted_secret from vault.secrets;
+    create function vault.create_secret(new_secret text, new_name text default null, new_description text default '') returns uuid language sql as $$ insert into vault.secrets (secret, name, description) values (new_secret, new_name, new_description) returning id $$;
+    create function vault.update_secret(secret_id uuid, new_secret text default null, new_name text default null, new_description text default null) returns void language sql as $$ update vault.secrets set secret = coalesce(new_secret, secret) where id = secret_id $$;
+  `);
+  await db.exec(migration('0108_translation_services.sql'));
   await db.exec(`
     insert into franchises (id, name, is_master) values ('${ID.fA}','Franchise A',false),('${ID.fB}','Franchise B',false);
     insert into profiles (id, role, franchise_id, display_name, phone) values

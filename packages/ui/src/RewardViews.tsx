@@ -36,9 +36,9 @@ export const BadgeList = ({ badges }: { badges: readonly BadgeView[] }) => {
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
       {badges.map((b) => (
-        <View key={b.code} accessible accessibilityLabel={badgeName(b, locale)} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, minHeight: sizes.rowIcon, borderRadius: radius.pill, backgroundColor: colors.primarySoft }}>
+        <View key={b.code} accessible accessibilityLabel={badgeName(b)} style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, minHeight: sizes.rowIcon, borderRadius: radius.pill, backgroundColor: colors.primarySoft }}>
           <AppIcon name={isIconName(b.icon) ? b.icon : 'ribbon'} color={colors.primaryInk} />
-          <Text style={{ ...nativeText.h3 }}>{badgeName(b, locale)}</Text>
+          <Text style={{ ...nativeText.h3 }}>{badgeName(b)}</Text>
         </View>
       ))}
     </View>

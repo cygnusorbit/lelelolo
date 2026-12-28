@@ -76,7 +76,7 @@ describe('Request now rings nearby providers', () => {
   it('is queued for the phone only when the provider has a registered phone', async () => {
     await su(`insert into device_push_tokens (user_id, token, platform, app) values ('${ID.vendorA}', 'ExponentPushToken[ring]', 'ios', 'vendor')`);
     const id = await request();
-    const queued = await rows<{ title: string; title_th: string; data: Record<string, unknown> }>(`select title, title_th, data from push_outbox where user_id = '${ID.vendorA}'`);
+    const queued = await rows<{ title: string; title_th: string; data: Record<string, unknown> }>(`select title, (select r.title from app.render_message(data->>'messageKey', 'th', coalesce(data->'messageParams', '{}'::jsonb)) r) as title_th, data from push_outbox where user_id = '${ID.vendorA}'`);
     expect(queued).toHaveLength(1);
     expect(queued[0]).toMatchObject({ title: 'New job request nearby', data: { requestId: id, kind: 'request_now' } });
     expect(queued[0]?.title_th).toBeTruthy();

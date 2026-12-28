@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Text, type TextProps } from 'react-native';
-import { useLocale, type KeyValueStorage } from '@lelelolo/i18n';
+import { useLanguage, type KeyValueStorage } from '@lelelolo/i18n';
 import { needsTranslation, TRANSLATE_LIMITS, type TranslateTarget } from '@lelelolo/types';
 
 /** Translates a list of texts into `target`: one entry per text, null where the service could not. Fails when translation is not set up. */
@@ -19,7 +19,7 @@ const BATCH_WAIT_MS = 60;
  * Texts are asked for in small batches. If the service fails once, it is not asked again until the app restarts, and the original text stays.
  */
 export const AutoTranslateProvider = ({ translate, storage, children }: { translate: TranslateFn | null; storage: KeyValueStorage; children: ReactNode }) => {
-  const { locale } = useLocale();
+  const { language: locale } = useLanguage();
   const [enabled, setEnabledState] = useState(true);
   const [version, setVersion] = useState(0);
   const done = useRef(new Map<string, string>());
@@ -42,8 +42,8 @@ export const AutoTranslateProvider = ({ translate, storage, children }: { transl
     const batch = [...queued.current].slice(0, TRANSLATE_LIMITS.maxTexts);
     batch.forEach((k) => queued.current.delete(k));
     if (batch.length === 0) return;
-    const target = batch[0]!.slice(0, 2) as TranslateTarget;
-    const texts = batch.map((k) => k.slice(3));
+    const target: TranslateTarget = batch[0]!.slice(0, batch[0]!.indexOf('|'));
+    const texts = batch.map((k) => k.slice(k.indexOf('|') + 1));
     const result = await translate(texts, target).catch(() => ({ ok: false as const }));
     if (!result.ok) { broken.current = true; return; }
     result.data.forEach((t, i) => { if (t) done.current.set(batch[i]!, t); });

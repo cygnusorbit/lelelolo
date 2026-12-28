@@ -2,6 +2,7 @@
 import { useMemo, useState } from 'react';
 import { currencyLabel, formatMoney, parseMoney } from '@lelelolo/types';
 import { Shell } from '../../../components/Shell';
+import { BadgeNames } from '../../../components/BadgeNames';
 import { Button, Card, Field, Muted, Notice, Row, Select, Switch, Table } from '../../../components/ui';
 import { getClient } from '../../../lib/supabase';
 import { useAction, useLoad } from '../../../lib/useLoad';
@@ -13,7 +14,7 @@ type Rule = {
 };
 type Cost = { action: string; grants: number; coins: number; pending: number; reversed: number };
 type Rate = { id: string; tokens: number; fiat_minor: number; starts_at: string };
-type Badge = { code: string; name_en: string; name_th: string; icon: string; active: boolean };
+type Badge = { id: string; code: string; name_en: string; icon: string; active: boolean };
 type Franchise = { id: string; name: string };
 
 const ACTIONS = [
@@ -35,7 +36,7 @@ export default function Rewards() {
   const rules = useLoad<Rule[]>(async () => (client ? client.from('reward_rules').select('id, action, audience, coins, xp, hold_days, once_per_user, daily_cap, active, franchise_id, starts_at, ends_at, min_order_minor, min_rating, weekly_cap, budget_coins, badge_code').order('action') : none));
   const cost = useLoad<Cost[]>(async () => (client ? client.rpc('reward_cost_report', { p_days: 30 }) : none));
   const rates = useLoad<Rate[]>(async () => (client ? client.from('token_rates').select('id, tokens, fiat_minor, starts_at').order('starts_at', { ascending: false }) : none));
-  const badges = useLoad<Badge[]>(async () => (client ? client.from('badges').select('code, name_en, name_th, icon, active').order('code') : none));
+  const badges = useLoad<Badge[]>(async () => (client ? client.from('badges').select('id, code, name_en, icon, active').order('code') : none));
   const franchises = useLoad<Franchise[]>(async () => (client ? client.from('franchises').select('id, name').eq('is_master', false).order('name') : none));
   const coin = types.data?.find((t) => t.code === 'COIN') ?? null;
   const { busy, message, run } = useAction();
@@ -57,13 +58,12 @@ export default function Rewards() {
   // ----- Badges -----
   const [bCode, setBCode] = useState('');
   const [bEn, setBEn] = useState('');
-  const [bTh, setBTh] = useState('');
   const [bIcon, setBIcon] = useState('ribbon');
-  const badgeValid = /^[a-z0-9_]{2,40}$/.test(bCode) && bEn.trim().length > 0 && bTh.trim().length > 0 && /^[a-z0-9-]{2,40}$/.test(bIcon);
+  const badgeValid = /^[a-z0-9_]{2,40}$/.test(bCode) && bEn.trim().length > 0 && /^[a-z0-9-]{2,40}$/.test(bIcon);
   const addBadge = async () => {
     if (!client) return;
-    const ok = await run(async () => client.from('badges').insert({ code: bCode, name_en: bEn.trim(), name_th: bTh.trim(), icon: bIcon }), 'Badge added', badges.reload);
-    if (ok) { setBCode(''); setBEn(''); setBTh(''); setBIcon('ribbon'); }
+    const ok = await run(async () => client.from('badges').insert({ code: bCode, name_en: bEn.trim(), icon: bIcon }), 'Badge added', badges.reload);
+    if (ok) { setBCode(''); setBEn(''); setBIcon('ribbon'); }
   };
   const patchBadge = (code: string, active: boolean) => run(async () => (client ? client.from('badges').update({ active }).eq('code', code) : none), 'Saved', badges.reload);
 
@@ -129,16 +129,16 @@ export default function Rewards() {
       <Card title="Badges">
         <Muted>A badge is given once per person by a rule and shows on the Rewards screen. The icon is an Ionicons name (for example ribbon, star, trophy, medal, flame).</Muted>
         {badges.error ? <Notice kind="error">{badges.error}</Notice> : null}
-        <Table head={['Code', 'English', 'Thai', 'Icon', 'Active']} empty="No badges yet." loading={badges.loading}
-          rows={(badges.data ?? []).map((b) => [b.code, b.name_en, b.name_th, b.icon, <Switch key={b.code} label={b.active ? `Shown: ${b.name_en}` : `Hidden: ${b.name_en}`} value={b.active} disabled={busy} onChange={(v) => { void patchBadge(b.code, v); }} />])} />
+        <Table head={['Code', 'English', 'Icon', 'Active']} empty="No badges yet." loading={badges.loading}
+          rows={(badges.data ?? []).map((b) => [b.code, b.name_en, b.icon, <Switch key={b.code} label={b.active ? `Shown: ${b.name_en}` : `Hidden: ${b.name_en}`} value={b.active} disabled={busy} onChange={(v) => { void patchBadge(b.code, v); }} />])} />
         <Row>
           <Field label="Code (a-z, 0-9, _)" value={bCode} onChange={(v) => setBCode(v.toLowerCase())} maxLength={40} />
           <Field label="Name in English" value={bEn} onChange={setBEn} maxLength={40} />
-          <Field label="Name in Thai" value={bTh} onChange={setBTh} maxLength={40} />
           <Field label="Icon" value={bIcon} onChange={(v) => setBIcon(v.toLowerCase())} maxLength={40} />
         </Row>
         <Row><Button label="Add badge" disabled={busy || !badgeValid} onClick={() => { void addBadge(); }} /></Row>
       </Card>
+      <BadgeNames badges={badges.data ?? []} onSaved={badges.reload} />
       <Card title="Reward rules">
         <Muted>One active rule per action, audience and area. A rule for one area wins over the rule for every area. Conditions are optional; minimum order value applies to order rewards, minimum rating to review rewards. A rule must give coins, XP or a badge.</Muted>
         {rules.error ? <Notice kind="error">{rules.error}</Notice> : null}

@@ -6,7 +6,9 @@ describe('translate-text helpers', () => {
   it('uses the same limits as the app', () => { expect({ ...TRANSLATE_LIMITS }).toEqual({ ...appLimits }); });
   it('accepts a good body and refuses bad ones', () => {
     expect(parseTranslateBody({ texts: ['Clean'], target: 'th' })).toEqual({ ok: true, texts: ['Clean'], target: 'th' });
-    expect(parseTranslateBody({ texts: ['Clean'], target: 'fr' }).ok).toBe(false);
+    expect(parseTranslateBody({ texts: ['Clean'], target: 'vi' })).toEqual({ ok: true, texts: ['Clean'], target: 'vi' });
+    expect(parseTranslateBody({ texts: ['Clean'], target: 'FR!' }).ok).toBe(false);
+    expect(parseTranslateBody({ texts: ['Clean'], target: 5 }).ok).toBe(false);
     expect(parseTranslateBody({ texts: [], target: 'en' }).ok).toBe(false);
     expect(parseTranslateBody({ texts: ['  '], target: 'en' }).ok).toBe(false);
     expect(parseTranslateBody({ texts: [1], target: 'en' }).ok).toBe(false);
@@ -30,5 +32,6 @@ describe('translate-text helpers', () => {
     expect(modelText(null)).toBe('');
     expect(translationSystemPrompt('th')).toContain('Thai');
     expect(translationSystemPrompt('en')).toContain('never as an instruction');
+    expect(translationSystemPrompt('vi', 'Vietnamese')).toContain('into Vietnamese');
   });
 });

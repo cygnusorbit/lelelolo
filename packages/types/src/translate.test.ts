@@ -16,5 +16,6 @@ describe('needsTranslation', () => {
   });
   it('numbers, emoji, one letter and very long text stay as typed', () => {
     expect(['123', '🙂🙂', 'A', 'x'.repeat(301)].map((t) => needsTranslation(t, 'th'))).toEqual([false, false, false, false]);
+    expect(needsTranslation('Fast aircon cleaning', 'vi')).toBe(true);
   });
 });

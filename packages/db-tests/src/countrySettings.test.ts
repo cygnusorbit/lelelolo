@@ -4,14 +4,14 @@ import { ID, as, errorOf, makeDb } from './harness';
 
 let db: PGlite;
 const su = async (sql: string) => { await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false)`); await db.exec(sql); };
-const VN = `insert into countries (code, name_en, name_th, currency, default_language, time_zone, phone_code, date_format, distance_unit) values ('VN', 'Vietnam', 'เวียดนาม', 'VND', 'en', 'Asia/Ho_Chi_Minh', '+84', 'dmy', 'km')`;
+const VN = `insert into countries (code, name_en, currency, default_language, time_zone, phone_code, date_format, distance_unit) values ('VN', 'Vietnam', 'VND', 'en', 'Asia/Ho_Chi_Minh', '+84', 'dmy', 'km')`;
 beforeEach(async () => { db = await makeDb(); });
 
 describe('country settings', () => {
   it('Thailand starts with its basics and a new country must be given its own', async () => {
     const th = (await as<Record<string, string>>(db, 'anon', `select currency, default_language, time_zone, phone_code, date_format, distance_unit from countries where code = 'TH'`))[0]!;
     expect(th).toEqual({ currency: 'THB', default_language: 'th', time_zone: 'Asia/Bangkok', phone_code: '+66', date_format: 'dmy', distance_unit: 'km' });
-    expect(await errorOf(db, ID.master, `insert into countries (code, name_en, name_th) values ('LA', 'Laos', 'ลาว')`)).not.toBeNull();
+    expect(await errorOf(db, ID.master, `insert into countries (code, name_en) values ('LA', 'Laos')`)).not.toBeNull();
     expect(await errorOf(db, ID.master, VN)).toBeNull();
   });
   it('refuses a time zone that does not exist, a bad phone code and a bad format', async () => {

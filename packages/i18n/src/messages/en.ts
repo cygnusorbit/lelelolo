@@ -548,6 +548,8 @@ export const en = {
   'lang.ai': 'AI Translate',
   'lang.aiBody': 'Shows what vendors wrote (shop names and service titles) in the app language.',
   'lang.aiWarn': 'AI-generated translations may not always be perfect.',
+  'lang.pick': 'Languages',
+  'lang.englishNote': 'Some app text may still show in English for this language. Promos, notices and shop text follow your choice.',
   'lang.app': 'App language',
   'plat.language': 'Language',
   'plat.safety.title': 'Report or block',

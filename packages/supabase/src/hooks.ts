@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { translate } from '@lelelolo/i18n';
+import { translate, useLanguage } from '@lelelolo/i18n';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { emptyRatingStats, seedCategories, unreadCount, type NotificationView, type CategoryInfo, type RatingStats, MAX_CHAT_PHOTOS, noBeta, type BetaInfo, type MessageView, type OpenRequestView, type OrderView, type RequestOfferView, type RequestView, type HomeApp, type InboxItem, type WidgetSetting } from '@lelelolo/types';
 import { createChatApi, type ChatApi, type ChatLive } from './chat';
@@ -250,13 +250,14 @@ export const createDataHooks = (getClient: () => SupabaseClient | null, getUserI
   /** Categories from Supabase, or the built-in starting list when it is not configured or cannot be reached. */
   const useCategories = (): { categories: readonly CategoryInfo[]; source: 'live' | 'sample' } => {
     const apis = useApis();
+    const { language } = useLanguage();
     const [live, setLive] = useState<CategoryInfo[] | null>(null);
     useEffect(() => {
       if (!apis) return;
       let alive = true;
       void apis.shop.listCategories().then((r) => { if (alive && r.ok && r.data.length > 0) setLive(r.data); });
       return () => { alive = false; };
-    }, [apis]);
+    }, [apis, language]);
     return live ? { categories: live, source: 'live' } : { categories: seedCategories, source: 'sample' };
   };
 

@@ -49,7 +49,7 @@ describe('unpaid franchise ladder', () => {
     expect(await errorOf(db, ID.staffA, campaign())).toContain('overdue');
     expect(await errorOf(db, ID.master, campaign())).toBeNull();
     expect(await errorOf(db, ID.master, `select public.create_campaign('${ID.fB}', 'x', 'sms', 'en', null, null)`)).toBeNull();
-    expect(await errorOf(db, ID.staffA, `select public.set_franchise_brand('${ID.fA}', 'Name', null, null, null)`)).not.toBeNull();
+    expect(await errorOf(db, ID.staffA, `select public.set_franchise_brand('${ID.fA}', 'Name', null, null)`)).not.toBeNull();
   });
 
   it('stage 3 still lets new providers be approved; stage 4 stops it, and the Master can still approve', async () => {
@@ -78,6 +78,10 @@ describe('unpaid franchise ladder', () => {
     expect(await sweep()).toBe(1);
     expect(await sweep()).toBe(0);
     expect(await notices('Your franchise plan is overdue')).toBe(1);
+    const od = await db.query<{ body: string; body_th: string; data: { messageKey: string } }>(`select body, (select r.body from app.render_message(data->>'messageKey', 'th', coalesce(data->'messageParams', '{}'::jsonb)) r) as body_th, data from notifications where user_id = '${ID.staffA}' and title = 'Your franchise plan is overdue'`);
+    expect(od.rows[0]!.body).toMatch(/^Please pay in Plan and billing\. After \d+ days your own branding/);
+    expect(od.rows[0]!.body_th).toMatch(/หลังจาก \d+ วัน/);
+    expect(od.rows[0]!.data.messageKey).toBe('franchise.unpaid_overdue');
     await failedFor(15); expect(await sweep()).toBe(1);
     await failedFor(40); expect(await sweep()).toBe(1);
     expect(await sweep()).toBe(0);

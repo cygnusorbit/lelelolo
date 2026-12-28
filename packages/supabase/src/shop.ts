@@ -1,7 +1,8 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { translate } from '@lelelolo/i18n';
+import { getContentLanguage, translate } from '@lelelolo/i18n';
 import { z } from 'zod';
-import { isUuid, PaymentMethodSchema, ServiceLocationSchema, type CategoryInfo } from '@lelelolo/types';
+import { isUuid, nameFrom, PaymentMethodSchema, ServiceLocationSchema, type CategoryInfo } from '@lelelolo/types';
+import { createContentTextsApi } from './contentTexts';
 import type { ApprovalState, OfferDraft, ServerShop, ShopDraft } from '@lelelolo/vendor-core';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
@@ -41,7 +42,10 @@ export const createShopApi = (client: SupabaseClient, readFile: ReadFile = readW
     const { data, error } = await client.from('categories').select('id, name, instant_request').order('sort_order');
     if (error) return failed(error);
     const rows = z.array(CategoryRow).safeParse(data);
-    return rows.success ? ok(rows.data.map((r) => ({ id: r.id, name: r.name, instant: r.instant_request }))) : unexpected();
+    if (!rows.success) return unexpected();
+    // Names in the person's language when the Master wrote them; a failed lookup keeps the English names.
+    const names = await createContentTextsApi(client).categoryNames(getContentLanguage());
+    return ok(rows.data.map((r) => ({ id: r.id, name: nameFrom(r.name, names.ok ? names.data.get(r.id) : undefined), instant: r.instant_request })));
   },
 
   /** The shop saved online, or null when this account has none yet. */

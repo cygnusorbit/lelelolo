@@ -16,16 +16,16 @@ describe('brand', () => {
     expect(lineChatUrl('@homepros')).toBe('https://line.me/R/ti/p/@homepros');
   });
   it('checks the brand form like the database does', () => {
-    const base = { displayName: ' Home Pros ', lineHandle: '@homepros', inviteEn: ' hi ', inviteTh: '' };
-    expect(parseBrandDraft(base)).toEqual({ ok: true, args: { p_display_name: 'Home Pros', p_line_handle: 'homepros', p_invite_en: 'hi', p_invite_th: '' } });
+    const base = { displayName: ' Home Pros ', lineHandle: '@homepros', inviteEn: ' hi ' };
+    expect(parseBrandDraft(base)).toEqual({ ok: true, args: { p_display_name: 'Home Pros', p_line_handle: 'homepros', p_invite_en: 'hi' } });
     expect(parseBrandDraft({ ...base, displayName: 'x'.repeat(61) })).toEqual({ ok: false, problem: 'name' });
     expect(parseBrandDraft({ ...base, lineHandle: 'a b' })).toEqual({ ok: false, problem: 'line' });
     expect(parseBrandDraft({ ...base, lineHandle: 'ab' })).toEqual({ ok: false, problem: 'line' });
-    expect(parseBrandDraft({ ...base, inviteTh: 'x'.repeat(401) })).toEqual({ ok: false, problem: 'invite' });
+    expect(parseBrandDraft({ ...base, inviteEn: 'x'.repeat(401) })).toEqual({ ok: false, problem: 'invite' });
     expect(parseBrandDraft({ ...base, lineHandle: '' }).ok).toBe(true);
   });
   it('turns stored values into a form and back', () => {
-    expect(toBrandDraft({ display_name: null, line_handle: 'a1b', invite_template_en: null, invite_template_th: 'ไทย' })).toEqual({ displayName: '', lineHandle: 'a1b', inviteEn: '', inviteTh: 'ไทย' });
+    expect(toBrandDraft({ display_name: null, line_handle: 'a1b', invite_template_en: null })).toEqual({ displayName: '', lineHandle: 'a1b', inviteEn: '' });
   });
   it('checks the web address', () => {
     expect(subdomainProblem('')).toBeNull();
