@@ -86,7 +86,7 @@ describe('unpaid franchise ladder', () => {
     await failedFor(40); expect(await sweep()).toBe(1);
     expect(await sweep()).toBe(0);
     expect(await notices('Some franchise extras are paused')).toBe(1);
-    expect(await notices('Approving new providers is paused')).toBe(1);
+    expect(await notices('Approving new Vendors is paused')).toBe(1);
     await run(`select public.billing_apply_invoice('evt_i2', 'in_1', 'cus_f1', 149900, 'thb', true, null) as r`);
     await sweep();
     expect(await count('select count(*) as n from franchise_unpaid_state')).toBe(0);

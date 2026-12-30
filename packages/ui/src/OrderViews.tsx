@@ -13,7 +13,7 @@ export const OrderListItem = ({ order, title, onPress }: { order: OrderView; tit
   <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${statusLabel[order.status]}`} onPress={onPress}>
     <Card>
       <H2>{title}</H2>
-      <Text style={{ ...nativeText.body }}>{statusLabel[order.status]} · {formatMoney(order.totalMinor)}</Text>
+      <Text style={{ ...nativeText.body }}>{statusLabel[order.status]} · {formatMoney(order.totalMinor, order.currency)}</Text>
       <Muted>{formatOrderTime(order) ?? translate('order.noTimeBooked')} · {paymentLabel[order.paymentMethod]}</Muted>
     </Card>
   </Pressable>
@@ -24,7 +24,7 @@ export const RequestListItem = ({ request, title, statusText, onPress }: { reque
   <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${statusText}`} onPress={onPress}>
     <Card>
       <H2>{title}</H2>
-      <Text style={{ ...nativeText.body }}>{statusText}{request.budgetMinor !== null ? ` · ${translate('request.budget', { amount: formatMoney(request.budgetMinor) })}` : ''}</Text>
+      <Text style={{ ...nativeText.body }}>{statusText}{request.budgetMinor !== null ? ` · ${translate('request.budget', { amount: formatMoney(request.budgetMinor, request.currency) })}` : ''}</Text>
       <Muted>{request.note.trim() === '' ? translate('request.noDetails') : request.note} · {paymentLabel[request.paymentMethod]}</Muted>
     </Card>
   </Pressable>
@@ -59,15 +59,19 @@ export const OrderDetailView = ({ order, items, extras, extraActions, onShareId 
       <H2>{translate('order.ordered')}</H2>
       {items.length === 0 ? <Muted>{translate('order.noItems')}</Muted> : null}
       {items.map((i) => (
-        <Text key={i.id} style={{ ...nativeText.body }}>{i.quantity} × {i.title} · {formatMoney(i.priceMinor * i.quantity)}</Text>
+        <View key={i.id}>
+          <Text style={{ ...nativeText.body }}>{i.quantity} × {i.title} · {formatMoney(i.priceMinor * i.quantity, order.currency)}</Text>
+          {i.choices ? <Muted>{i.choices}</Muted> : null}
+        </View>
       ))}
+      {order.deliveryFeeMinor > 0 ? <Text style={{ ...nativeText.body }}>{translate('order.deliveryFee')} · {formatMoney(order.deliveryFeeMinor, order.currency)}</Text> : null}
     </Card>
     {extras.length > 0 ? (
       <Card>
         <H2>{translate('order.extraCharges')}</H2>
         {extras.map((x) => (
           <View key={x.id} style={{ gap: spacing.sm }}>
-            <Text style={{ ...nativeText.body }}>{x.description} · {formatMoney(x.amountMinor)}</Text>
+            <Text style={{ ...nativeText.body }}>{x.description} · {formatMoney(x.amountMinor, order.currency)}</Text>
             <Muted>{extraStatusLabel[x.status]}</Muted>
             {x.status === 'proposed' ? extraActions?.(x) : null}
           </View>
@@ -75,7 +79,7 @@ export const OrderDetailView = ({ order, items, extras, extraActions, onShareId 
       </Card>
     ) : null}
     <Card>
-      <Text style={{ ...nativeText.h1 }}>{translate('order.total', { amount: formatMoney(order.totalMinor) })}</Text>
+      <Text style={{ ...nativeText.h1 }}>{translate('order.total', { amount: formatMoney(order.totalMinor, order.currency) })}</Text>
       <Muted>{translate('order.priceLocked')}</Muted>
     </Card>
   </View>

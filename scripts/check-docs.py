@@ -30,6 +30,42 @@ def sha(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+def check_readme():
+    """The part of readme.txt above the changelog must match the code: the version, the last migration, the Edge Functions, the apps and packages."""
+    top = README.read_text(encoding="utf-8").split("\nCHANGELOG", 1)[0]
+    problems = []
+
+    version = json.loads((ROOT / "package.json").read_text(encoding="utf-8")).get("version")
+    m = re.search(r"^Version:\s*(\S+)", top, re.M)
+    if not m or m.group(1) != version:
+        problems.append("Version is " + (m.group(1) if m else "missing") + ", package.json says " + str(version))
+
+    last = max((f.name[:4] for f in (ROOT / "supabase" / "migrations").glob("[0-9][0-9][0-9][0-9]_*.sql")), default=None)
+    named = re.findall(r"0001 to (\d{4})", top)
+    if last and (not named or any(n != last for n in named)):
+        problems.append("migrations are written as 0001 to " + (", ".join(sorted(set(named))) or "nothing") + ", the last file is " + last)
+
+    folder = ROOT / "supabase" / "functions"
+    real = {d.name for d in folder.iterdir() if d.is_dir() and not d.name.startswith(("_", "."))} if folder.is_dir() else set()
+    m = re.search(r"Edge Functions \(([^)]*)\)", top)
+    listed = {n.strip() for n in m.group(1).split(",") if n.strip()} if m else set()
+    if real - listed:
+        problems.append("Edge Functions not listed: " + ", ".join(sorted(real - listed)))
+    if listed - real:
+        problems.append("Edge Functions listed but gone: " + ", ".join(sorted(listed - real)))
+
+    for kind in ("apps", "packages"):
+        for pkg in sorted((ROOT / kind).glob("*/package.json")):
+            rel = kind + "/" + pkg.parent.name
+            if not re.search(r"^\s+" + re.escape(rel) + r"\s", top, re.M):
+                problems.append("LAYOUT has no line for " + rel)
+
+    for text in problems:
+        add("FAIL", "readme.txt (above the changelog) is out of date: " + text)
+    if not problems:
+        add("OK", "readme.txt (above the changelog) matches the version, migrations, Edge Functions, apps and packages")
+
+
 def main(argv):
     quiet = "--quiet" in argv
 
@@ -80,6 +116,9 @@ def main(argv):
         else:
             add("OK", "docs/STATUS.md is not older than the changelog")
 
+    if README.is_file():
+        check_readme()
+
     if PLAN.is_file():
         if not SYNC_MARK.is_file():
             add("WARN", "docs/MASTER_PLAN.md was never marked as synced: re-upload it to the claude.ai Project doc, then run: python3 scripts/check-docs.py --mark-synced")
@@ -88,7 +127,7 @@ def main(argv):
         else:
             add("OK", "docs/MASTER_PLAN.md matches the last Project sync")
 
-    for name in ["lelelolo-vendor", "lelelolo-driver", "lelelolo-customer"]:
+    for name in ["lelelolo-vendor", "lelelolo-driver", "lelelolo-customer", "lelelolo-store"]:
         folder = ROOT.parent / name
         if not folder.is_dir():
             continue

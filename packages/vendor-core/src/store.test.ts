@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { initialVendorState, isBlankShop, vendorReducer, type ServerShop, type VendorAction, type VendorState } from './store';
-import { OfferDraftSchema } from './shop';
+import { locationsFor, moveToProducts, OfferDraftSchema } from './shop';
 import { openDay } from './schedule';
 
 const offer = OfferDraftSchema.parse({ title: 'Fix tap', priceMinor: 30000, serviceLocation: 'at_customer', paymentMethods: ['cash'] });
@@ -34,7 +34,7 @@ describe('vendor flow', () => {
     const approved = run(complete(), { type: 'submit_for_approval' }, { type: 'set_approval', approval: 'approved' });
     const on = run(approved, { type: 'set_online', online: true, nowMs: T0 });
     expect(on.online).toBe(true);
-    const broken = run(approved, { type: 'toggle_offer', index: 0 }, { type: 'set_online', online: true, nowMs: T0 });
+    const broken = run(approved, { type: 'change_offer', before: offer, offer: { ...offer, active: false } }, { type: 'set_online', online: true, nowMs: T0 });
     expect(broken.online).toBe(false);
     expect(broken.notice).toBe('Add at least one service or product');
   });
@@ -56,7 +56,7 @@ describe('vendor flow', () => {
   });
   it('manages offers and normalises the schedule it stores', () => {
     let s = complete();
-    s = run(s, { type: 'remove_offer', index: 0 });
+    s = run(s, { type: 'remove_offer', offer });
     expect(s.offers).toHaveLength(0);
     s = run(s, { type: 'set_schedule', schedule: [{ weekday: 2, start: '09:00', end: '12:00' }, { weekday: 2, start: '11:00', end: '14:00' }, { weekday: 2, start: '15:00', end: '14:00' }] });
     expect(s.schedule).toEqual([{ weekday: 2, start: '09:00', end: '14:00' }]);
@@ -65,14 +65,27 @@ describe('vendor flow', () => {
 
 describe('syncing with the server', () => {
   const id1 = '123e4567-e89b-12d3-a456-426614174001';
-  it('stores the server ids on offers, in the order they were sent', () => {
-    const two = run(complete(), { type: 'add_offer', offer: { ...offer, title: 'B' } });
-    const s = run(two, { type: 'offers_saved', ids: [id1, '123e4567-e89b-12d3-a456-426614174002'] });
-    expect(s.offers.map((o) => o.id)).toEqual([id1, '123e4567-e89b-12d3-a456-426614174002']);
+  const id2 = '123e4567-e89b-12d3-a456-426614174002';
+  it('a draft gets its server id, and only that draft', () => {
+    const b = { ...offer, title: 'B' };
+    const s = run(complete(), { type: 'add_offer', offer: b }, { type: 'change_offer', before: b, offer: { ...b, id: id2 } });
+    expect(s.offers.map((o) => [o.title, o.id])).toEqual([['Fix tap', undefined], ['B', id2]]);
   });
-  it('ignores a late answer when the offer list changed meanwhile', () => {
-    const s = complete();
-    expect(run(s, { type: 'offers_saved', ids: [id1, 'extra'] })).toEqual(s);
+  it('takes saved items from the server (changed or removed elsewhere) and keeps drafts not sent yet', () => {
+    const start = run(complete(), { type: 'offers_loaded', offers: [{ ...offer, id: id1, title: 'Old name' }, { ...offer, id: id2, title: 'Gone' }] });
+    const s = run(start, { type: 'offers_loaded', offers: [{ ...offer, id: id1, title: 'New name' }] });
+    expect(s.offers.map((o) => o.title)).toEqual(['New name', 'Fix tap']);
+  });
+  it('changes and removes a saved item by its id, even when the list was reloaded meanwhile', () => {
+    const old = { ...offer, id: id1 };
+    const s = run(complete(), { type: 'offers_loaded', offers: [{ ...offer, id: id1 }] }, { type: 'change_offer', before: old, offer: { ...old, title: 'Edited' } });
+    expect(s.offers[0]?.title).toBe('Edited');
+    expect(run(s, { type: 'remove_offer', offer: old }).offers.map((o) => o.id)).toEqual([undefined]);
+  });
+  it('Move to Products drops the duration and offers a way to get the product', () => {
+    expect(moveToProducts({ ...offer, id: id1, durationMinutes: 60, stock: 4 })).toMatchObject({ id: id1, type: 'product', durationMinutes: undefined, serviceLocation: 'vendor_delivers', stock: 4 });
+    expect(moveToProducts({ ...offer, serviceLocation: 'at_vendor' }).serviceLocation).toBe('at_vendor');
+    expect(locationsFor.service).not.toContain('vendor_delivers');
   });
   it('an uploaded photo path replaces the need for the local file', () => {
     const s = run(complete(), { type: 'photo_uploaded', path: 'u/p.jpg' });

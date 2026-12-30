@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLanguage } from '@lelelolo/i18n';
 import { createContentTextsApi } from '@lelelolo/supabase';
 import { z } from 'zod';
-import { BoostSchema, nameFrom, type TranslatedTexts } from '@lelelolo/types';
+import { activeCurrency, BoostSchema, ExchangeRateRowSchema, nameFrom, type TranslatedTexts } from '@lelelolo/types';
 import { CategoryRowSchema, OfferPriceRowSchema, RankRowSchema, RatingRowSchema, VendorRowSchema, listingsFromRows, type VendorListing } from '@lelelolo/discovery';
 import { useAuth } from '../state/session';
 import { categories as seedCategories, seedVendors, type CategoryInfo } from './seed';
@@ -18,13 +18,14 @@ export const useCatalog = (): Catalog => {
     if (!client) return;
     let alive = true;
     (async () => {
-      const [v, o, c, r, b, k] = await Promise.all([
+      const [v, o, c, r, b, k, x] = await Promise.all([
         client.from('vendors').select('id, shop_name, category_id, lat, lng, online, published, approved, verified, founding_at, schedule, profile_photo_path'),
-        client.from('offers').select('vendor_id, price_minor, type').eq('active', true),
+        client.from('offers').select('vendor_id, price_minor, currency, type').eq('active', true),
         client.from('categories').select('id, name, icon, icon_path').order('sort_order'),
         client.from('vendor_rating_stats').select('vendor_id, review_count, rating_average'),
         client.rpc('search_boost'),
         client.rpc('search_ranks'),
+        client.from('exchange_rates').select('currency, per_usd'),
       ]);
       if (v.error || o.error || c.error) return; // keep the sample list rather than showing an empty map by mistake
       const vendors = z.array(VendorRowSchema).safeParse(v.data);
@@ -37,7 +38,10 @@ export const useCatalog = (): Catalog => {
       const rankRows = z.array(RankRowSchema).safeParse(k.data);
       const boostRow = BoostSchema.safeParse(b.data);
       const boost = !b.error && boostRow.success ? { percent: boostRow.data.percent, ids: boostRow.data.vendor_ids } : { percent: 0, ids: [] };
-      setLive({ vendors: listingsFromRows(vendors.data, offers.data, !r.error && ratingRows.success ? ratingRows.data : [], boost, !k.error && rankRows.success ? rankRows.data : []), categories: cats.data.map((c) => ({ id: c.id, name: c.name, icon: c.icon ?? null, iconPath: c.icon_path ?? null })) });
+      // Exchange rates only compare shops with different currencies; without them such a shop is listed last under Lowest price.
+      const rateRows = z.array(ExchangeRateRowSchema).safeParse(x.data);
+      const rates = new Map(!x.error && rateRows.success ? rateRows.data.map((q) => [q.currency, q.per_usd] as const) : []);
+      setLive({ vendors: listingsFromRows(vendors.data, offers.data, !r.error && ratingRows.success ? ratingRows.data : [], boost, !k.error && rankRows.success ? rankRows.data : [], { currency: activeCurrency(), rates }), categories: cats.data.map((c) => ({ id: c.id, name: c.name, icon: c.icon ?? null, iconPath: c.icon_path ?? null })) });
     })().catch(() => { /* offline: the sample list stays */ });
     return () => { alive = false; };
   }, [client]);

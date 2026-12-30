@@ -1,13 +1,13 @@
 LELELOLO - nearby services marketplace
 ======================================
-Version: 0.0.13
+Version: 0.0.14
 Design doc: docs/MASTER_PLAN.md (master copy; the claude.ai Project doc design/nearby-services-marketplace-design.md is a synced copy)
 Live status: docs/STATUS.md. Claude Code loads CLAUDE.md + both docs automatically each session. Check with: npm run docs:check
 Stack: Expo (customer + vendor apps), Supabase (Postgres, RLS), Next.js website (admin and franchise dashboard), TypeScript monorepo (npm workspaces + Turborepo).
 
 LAYOUT
   apps/customer      Customer app (Expo Router)
-  apps/vendor        Vendor/partner app, driver mode lives here later (Expo Router)
+  apps/vendor        Vendor app, with Driver mode for the drivers of a Team (Expo Router)
   apps/web           Website (Next.js): sign-in, franchise dashboard, Master admin (needs apps/web/.env.local)
   packages/tokens    Design tokens (colours, spacing, text roles, text size/weight/font settings). Never hard-code these elsewhere.
   packages/types     Zod schemas + pure business rules (order state machine, privacy rounding, availability, rewards)
@@ -17,8 +17,8 @@ LAYOUT
   packages/discovery Look Around logic: search, filters, category counts, sorting, pin clustering
   packages/i18n      Languages and the apps' wording (language list, translator, phone-language rules; English and Thai stay built in)
   packages/db-tests  Security tests for the Supabase schema (run in an in-process Postgres)
-  supabase/migrations  SQL migrations, 0001 to 0108. 0002 needs PostGIS (not covered by automated tests)
-  supabase/functions   Edge Functions (send-push, translate-messages, translate-app-wording, translate-text) and _shared helpers
+  supabase/migrations  SQL migrations, 0001 to 0112. 0002 needs PostGIS (not covered by automated tests)
+  supabase/functions   Edge Functions (billing-checkout, billing-refund, billing-set-price, route-eta, send-push, stripe-webhook, translate-app-wording, translate-messages, translate-text) and _shared helpers
 
 SETUP
   Needs Node 22 for Expo and pod install (Node 26 fails with "fetch failed"). With Homebrew: brew install node@22, then in each Terminal window:
@@ -31,13 +31,14 @@ SETUP
   npm --workspace @lelelolo/web run dev        (website at http://localhost:3001; copy apps/web/.env.example to apps/web/.env.local first)
 
 TRYING IT AGAINST SUPABASE (TEST project only)
-  1. Run supabase/migrations in number order, 0001 to 0108 (0002 needs PostGIS). Migration 0106 drops the old Thai columns and is applied only when you decide.
+  1. Run supabase/migrations in number order, 0001 to 0112 (0002 needs PostGIS). Migration 0106 drops the old Thai columns and is applied only when you decide.
      supabase/setup/all_migrations.sql is built by scripts/build-supabase-setup.sh and may be out of date: rebuild it after new migrations.
   2. Insert one franchise (is_master false, for example "Bangkok") and, after signing in once with your phone, set your own profile to role 'master' in the SQL editor.
   3. On the website: Franchises and staff -> add franchise staff; Categories -> switch on "Request now" for urgent services; Rewards -> Set up coins, then add rules.
   4. In the vendor app: fill the shop and press "Send for approval"; approve it on the website (franchise dashboard).
-  5. Idle providers are set offline by function app.expire_idle_vendors(minutes). Migration 0006 schedules it with pg_cron if the extension exists; otherwise schedule it yourself (every minute, for example 20).
+  5. Idle vendors are set offline by function app.expire_idle_vendors(minutes). Migration 0006 schedules it with pg_cron if the extension exists; otherwise schedule it yourself (every minute, for example 20).
   6. Translations: on the website open Look and feel > Translation service, choose Claude or OpenAI and paste its key yourself (never in chat or in a file), then use Translate all on Message templates and App wording. Without a saved key the old Supabase secret ANTHROPIC_API_KEY still works for Claude.
+  7. Currencies: on the website open Country settings, switch on the Currencies offered in each country and type each Exchange rate (only the US dollar has one at the start). In My franchise, Vendor rules, choose the default currency, the Delivery fee and what vendors may change.
 
 RULES
   - Toggle-slide buttons, not check marks.
@@ -46,7 +47,20 @@ RULES
   - Update this changelog BEFORE every git push.
 
 CHANGELOG
-  == Unreleased (goes into the next major push) ==
+  == 0.0.14 (released 2026-12-30) ==
+  2026-12-30  CLAUDE.md now has the same 25 rules, word for word, as the Project instructions on claude.ai; its dev test site, app and package lists were corrected (patch 309).
+  2026-12-30  readme.txt above the changelog is current again (patch 307), and npm run docs:check now stops a push when its version, migrations, Edge Functions, apps or packages do not match the code; CLAUDE.md rule 6 extended, rule 25 added (patch 308).
+  2026-12-30  Shop currency (migration 0111, applied to TEST; patch 303): each shop has its own currency. Master: Currencies offered per country and Exchange rate (Country settings). Franchise: default and Vendor may change currency (new page Vendor rules). Vendor: Account, Shop currency. Prices are never converted: items are hidden until the new price is typed. Orders keep their currency; earnings, customers and franchise numbers show one total per currency.
+  2026-12-30  Delivery fee and Minimum order (migration 0112, applied to TEST; patch 303): Fixed fee or By distance, Free delivery over, Delivery distance limit, set by the vendor (Account, Delivery fee) or the franchise (Vendor rules, for one vendor or all). Shown on its own line before ordering and locked with the order.
+  2026-12-30  Options (migration 0112, patch 303): groups of choices on a service or product (Pick one or Pick several), each with its own extra price, in the vendor app, the customer app, the order page and the website shop page.
+  2026-12-30  Services and Products are separate (migration 0110, applied to TEST; patch 299): two screens in the vendor app with Edit service, Edit product and Move to Products, two parts on the customer order screen and the website shop page. Products have Stock, no duration and need no time slot. Each item is saved on its own, so an old phone copy no longer undoes other changes.
+  2026-12-30  Fix: products were always saved as services, so the Products filter found none; a removed item came back as hidden on a new phone; saving an item could undo stock sold meanwhile.
+  2026-12-30  Fix: npm run typecheck failed on cors.test.ts (import with a .ts ending).
+  2026-12-30  Fix: the Account profile card, profile photo, preferred payment, vouchers and the Founding vendor badge never loaded in either app (the signed-in user was read outside a React render; patch 302).
+  2026-12-30  Plan: restaurants and supermarkets, Franchise control with Vendor rules, and the Kitchen / BackStore app added to docs/MASTER_PLAN.md with their names (not built yet).
+  2026-12-29  Fix: the website could never reach the Edge Functions translate-text, translate-messages, translate-app-wording, billing-checkout, billing-refund and billing-set-price (the browser's OPTIONS pre-flight got 405 and there were no CORS headers, so Translate all said "Could not translate"); new supabase/functions/_shared/cors.ts, the six functions answer the pre-flight (patch 296). Redeploy the six functions.
+  2026-12-29  English message texts say Vendor, not provider, in nine messages (migration 0109, written; not yet applied to TEST; tests follow, patch 295). Thai texts and error messages are unchanged.
+  2026-12-29  supabase/.temp/ is git-ignored and no longer tracked (patch 294).
   2026-12-29  Tidy readme changelog, fix duplicate changelog lines
   == 0.0.13 (released 2026-12-28) ==
     [Translation service]

@@ -14,8 +14,8 @@ import { useAuth, useHomeWidgets } from '../../src/state/AuthProvider';
 import { useDriverMode } from '../../src/state/driverMode';
 import { useVendor } from '../../src/state/VendorProvider';
 
-const FIX_ROUTE: Readonly<Record<PublishBlocker, '/profile' | '/catalog' | '/schedule'>> = {
-  shop_name: '/profile', category: '/profile', profile_photo: '/profile', location: '/profile', offer: '/catalog', payment_method: '/catalog', schedule: '/schedule',
+const FIX_ROUTE: Readonly<Record<PublishBlocker, '/profile' | '/services' | '/schedule'>> = {
+  shop_name: '/profile', category: '/profile', profile_photo: '/profile', location: '/profile', offer: '/services', payment_method: '/services', schedule: '/schedule',
 };
 const APPROVAL_TEXT = labelMap({ draft: 'vh.approval.draft', pending: 'vh.approval.pending', approved: 'vh.approval.approved', rejected: 'vh.approval.rejected' });
 

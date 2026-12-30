@@ -12,7 +12,11 @@ export const OrderRowSchema = z.object({
   customer_id: z.string().uuid(),
   status: OrderStatusSchema,
   locked_price_minor: z.number().int(),
+  // The currency the order was placed in; it never changes.
+  currency: z.string().length(3).nullable().optional(),
   approved_extras_minor: z.number().int(),
+  // Migration 0112: already inside locked_price_minor.
+  delivery_fee_minor: z.number().int().optional(),
   payment_method: PaymentMethodSchema,
   booked_start: z.string().nullable(),
   booked_end: z.string().nullable(),
@@ -31,6 +35,7 @@ export const OrderRowSchema = z.object({
 });
 export const OrderItemRowSchema = z.object({
   id: z.string().uuid(), order_id: z.string().uuid(), title: z.string(), price_minor: z.number().int(), quantity: z.number().int(),
+  choices: z.array(z.object({ title: z.string(), extra_minor: z.number().int() })).optional(), // what was picked that day (migration 0112)
 });
 export const extraStatuses = ['proposed', 'approved', 'declined'] as const;
 export const ExtraRowSchema = z.object({
@@ -54,6 +59,10 @@ export const toOrderPhotoView = (row: z.infer<typeof OrderPhotoRowSchema>): Orde
 export type OrderView = {
   id: string; vendorId: string; customerId: string; status: OrderStatus;
   lockedPriceMinor: number; approvedExtrasMinor: number; totalMinor: number;
+  /** The part of the locked price that is the delivery fee. */
+  deliveryFeeMinor: number;
+  /** The currency of every amount of this order. Null only for a row from an older database (then the Country's). */
+  currency: string | null;
   paymentMethod: z.infer<typeof PaymentMethodSchema>;
   bookedStartMs: number | null; bookedEndMs: number | null; proofPhotoCount: number; createdAtMs: number; timeZone: string;
   cancelReason: string | null; rescheduleCount: number; completionConfirmed: boolean; completionMethod: 'code' | 'customer' | null;
@@ -61,7 +70,7 @@ export type OrderView = {
   /** The Team driver the vendor assigned, or null when the vendor does the job. */
   assignedDriverId: string | null;
 };
-export type OrderItemView = { id: string; orderId: string; title: string; priceMinor: number; quantity: number };
+export type OrderItemView = { id: string; orderId: string; title: string; priceMinor: number; quantity: number; choices: string };
 export type ExtraView = { id: string; orderId: string; description: string; amountMinor: number; status: (typeof extraStatuses)[number]; createdAtMs: number };
 /** The most photos one chat message can carry (the same limit is in the database, migration 0030). */
 export const MAX_CHAT_PHOTOS = 4;
@@ -73,7 +82,7 @@ const msOrNull = (iso: string | null): number | null => (iso === null ? null : m
 /** Price lock: the total is the locked price plus customer-approved extras. Nothing else can change it. */
 export const toOrderView = (row: z.infer<typeof OrderRowSchema>): OrderView => ({
   id: row.id, vendorId: row.vendor_id, customerId: row.customer_id, status: row.status,
-  lockedPriceMinor: row.locked_price_minor, approvedExtrasMinor: row.approved_extras_minor,
+  lockedPriceMinor: row.locked_price_minor, approvedExtrasMinor: row.approved_extras_minor, currency: row.currency ?? null, deliveryFeeMinor: row.delivery_fee_minor ?? 0,
   totalMinor: row.locked_price_minor + row.approved_extras_minor, paymentMethod: row.payment_method,
   bookedStartMs: msOrNull(row.booked_start), bookedEndMs: msOrNull(row.booked_end),
   proofPhotoCount: row.proof_photo_count, createdAtMs: ms(row.created_at), timeZone: row.franchises?.timezone ?? activeTimeZone(),
@@ -83,7 +92,7 @@ export const toOrderView = (row: z.infer<typeof OrderRowSchema>): OrderView => (
   vendorMarkedPaid: (row.vendor_paid_at ?? null) !== null, paymentConfirmed: (row.customer_paid_confirmed_at ?? null) !== null,
   assignedDriverId: row.assigned_driver ?? null,
 });
-export const toItemView = (row: z.infer<typeof OrderItemRowSchema>): OrderItemView => ({ id: row.id, orderId: row.order_id, title: row.title, priceMinor: row.price_minor, quantity: row.quantity });
+export const toItemView = (row: z.infer<typeof OrderItemRowSchema>): OrderItemView => ({ id: row.id, orderId: row.order_id, title: row.title, priceMinor: row.price_minor, quantity: row.quantity, choices: (row.choices ?? []).map((c) => c.title).join(', ') });
 export const toExtraView = (row: z.infer<typeof ExtraRowSchema>): ExtraView => ({ id: row.id, orderId: row.order_id, description: row.description, amountMinor: row.amount_minor, status: row.status, createdAtMs: ms(row.created_at) });
 export const toMessageView = (row: z.infer<typeof MessageRowSchema>): MessageView => ({ id: row.id, conversationId: row.conversation_id, senderId: row.sender_id, body: row.body, imagePath: row.image_path ?? null, imagePaths: row.image_paths && row.image_paths.length > 0 ? row.image_paths : row.image_path ? [row.image_path] : [], createdAtMs: ms(row.created_at) });
 
@@ -142,6 +151,7 @@ export const friendlyOrderError = (message: string): string => {
     [/choose a time in the future/i, 'err.pastTime'],
     [/finish on the same day/i, 'err.pastMidnight'],
     [/not in your area/i, 'err.notInArea'],
+    [/delivery is not available/i, 'err.dlvUnavailable'],
     [/not available/i, 'err.notAvailable'],
     [/sign in first|jwt|not authenticated/i, 'err.signInFirst'],
     [/only customers/i, 'err.customersOnly'],
@@ -177,7 +187,20 @@ export const friendlyOrderError = (message: string): string => {
     [/every service needs a title/i, 'err.serviceTitle'],
     [/choose at least one payment method/i, 'err.paymentMethod'],
     [/invalid weekly hours/i, 'err.weeklyHours'],
+    [/share your location for the delivery/i, 'err.dlvLocation'],
+    [/outside the delivery distance/i, 'err.dlvTooFar'],
+    [/minimum order for delivery/i, 'err.dlvMin'],
+    [/the delivery fee changed/i, 'err.dlvChanged'],
+    [/set the shop location first/i, 'err.shopLocationFirst'],
+    [/pick one of each option|these options cannot be ordered/i, 'err.optionsChanged'],
+    [/invalid delivery amount/i, 'field.err.money'],
+    [/every option group needs|needs 1 to 30 choices|every choice needs|needs a choice that is available|at most 10 option/i, 'opt.err.choices'],
     [/invalid price/i, 'err.price'],
+    [/price in the shop currency/i, 'err.priceCurrency'],
+    [/this currency is not offered/i, 'err.currencyNotOffered'],
+    [/your franchise sets this/i, 'err.setByFranchise'],
+    [/price waiting on a request/i, 'err.answerWaiting'],
+    [/coupon is in another currency/i, 'err.couponCurrency'],
     [/not linked to a franchise/i, 'err.noFranchise'],
     [/only the master account/i, 'err.masterOnly'],
     [/this role cannot be set here|this account type cannot be changed/i, 'err.roleFixed'],
@@ -221,6 +244,9 @@ export const friendlyOrderError = (message: string): string => {
     [/not started yet/i, 'err.notStarted'],
     [/not marked this paid/i, 'err.notMarkedPaid'],
     [/not enough stock/i, 'err.noStock'],
+    [/only products has no time slot/i, 'err.productsNoTime'],
+    [/unknown offer/i, 'err.targetGone'],
+    [/too many offers/i, 'err.tooMany'],
     [/not available today/i, 'err.notToday'],
     [/coupon cannot be used/i, 'err.badCoupon'],
     [/pickup is not available/i, 'err.noPickup'],

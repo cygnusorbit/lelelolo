@@ -47,7 +47,10 @@ export default function Account() {
         <MenuRow icon="people-outline" label={t('cust.title')} onPress={() => router.push('/customers')} />
         <MenuRow icon="car-outline" label={t('team.title')} onPress={() => router.push('/team')} />
         <MenuRow icon="shield-checkmark-outline" label={t('doc.title')} onPress={() => router.push('/documents')} />
-        <MenuRow icon="pricetags-outline" label={t('vh.services')} onPress={() => router.push('/catalog')} />
+        <MenuRow icon="construct-outline" label={t('vh.services')} onPress={() => router.push('/services')} />
+        <MenuRow icon="pricetags-outline" label={t('vh.products')} onPress={() => router.push('/products')} />
+        <MenuRow icon="cash-outline" label={t('cur.title')} onPress={() => router.push('/currency')} />
+        <MenuRow icon="bicycle-outline" label={t('dlv.title')} onPress={() => router.push('/delivery')} />
         <MenuRow icon="time-outline" label={t('vh.hours')} onPress={() => router.push('/schedule')} />
         <MenuRow icon="star-outline" label={t('review.title')} onPress={() => router.push('/reviews')} />
       </MenuGroup>}

@@ -11,6 +11,7 @@ import { createTrackingApi, type LiveLocation, type TrackingApi } from './tracki
 import { createPlatformApi, type PlatformApi } from './platform';
 import { createTrustApi, type TrustApi } from './trust';
 import { createShopFrontApi, type ShopFrontApi } from './shopfront';
+import { createDeliveryApi, type DeliveryApi } from './delivery';
 import { createVerificationApi, type VerificationApi } from './verification';
 import { createEarningsApi, type EarningsApi } from './earnings';
 import { createAlertsApi, type AlertsApi } from './alerts';
@@ -26,7 +27,7 @@ import { createCampaignApi, type CampaignApi } from './campaigns';
 import { createTeamApi, type TeamApi } from './team';
 import { createReviewsApi, REVIEW_PAGE_SIZE, type ReviewItem, type ReviewQuery, type ReviewsApi } from './reviews';
 
-export type Apis = { orders: OrdersApi; chat: ChatApi; shop: ShopApi; requests: RequestsApi; photos: PhotosApi; tracking: TrackingApi; reviews: ReviewsApi; platform: PlatformApi; trust: TrustApi; shopFront: ShopFrontApi; rewards: RewardsApi; vouchers: VouchersApi; appearance: AppearanceApi; affiliate: AffiliateApi; account: AccountApi; campaigns: CampaignApi; verification: VerificationApi; earnings: EarningsApi; alerts: AlertsApi; beta: BetaApi; billing: BillingApi; translate: TranslateApi; team: TeamApi };
+export type Apis = { orders: OrdersApi; chat: ChatApi; shop: ShopApi; requests: RequestsApi; photos: PhotosApi; tracking: TrackingApi; reviews: ReviewsApi; platform: PlatformApi; trust: TrustApi; shopFront: ShopFrontApi; delivery: DeliveryApi; rewards: RewardsApi; vouchers: VouchersApi; appearance: AppearanceApi; affiliate: AffiliateApi; account: AccountApi; campaigns: CampaignApi; verification: VerificationApi; earnings: EarningsApi; alerts: AlertsApi; beta: BetaApi; billing: BillingApi; translate: TranslateApi; team: TeamApi };
 
 const REQUEST_POLL_MS = 4000;
 const OPEN_REQUESTS_POLL_MS = 8000;
@@ -35,7 +36,10 @@ const OPEN_REQUESTS_POLL_MS = 8000;
 export const createDataHooks = (getClient: () => SupabaseClient | null, getUserId: () => string | null) => {
   const useApis = (): Apis | null => {
     const client = getClient();
-    return useMemo(() => (client ? { orders: createOrdersApi(client), chat: createChatApi(client), shop: createShopApi(client), requests: createRequestsApi(client), photos: createPhotosApi(client), tracking: createTrackingApi(client), reviews: createReviewsApi(client), platform: createPlatformApi(client), trust: createTrustApi(client), shopFront: createShopFrontApi(client), rewards: createRewardsApi(client), vouchers: createVouchersApi(client, getUserId), appearance: createAppearanceApi(client), affiliate: createAffiliateApi(client), account: createAccountApi(client, getUserId), campaigns: createCampaignApi(client), verification: createVerificationApi(client), earnings: createEarningsApi(client), alerts: createAlertsApi(client), beta: createBetaApi(client, getUserId), billing: createBillingApi(client), translate: createTranslateApi(client), team: createTeamApi(client) } : null), [client]);
+    // getUserId reads React context, so it may only run while rendering. The APIs ask for the user later (in an effect or a tap), so they read this copy.
+    const userIdRef = useRef<string | null>(null);
+    userIdRef.current = getUserId();
+    return useMemo(() => (client ? { orders: createOrdersApi(client), chat: createChatApi(client), shop: createShopApi(client), requests: createRequestsApi(client), photos: createPhotosApi(client), tracking: createTrackingApi(client), reviews: createReviewsApi(client), platform: createPlatformApi(client), trust: createTrustApi(client), shopFront: createShopFrontApi(client), delivery: createDeliveryApi(client), rewards: createRewardsApi(client), vouchers: createVouchersApi(client, () => userIdRef.current), appearance: createAppearanceApi(client), affiliate: createAffiliateApi(client), account: createAccountApi(client, () => userIdRef.current), campaigns: createCampaignApi(client), verification: createVerificationApi(client), earnings: createEarningsApi(client), alerts: createAlertsApi(client), beta: createBetaApi(client, () => userIdRef.current), billing: createBillingApi(client), translate: createTranslateApi(client), team: createTeamApi(client) } : null), [client]);
   };
 
   /** A shop's public reviews with its numbers. Changing sort or filters starts again from the first page; late answers from an older choice are ignored. */

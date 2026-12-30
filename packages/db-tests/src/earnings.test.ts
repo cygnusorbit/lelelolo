@@ -5,7 +5,7 @@ import { ID, as, errorOf, makeDb } from './harness';
 let db: PGlite;
 beforeEach(async () => { db = await makeDb(); });
 
-type Totals = { jobs: number; amount_minor: number };
+type Totals = { jobs: number; amounts: { currency: string; amount_minor: number }[] };
 type Earnings = { today: Totals; week: Totals; month: Totals; total: Totals; cancelled_month: number; visits_month: number; days: { day: string; jobs: number; amount_minor: number; visits: number }[]; best_sellers: { title: string; quantity: number; amount_minor: number }[] };
 
 /** A finished job placed `daysAgo` days back. The price already has any coupon taken off. */
@@ -25,10 +25,10 @@ describe('earnings', () => {
     await job(900, 0, 60);
     await job(9999, 0, 0, ID.custA, 'cancelled');
     const e = await earnings();
-    expect(e.today).toEqual({ jobs: 1, amount_minor: 1200 });
-    expect(e.week).toEqual({ jobs: 2, amount_minor: 1700 });
-    expect(e.month).toEqual({ jobs: 3, amount_minor: 2400 });
-    expect(e.total).toEqual({ jobs: 4, amount_minor: 3300 });
+    expect(e.today).toEqual({ jobs: 1, amounts: [{ currency: 'THB', amount_minor: 1200 }] });
+    expect(e.week).toEqual({ jobs: 2, amounts: [{ currency: 'THB', amount_minor: 1700 }] });
+    expect(e.month).toEqual({ jobs: 3, amounts: [{ currency: 'THB', amount_minor: 2400 }] });
+    expect(e.total).toEqual({ jobs: 4, amounts: [{ currency: 'THB', amount_minor: 3300 }] });
     expect(e.cancelled_month).toBe(1);
   });
   it('gives one entry per day, oldest first, with zeros for quiet days', async () => {
@@ -47,12 +47,12 @@ describe('earnings', () => {
     const c = await job(1000, 0, 2, ID.custA, 'cancelled');
     await db.exec(`insert into order_items (order_id, franchise_id, title, price_minor, quantity) values
       ('${a}','${ID.fA}','Tap repair',500,2), ('${b}','${ID.fA}','Tap repair',500,1), ('${b}','${ID.fA}','Pipe check',300,1), ('${c}','${ID.fA}','Cancelled thing',100,9)`);
-    expect((await earnings()).best_sellers).toEqual([{ title: 'Tap repair', quantity: 3, amount_minor: 1500 }, { title: 'Pipe check', quantity: 1, amount_minor: 300 }]);
+    expect((await earnings()).best_sellers).toEqual([{ title: 'Tap repair', quantity: 3, amounts: [{ currency: 'THB', amount_minor: 1500 }] }, { title: 'Pipe check', quantity: 1, amounts: [{ currency: 'THB', amount_minor: 300 }] }]);
   });
   it('shows a provider only their own numbers and nobody else any', async () => {
     await job(1000, 0, 0);
     const other = (await as<{ e: Earnings }>(db, ID.vendorA2, `select public.my_earnings(7) as e`))[0]!.e;
-    expect(other.total).toEqual({ jobs: 0, amount_minor: 0 });
+    expect(other.total).toEqual({ jobs: 0, amounts: [] });
     expect(await errorOf(db, ID.custA, `select public.my_earnings(7)`)).toMatch(/only providers/);
     expect(await errorOf(db, 'anon', `select public.my_earnings(7)`)).not.toBeNull();
     expect(await errorOf(db, ID.vendorA, `select * from shop_visits`)).toMatch(/permission denied/);
@@ -80,7 +80,7 @@ describe('shop visits', () => {
 });
 
 describe('customers and rebook reminders', () => {
-  const customers = async () => (await as<{ c: { customer_id: string; jobs: number; spent_minor: number; can_remind: boolean; last_reminder_at: string | null }[] }>(db, ID.vendorA, `select public.my_customers() as c`))[0]!.c;
+  const customers = async () => (await as<{ c: { customer_id: string; jobs: number; spent: unknown; can_remind: boolean; last_reminder_at: string | null }[] }>(db, ID.vendorA, `select public.my_customers() as c`))[0]!.c;
   const outbox = async (user: string) => (await db.query<{ title: string; title_th: string; data: Record<string, unknown> }>(`select title, (select r.title from app.render_message(data->>'messageKey', 'th', coalesce(data->'messageParams', '{}'::jsonb)) r) as title_th, data from push_outbox where user_id = '${user}'`)).rows;
 
   it('lists people with a finished job, with their totals', async () => {
@@ -89,7 +89,7 @@ describe('customers and rebook reminders', () => {
     await job(300, 0, 1, ID.custA2, 'cancelled');
     const list = await customers();
     expect(list).toHaveLength(1);
-    expect(list[0]).toMatchObject({ customer_id: ID.custA, jobs: 2, spent_minor: 1600, can_remind: true, last_reminder_at: null });
+    expect(list[0]).toMatchObject({ customer_id: ID.custA, jobs: 2, spent: [{ currency: 'THB', amount_minor: 1600 }], can_remind: true, last_reminder_at: null });
     expect(await errorOf(db, ID.custA, `select public.my_customers()`)).toMatch(/only providers/);
   });
   it('sends one reminder in Thai and English, once in 14 days', async () => {

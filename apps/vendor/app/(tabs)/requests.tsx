@@ -15,6 +15,7 @@ const RING_VIBRATION = [0, 400, 250, 400];
 const OfferForm = ({ request, categoryName, nowMs, onDone }: { request: OpenRequestView; categoryName: string; nowMs: number; onDone: () => Promise<void> }) => {
   const t = useT();
   const apis = useApis();
+  const currency = useVendor().sync.shopCurrency?.currency ?? null;
   const [price, setPrice] = useState('');
   const [minutes, setMinutes] = useState(String(etaMinutes(request.distanceM)));
   const [busy, setBusy] = useState(false);
@@ -24,7 +25,7 @@ const OfferForm = ({ request, categoryName, nowMs, onDone }: { request: OpenRequ
 
   const send = async () => {
     if (!apis || busy) return;
-    const priceMinor = parseMoney(price);
+    const priceMinor = parseMoney(price, currency);
     if (priceMinor === null) { setProblem(t('vr.priceFormat')); return; }
     setBusy(true); setProblem(null);
     const r = await apis.requests.respond(request.id, priceMinor, Number(minutes));
@@ -45,14 +46,14 @@ const OfferForm = ({ request, categoryName, nowMs, onDone }: { request: OpenRequ
     <Card>
       <Text style={{ ...nativeText.h2 }}>{categoryName}</Text>
       <Text style={{ ...nativeText.bodyMuted }}>
-        {t('vr.line', { distance: formatDistance(request.distanceM), method: paymentLabel[request.paymentMethod], budget: request.budgetMinor !== null ? t('vr.budget', { amount: formatMoney(request.budgetMinor) }) : '', time: formatCountdown(requestSecondsLeft(request.expiresAtMs, nowMs)) })}
+        {t('vr.line', { distance: formatDistance(request.distanceM), method: paymentLabel[request.paymentMethod], budget: request.budgetMinor !== null ? t('vr.budget', { amount: formatMoney(request.budgetMinor, request.currency) }) : '', time: formatCountdown(requestSecondsLeft(request.expiresAtMs, nowMs)) })}
       </Text>
       {request.note ? <Text style={{ ...nativeText.body }}>{request.note}</Text> : null}
       {request.myOfferStatus === 'chosen' ? <Text style={{ ...nativeText.success }}>{t('vr.chosen')}</Text> : null}
       {request.myOfferStatus === 'declined' ? <Text style={{ ...nativeText.bodyMuted }}>{t('vr.declined')}</Text> : null}
       {request.myOfferStatus === 'chosen' || request.myOfferStatus === 'declined' ? null : (
         <>
-          <TextField kind="money" label={t('vr.yourPrice', { currency: currencyLabel() })} value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="400" />
+          <TextField kind="money" currency={currency ?? undefined} label={t('vr.yourPrice', { currency: currencyLabel(currency) })} value={price} onChangeText={setPrice} keyboardType="decimal-pad" placeholder="400" />
           <TextField kind="integer" label={t('vr.minutes')} value={minutes} onChangeText={setMinutes} keyboardType="number-pad" />
           {problem ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{problem}</Text> : null}
           <Button label={busy ? t('common.sending') : offered ? t('vr.update') : withdrawn ? t('vr.again') : t('vr.send')} onPress={() => { void send(); }} disabled={busy} />

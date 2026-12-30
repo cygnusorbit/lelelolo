@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { PublicShopSchema, formatMoney, type PublicShop } from '@lelelolo/types';
+import { PublicShopSchema, deliveryFacts, formatMoney, toDeliverySettings, itemTypes, toItemType, type ItemType, type PublicShop } from '@lelelolo/types';
 import { getClient } from '../../../lib/supabase';
 import { radius, sizes, spacing, fontWeights } from '@lelelolo/tokens';
 import { readableOn } from '@lelelolo/types';
 import { H1, H2, Muted, Row, Stack, Card, Notice } from '../../../components/ui';
 
 const imageUrl = (path: string): string => getClient()?.storage.from('vendor-photos').getPublicUrl(path).data.publicUrl ?? '';
+const PART: Readonly<Record<ItemType, string>> = { service: 'Services', product: 'Products' };
 const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /** The public face of a shop: anyone can open it without signing in. Orders are placed in the app. */
@@ -37,8 +38,13 @@ export default function ShopPage() {
   if (shop === undefined) return <Muted>Loading…</Muted>;
   if (shop === null) return <Notice kind="error">This shop was not found.</Notice>;
 
-  const groups = [...shop.sections.map((s) => ({ key: s.id, title: s.title, items: shop.offers.filter((o) => o.section_id === s.id) })),
-    { key: 'other', title: shop.sections.length > 0 ? 'Other' : 'Services and products', items: shop.offers.filter((o) => !shop.sections.some((s) => s.id === o.section_id)) }].filter((g) => g.items.length > 0);
+  // Services and Products are two separate parts; the shop's own sections group the items inside each.
+  const parts = itemTypes.map((type) => {
+    const items = shop.offers.filter((o) => toItemType(o.type) === type);
+    const groups = [...shop.sections.map((s) => ({ key: s.id, title: s.title, items: items.filter((o) => o.section_id === s.id) })),
+      { key: 'other', title: shop.sections.length > 0 ? 'Other' : '', items: items.filter((o) => !shop.sections.some((s) => s.id === o.section_id)) }].filter((g) => g.items.length > 0);
+    return { type, groups };
+  }).filter((p) => p.groups.length > 0);
   return (
     <Stack>
       {shop.banner_path ? <img alt="" src={imageUrl(shop.banner_path)} style={{ width: '100%', maxHeight: 220, objectFit: 'cover', borderRadius: radius.md }} /> : null}
@@ -52,10 +58,16 @@ export default function ShopPage() {
       <Muted>{shop.rating && shop.rating.average !== null ? `Rated ${shop.rating.average} out of 5 by ${shop.rating.count} customers` : 'No reviews yet'} · {shop.online ? 'Open now' : 'Closed right now'}</Muted>
       {shop.description ? <p>{shop.description}</p> : null}
       <Muted>{shop.comes_to_you ? 'Comes to you.' : 'Visit the shop.'}{shop.address ? ` Address: ${shop.address}` : ''}</Muted>
-      {groups.map((g) => (
-        <Card key={g.key}>
-          <H2>{g.title}</H2>
-          {g.items.map((o) => <div key={o.id}>{o.title} · {o.discount_price_minor != null ? <><b>{formatMoney(o.discount_price_minor)}</b> <s>{formatMoney(o.price_minor)}</s>{o.discount_percent ? ` -${o.discount_percent}%` : ''}</> : formatMoney(o.price_minor)}{o.sold_out ? ' (sold out)' : ''}</div>)}
+      {shop.delivery && shop.currency ? <Muted>{deliveryFacts(toDeliverySettings({ ...shop.delivery, currency: shop.currency })).join(' · ')}</Muted> : null}
+      {parts.map((p) => (
+        <Card key={p.type}>
+          <H2>{PART[p.type]}</H2>
+          {p.groups.map((g) => (
+            <div key={g.key}>
+              {g.title ? <Muted>{g.title}</Muted> : null}
+              {g.items.map((o) => <div key={o.id}>{o.title} · {o.discount_price_minor != null ? <><b>{formatMoney(o.discount_price_minor, shop.currency)}</b> <s>{formatMoney(o.price_minor, shop.currency)}</s>{o.discount_percent ? ` -${o.discount_percent}%` : ''}</> : formatMoney(o.price_minor, shop.currency)}{o.sold_out ? ' (sold out)' : ''}{(o.options ?? []).map((x) => <Muted key={x.title}>{x.title}: {x.choices.map((c) => (c.extra_minor > 0 ? `${c.title} +${formatMoney(c.extra_minor, shop.currency)}` : c.title)).join(', ')}</Muted>)}</div>)}
+            </div>
+          ))}
         </Card>
       ))}
       <Card title="Opening hours">

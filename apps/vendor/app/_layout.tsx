@@ -36,7 +36,10 @@ const Screens = () => {
           <Stack.Screen name="(tabs)" options={{ headerShown: false, title: t('tab.home') }} />
           <Stack.Screen name="sign-in" options={{ title: t('common.signIn') }} />
           <Stack.Screen name="profile" options={{ title: t('vh.shopProfile') }} />
-          <Stack.Screen name="catalog" options={{ title: t('vh.services') }} />
+          <Stack.Screen name="services" options={{ title: t('vh.services') }} />
+          <Stack.Screen name="products" options={{ title: t('vh.products') }} />
+          <Stack.Screen name="currency" options={{ title: t('cur.title') }} />
+          <Stack.Screen name="delivery" options={{ title: t('dlv.title') }} />
           <Stack.Screen name="schedule" options={{ title: t('vh.hours') }} />
           <Stack.Screen name="orders/[id]" options={{ title: t('c.title.order') }} />
           <Stack.Screen name="chat/[id]" options={{ title: t('c.title.chat') }} />

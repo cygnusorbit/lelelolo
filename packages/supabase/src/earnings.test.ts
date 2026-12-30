@@ -8,11 +8,11 @@ const rpcClient = (data: unknown, error: { message: string } | null = null) => {
   const client = { rpc: (n: string, a?: unknown) => { spy(n, a); return Promise.resolve({ data, error }); } } as unknown as SupabaseClient;
   return { client, spy };
 };
-const t = { jobs: 1, amount_minor: 100 };
+const t = { jobs: 1, amounts: [{ currency: 'THB', amount_minor: 100 }] };
 
 describe('earnings api', () => {
   it('asks for the days and reads the numbers', async () => {
-    const { client, spy } = rpcClient({ today: t, week: t, month: t, total: t, cancelled_month: 0, pro: true, visits_month: 3, days: [], best_sellers: [] });
+    const { client, spy } = rpcClient({ today: t, week: t, month: t, total: t, cancelled_month: 0, currency: 'THB', pro: true, visits_month: 3, days: [], best_sellers: [] });
     const r = await createEarningsApi(client).earnings(7);
     expect(spy).toHaveBeenCalledWith('my_earnings', { p_days: 7 });
     expect(r.ok && r.data.visits_month).toBe(3);
@@ -22,7 +22,7 @@ describe('earnings api', () => {
     expect((await createEarningsApi(rpcClient(null, { message: 'this is a Pro feature' }).client).customers()).ok).toBe(false);
   });
   it('reads customers and sends reminders', async () => {
-    const row = { customer_id: ID, name: 'Ann', jobs: 2, spent_minor: 900, last_order_at: '2026-01-01T00:00:00Z', last_reminder_at: null, can_remind: true };
+    const row = { customer_id: ID, name: 'Ann', jobs: 2, spent: [{ currency: 'THB', amount_minor: 900 }], last_order_at: '2026-01-01T00:00:00Z', last_reminder_at: null, can_remind: true };
     const { client, spy } = rpcClient([row]);
     const api = createEarningsApi(client);
     expect(await api.customers()).toMatchObject({ ok: true, data: [{ id: ID, name: 'Ann', canRemind: true }] });

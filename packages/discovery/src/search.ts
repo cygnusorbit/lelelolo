@@ -13,7 +13,11 @@ export type VendorListing = {
   founding?: boolean;
   ratingAverage: number | null;
   reviewCount: number;
+  /** The lowest price, in the shop's own currency. */
   minPriceMinor: number | null;
+  currency?: string | null;
+  /** The same price in the viewer's currency, for Lowest price and the price filter only. Null when it is unknown (no exchange rate). Missing means the same as minPriceMinor. */
+  comparePriceMinor?: number | null;
   kinds: ReadonlyArray<'service' | 'product'>;
   schedule: readonly ScheduleSlot[];
   /** The shop's profile photo (path in the public vendor-photos bucket), when it has one. */
@@ -77,6 +81,9 @@ export const MIN_REVIEWS_FOR_AVERAGE = 3;
 export const displayRating = (v: Pick<VendorListing, 'ratingAverage' | 'reviewCount'>, min = MIN_REVIEWS_FOR_AVERAGE): number | null =>
   v.ratingAverage !== null && v.reviewCount >= min ? Math.round(v.ratingAverage * 10) / 10 : null;
 
+/** The price shops are compared by, in the viewer's currency. */
+export const comparePrice = (v: Pick<VendorListing, 'minPriceMinor' | 'comparePriceMinor'>): number | null => (v.comparePriceMinor === undefined ? v.minPriceMinor : v.comparePriceMinor);
+
 const inBounds = (p: GeoPoint, b: Bounds): boolean => p.lat <= b.north && p.lat >= b.south && p.lng <= b.east && p.lng >= b.west;
 
 /** Everything except the category filter, so category counts can follow the other filters. */
@@ -93,9 +100,10 @@ const matchesNonCategory = (v: VendorListing, f: SearchFilters): SearchResult | 
     const r = displayRating(v);
     if (r === null || r < f.minRating) return null;
   }
+  const price = comparePrice(v);
   if (f.kind && !v.kinds.includes(f.kind)) return null;
-  if (f.priceMinMinor !== undefined && (v.minPriceMinor === null || v.minPriceMinor < f.priceMinMinor)) return null;
-  if (f.priceMaxMinor !== undefined && (v.minPriceMinor === null || v.minPriceMinor > f.priceMaxMinor)) return null;
+  if (f.priceMinMinor !== undefined && (price === null || price < f.priceMinMinor)) return null;
+  if (f.priceMaxMinor !== undefined && (price === null || price > f.priceMaxMinor)) return null;
   return { ...v, distanceM };
 };
 
@@ -115,8 +123,8 @@ const compare = (sort: SortKey) => (a: SearchResult, b: SearchResult): number =>
     const rb = displayRating(b) ?? -1;
     return rb - ra || (b.boostPercent ?? 0) - (a.boostPercent ?? 0) || b.reviewCount - a.reviewCount || tie;
   }
-  const pa = a.minPriceMinor ?? Number.POSITIVE_INFINITY;
-  const pb = b.minPriceMinor ?? Number.POSITIVE_INFINITY;
+  const pa = comparePrice(a) ?? Number.POSITIVE_INFINITY;
+  const pb = comparePrice(b) ?? Number.POSITIVE_INFINITY;
   return pa - pb || tie;
 };
 

@@ -14,11 +14,11 @@ describe('earnings helpers', () => {
     expect(daysAgo(10, 5)).toBe(0);
   });
   it('reads the earnings row and the customer row', () => {
-    const t = { jobs: 1, amount_minor: 100 };
-    expect(EarningsRowSchema.safeParse({ today: t, week: t, month: t, total: t, cancelled_month: 0, pro: true, visits_month: 0, days: [], best_sellers: [] }).success).toBe(true);
+    const t = { jobs: 1, amounts: [{ currency: 'THB', amount_minor: 100 }] };
+    expect(EarningsRowSchema.safeParse({ today: t, week: t, month: t, total: t, cancelled_month: 0, currency: 'THB', pro: true, visits_month: 0, days: [], best_sellers: [] }).success).toBe(true);
     expect(EarningsRowSchema.safeParse({ today: t }).success).toBe(false);
-    expect(toCustomerView({ customer_id: 'c', name: 'Ann', jobs: 2, spent_minor: 500, last_order_at: '2026-01-02T00:00:00Z', last_reminder_at: null, can_remind: true }))
-      .toEqual({ id: 'c', name: 'Ann', jobs: 2, spentMinor: 500, lastOrderMs: Date.parse('2026-01-02T00:00:00Z'), canRemind: true });
+    expect(toCustomerView({ customer_id: 'c', name: 'Ann', jobs: 2, spent: [{ currency: 'THB', amount_minor: 500 }], last_order_at: '2026-01-02T00:00:00Z', last_reminder_at: null, can_remind: true }))
+      .toEqual({ id: 'c', name: 'Ann', jobs: 2, spent: [{ currency: 'THB', amount_minor: 500 }], lastOrderMs: Date.parse('2026-01-02T00:00:00Z'), canRemind: true });
   });
   it('reads the plan', () => {
     expect(toMyPro({ pro: false, everyone_pro: false, pro_until: '2026-02-01T00:00:00Z', theme_color: null, palette: ['#1494b8'] })).toEqual({ pro: false, everyoneFree: false, untilMs: Date.parse('2026-02-01T00:00:00Z'), themeColor: null, palette: ['#1494b8'] });

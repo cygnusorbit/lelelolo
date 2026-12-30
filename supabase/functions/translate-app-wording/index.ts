@@ -8,9 +8,11 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { appWordingSystemPrompt, checkedTranslations, parseAppWordingAnswer, parseAppWordingBody } from '../_shared/appWording.ts';
 import { askModel, loadAiService } from '../_shared/aiService.ts';
 
-const json = (status: number, payload: unknown) => new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json' } });
+import { CORS, preflight } from '../_shared/cors.ts';
+const json = (status: number, payload: unknown) => new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json', ...CORS } });
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return preflight();
   if (req.method !== 'POST') return json(405, { error: 'POST only' });
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const ai = await loadAiService(db, Deno.env.get('ANTHROPIC_API_KEY'));

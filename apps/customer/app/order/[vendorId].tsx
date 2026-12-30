@@ -1,11 +1,12 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useState } from 'react';
 import { Image, Modal, Share, Text, View } from 'react-native';
 import { useLocale, useT } from '@lelelolo/i18n';
 import { colors, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
 import {
-  bookableStarts, bookingDurationMinutes, formatMoney, formatDay, formatLocalTime, paymentLabel, upcomingDays, utcOffsetMinutes,
+  bookableStarts, bookingDurationMinutes, DEFAULT_DURATION_MINUTES, formatMoney, itemTypes, formatDay, formatLocalTime, paymentLabel, upcomingDays, utcOffsetMinutes,
   localMidnightMs, fulfilLabel, fulfilments, isUuid, sortBySection, type Fulfilment, type OfferFront, type SectionView, type TimeRange,
+  choiceTitles, deliveryProblem, extrasMinor, quantityOf, withQuantity, type CartLine, type DeliveryQuote,
   customerAppShopUrl, pickDisclaimer, readableOn, noFavouriteAlerts, type FavouriteAlerts, type ShopPublicInfo,
 } from '@lelelolo/types';
 import { BottomSheet, Button, Card, Chip, PictureCard, PriceTag, Screen, TextField, ToggleSwitch, TranslatedText } from '@lelelolo/ui';
@@ -15,6 +16,7 @@ import { useApis, useAuth } from '../../src/state/session';
 import { usePreferredPayment } from '../../src/state/usePreferredPayment';
 import { useEnabledPaymentMethods } from '../../src/state/useEnabledPaymentMethods';
 import { useSearchCenter } from '../../src/state/useSearchCenter';
+import { OptionsSheet } from '../../src/components/OptionsSheet';
 import { VendorReviews } from '../../src/components/VendorReviews';
 
 const DAYS_AHEAD = 7;
@@ -43,7 +45,9 @@ export default function OrderScreen() {
   const [info, setInfo] = useState<BookingInfo | null>(null);
   const [busy, setBusy] = useState<TimeRange[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [qty, setQty] = useState<Record<string, number>>({});
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [optionsFor, setOptionsFor] = useState<OfferFront | null>(null);
+  const [quote, setQuote] = useState<DeliveryQuote | null>(null);
   const [scheduled, setScheduled] = useState(true);
   const [dayIndex, setDayIndex] = useState(0);
   const [startMs, setStartMs] = useState<number | null>(null);
@@ -89,18 +93,39 @@ export default function OrderScreen() {
   const offset = info ? utcOffsetMinutes(info.timeZone, nowMs) : 0;
   const days = useMemo(() => upcomingDays(nowMs, offset, DAYS_AHEAD), [nowMs, offset]);
   const shown = useMemo(() => sortBySection(offers ?? [], sections), [offers, sections]);
-  const chosen = (offers ?? []).filter((o) => (qty[o.id] ?? 0) > 0);
-  const durationMinutes = bookingDurationMinutes(chosen.map((o) => ({ durationMinutes: o.durationMinutes, quantity: qty[o.id] ?? 0 })));
-  const total = chosen.reduce((sum, o) => sum + o.payMinor * (qty[o.id] ?? 0), 0);
+  const chosen = cart.flatMap((line) => { const offer = (offers ?? []).find((o) => o.id === line.offerId); return offer ? [{ line, offer }] : []; });
+  const currency = chosen[0]?.offer.currency ?? offers?.[0]?.currency ?? null; // one currency per shop
+  const durationMinutes = bookingDurationMinutes(chosen.map(({ line, offer }) => ({ type: offer.type, durationMinutes: offer.durationMinutes, quantity: line.quantity })));
+  const itemsTotal = chosen.reduce((sum, { line, offer }) => sum + (offer.payMinor + extrasMinor(offer.options, line.choiceIds)) * line.quantity, 0);
   const day = days[dayIndex];
   const starts = useMemo(
     () => (info && day && durationMinutes > 0 ? bookableStarts({ schedule: info.schedule, day, utcOffsetMinutes: offset, durationMinutes, busy, nowMs }) : []),
     [info, day, durationMinutes, busy, nowMs, offset],
   );
   const startStillValid = startMs !== null && starts.includes(startMs);
+  // Only services take the vendor's time: an order with only products has no time slot, and is picked up or delivered.
+  const needsTime = durationMinutes > 0;
+  const booked = scheduled && needsTime;
+  const ways: readonly Fulfilment[] = needsTime ? fulfilments : fulfilments.filter((f) => f !== 'at_my_place');
+  const way = ways.includes(fulfilment) ? fulfilment : 'delivery';
+  // The server works the delivery fee out; it is asked again whenever the items, the way or the shared place change.
+  const delivering = way === 'delivery' && chosen.length > 0;
+  const sharedPlace = shareLocation && source === 'gps' ? center : null;
+  const placeLat = sharedPlace?.lat ?? null; const placeLng = sharedPlace?.lng ?? null;
+  useEffect(() => {
+    setQuote(null);
+    if (!apis || !isUuid(vendorId) || !delivering) return undefined;
+    let alive = true;
+    void apis.delivery.quote(vendorId, itemsTotal, placeLat !== null && placeLng !== null ? { lat: placeLat, lng: placeLng } : null).then((r) => { if (!alive) return; if (r.ok) setQuote(r.data); else setError(r.message); });
+    return () => { alive = false; };
+  }, [apis, vendorId, delivering, itemsTotal, placeLat, placeLng]);
+  const noDelivery = delivering && quote ? deliveryProblem(quote) : null;
+  const feeMinor = delivering && quote?.status === 'ok' ? quote.feeMinor ?? 0 : 0;
+  const total = itemsTotal + feeMinor;
+  const priceLine = (o: OfferFront) => (o.type === 'product' ? formatMoney(o.payMinor, o.currency) : t('c.place.priceDuration', { price: formatMoney(o.payMinor, o.currency), minutes: o.durationMinutes ?? DEFAULT_DURATION_MINUTES }));
 
-  const setQuantity = (id: string, next: number) => { setQty((q) => ({ ...q, [id]: Math.max(0, Math.min(99, next)) })); setStartMs(null); };
-  const canPlace = live && chosen.length > 0 && (!scheduled || startStillValid) && !placing;
+  const setQuantity = (id: string, next: number, choiceIds: readonly string[] = []) => { setCart((c) => withQuantity(c, id, choiceIds, next)); setStartMs(null); };
+  const canPlace = live && chosen.length > 0 && (!booked || startStillValid) && (!delivering || quote?.status === 'ok') && !placing;
 
   const follow = async (on: boolean) => {
     if (!apis || !isUuid(vendorId)) return;
@@ -123,12 +148,13 @@ export default function OrderScreen() {
     setPlacing(true); setError(null);
     const r = await apis.orders.placeOrder({
       vendorId,
-      items: chosen.map((o) => ({ offerId: o.id, quantity: qty[o.id] ?? 1 })),
-      startMs: scheduled ? startMs : null,
+      items: cart.map((l) => ({ offerId: l.offerId, quantity: l.quantity, choiceIds: [...l.choiceIds] })),
+      deliveryFeeMinor: feeMinor,
+      startMs: booked ? startMs : null,
       paymentMethod: paymentChoice,
-      fulfilment,
+      fulfilment: way,
       coupon: coupon.trim() === '' ? null : coupon.trim(),
-      location: shareLocation && source === 'gps' ? center : null,
+      location: sharedPlace,
     });
     setPlacing(false);
     if (r.ok) { analytics.track('order_placed', { app: 'customer' }); router.replace({ pathname: '/orders/[id]', params: { id: r.data } }); }
@@ -145,6 +171,17 @@ export default function OrderScreen() {
     return <Screen><Text style={{ ...nativeText.body }}>{t('c.place.signInToOrder')}</Text><Button label={t('common.signIn')} onPress={() => router.push('/sign-in')} /></Screen>;
   }
 
+  /** Fewer, how many, more: for an item, or for an item with one set of choices. */
+  const stepper = (o: OfferFront, choiceIds: readonly string[]) => {
+    const n = quantityOf(cart, o.id, choiceIds);
+    return (
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+        <View style={{ width: spacing.xxl * 2 }}><Button label="−" variant="secondary" onPress={() => setQuantity(o.id, n - 1, choiceIds)} /></View>
+        <Text accessibilityLabel={t('c.place.quantity', { n })} style={{ ...nativeText.h2, minWidth: spacing.xl, textAlign: 'center' }}>{n}</Text>
+        <View style={{ width: spacing.xxl * 2 }}><Button label="+" variant="secondary" disabled={o.soldOut} onPress={() => setQuantity(o.id, n + 1, choiceIds)} /></View>
+      </View>
+    );
+  };
   const heading = (t: string) => <Text style={{ ...nativeText.h2, marginTop: spacing.md }}>{t}</Text>;
 
   return (
@@ -186,35 +223,49 @@ export default function OrderScreen() {
           {heading(t('shop.mostPopular'))}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
             {popularCards.map((o) => (
-              <PictureCard key={o.id} uri={o.photoPath ? apis.shopFront.imageUrl(o.photoPath) : null} title={o.title} line={t('c.place.priceDuration', { price: formatMoney(o.payMinor), minutes: o.durationMinutes ?? 60 })} tag={t('shop.mostPopular')} onPress={o.soldOut ? undefined : () => setQuantity(o.id, (qty[o.id] ?? 0) + 1)} />
+              <PictureCard key={o.id} uri={o.photoPath ? apis.shopFront.imageUrl(o.photoPath) : null} title={o.title} line={priceLine(o)} tag={t('shop.mostPopular')} onPress={o.soldOut ? undefined : () => { if (o.options.length > 0) setOptionsFor(o); else setQuantity(o.id, quantityOf(cart, o.id) + 1); }} />
             ))}
           </View>
         </>
       ) : null}
 
-      {offers && offers.length > 0 ? heading(t('c.place.chooseServices')) : null}
-      {shown.map((o, i) => (
-        <Card key={o.id}>
-          {apis && o.photoPath ? <Image accessibilityIgnoresInvertColors source={{ uri: apis.shopFront.imageUrl(o.photoPath) }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md, backgroundColor: colors.border }} /> : null}
-          {sections.find((s) => s.id === o.sectionId) && (i === 0 || shown[i - 1]?.sectionId !== o.sectionId) ? <Text style={{ ...nativeText.caption }}>{sections.find((s) => s.id === o.sectionId)?.title}</Text> : null}
-          {popular.has(o.id) ? <Text style={{ ...nativeText.label, color: colors.primaryInk }}>{t('shop.mostPopular')}</Text> : null}
-          <TranslatedText style={{ ...nativeText.h2 }} text={o.title} />
-          {o.soldOut ? <Text style={{ ...nativeText.error }}>{t('shop.soldOut')}</Text> : o.stock !== null && o.stock <= 5 ? <Text style={{ ...nativeText.caption, color: colors.warning }}>{t('shop.left', { n: o.stock })}</Text> : null}
-          <Text style={{ ...nativeText.bodyMuted }}>{t('c.place.priceDuration', { price: formatMoney(o.payMinor), minutes: o.durationMinutes ?? 60 })}</Text>
-          {o.payMinor < o.priceMinor ? <PriceTag normal={formatMoney(o.priceMinor)} percent={o.discountPercent} /> : null}
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
-            <View style={{ width: spacing.xxl * 2 }}><Button label="−" variant="secondary" onPress={() => setQuantity(o.id, (qty[o.id] ?? 0) - 1)} /></View>
-            <Text accessibilityLabel={t('c.place.quantity', { n: qty[o.id] ?? 0 })} style={{ ...nativeText.h2, minWidth: spacing.xl, textAlign: 'center' }}>{qty[o.id] ?? 0}</Text>
-            <View style={{ width: spacing.xxl * 2 }}><Button label="+" variant="secondary" disabled={o.soldOut} onPress={() => setQuantity(o.id, (qty[o.id] ?? 0) + 1)} /></View>
-          </View>
-        </Card>
-      ))}
+      {itemTypes.map((type) => {
+        const items = shown.filter((o) => o.type === type);
+        if (items.length === 0) return null;
+        return (
+          <Fragment key={type}>
+            {heading(t(type === 'product' ? 'f.typeProducts' : 'f.typeServices'))}
+            {items.map((o, i) => (
+              <Card key={o.id}>
+                {apis && o.photoPath ? <Image accessibilityIgnoresInvertColors source={{ uri: apis.shopFront.imageUrl(o.photoPath) }} style={{ width: '100%', aspectRatio: 4 / 3, borderRadius: radius.md, backgroundColor: colors.border }} /> : null}
+                {sections.find((s) => s.id === o.sectionId) && (i === 0 || items[i - 1]?.sectionId !== o.sectionId) ? <Text style={{ ...nativeText.caption }}>{sections.find((s) => s.id === o.sectionId)?.title}</Text> : null}
+                {popular.has(o.id) ? <Text style={{ ...nativeText.label, color: colors.primaryInk }}>{t('shop.mostPopular')}</Text> : null}
+                <TranslatedText style={{ ...nativeText.h2 }} text={o.title} />
+                {o.soldOut ? <Text style={{ ...nativeText.error }}>{t('shop.soldOut')}</Text> : o.stock !== null && o.stock <= 5 ? <Text style={{ ...nativeText.caption, color: colors.warning }}>{t('shop.left', { n: o.stock })}</Text> : null}
+                <Text style={{ ...nativeText.bodyMuted }}>{priceLine(o)}</Text>
+                {o.payMinor < o.priceMinor ? <PriceTag normal={formatMoney(o.priceMinor, o.currency)} percent={o.discountPercent} /> : null}
+                {o.options.length === 0 ? stepper(o, []) : (
+                  <>
+                    {cart.filter((l) => l.offerId === o.id).map((l) => (
+                      <View key={l.key} style={{ gap: spacing.xs }}>
+                        <Text style={{ ...nativeText.body }}>{choiceTitles(o.options, l.choiceIds)} · {formatMoney(o.payMinor + extrasMinor(o.options, l.choiceIds), o.currency)}</Text>
+                        {stepper(o, l.choiceIds)}
+                      </View>
+                    ))}
+                    <Button label={t('opt.choose')} variant="secondary" disabled={o.soldOut} onPress={() => setOptionsFor(o)} />
+                  </>
+                )}
+              </Card>
+            ))}
+          </Fragment>
+        );
+      })}
 
       {chosen.length > 0 ? (
         <>
-          {heading(t('c.place.when'))}
-          <ToggleSwitch label={t('c.place.bookSlot')} value={scheduled} onValueChange={(v) => { setScheduled(v); setStartMs(null); }} />
-          {scheduled ? (
+          {needsTime ? heading(t('c.place.when')) : null}
+          {needsTime ? <ToggleSwitch label={t('c.place.bookSlot')} value={scheduled} onValueChange={(v) => { setScheduled(v); setStartMs(null); }} /> : null}
+          {!needsTime ? null : scheduled ? (
             <>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
                 {days.map((d, i) => <Chip key={`${d.year}-${d.month}-${d.day}`} label={formatDay(d)} selected={i === dayIndex} onPress={() => { setDayIndex(i); setStartMs(null); }} />)}
@@ -229,7 +280,7 @@ export default function OrderScreen() {
 
           {heading(t('shop.fulfil.title'))}
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-            {fulfilments.map((f) => <Chip key={f} label={fulfilLabel[f]} selected={f === fulfilment} onPress={() => setFulfilment(f)} />)}
+            {ways.map((f) => <Chip key={f} label={fulfilLabel[f]} selected={f === way} onPress={() => setFulfilment(f)} />)}
           </View>
           <TextField label={t('shop.coupon')} value={coupon} onChangeText={setCoupon} maxLength={16} />
 
@@ -245,7 +296,9 @@ export default function OrderScreen() {
           </Text>
 
           <Card>
-            <Text style={{ ...nativeText.h1 }}>{t('order.total', { amount: formatMoney(total) })}</Text>
+            {delivering && quote?.status === 'ok' ? <Text style={{ ...nativeText.body }}>{t('order.deliveryFee')} · {feeMinor === 0 ? t('dlv.fact.free') : formatMoney(feeMinor, quote.currency)}</Text> : null}
+            {noDelivery ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{noDelivery}</Text> : null}
+            <Text style={{ ...nativeText.h1 }}>{t('order.total', { amount: formatMoney(total, currency) })}</Text>
             <Text style={{ ...nativeText.caption }}>{t('c.place.priceLocked')}</Text>
           </Card>
         </>
@@ -254,6 +307,7 @@ export default function OrderScreen() {
       {error ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{error}</Text> : null}
       <Button label={placing ? t('c.place.placing') : t('c.place.placeOrder')} onPress={place} disabled={!canPlace} />
       <VendorReviews vendorId={vendorId} />
+      {optionsFor ? <OptionsSheet item={optionsFor} onClose={() => setOptionsFor(null)} onAdd={(ids) => { setQuantity(optionsFor.id, quantityOf(cart, optionsFor.id, ids) + 1, ids); setOptionsFor(null); }} /> : null}
       <Modal visible={optionsOpen} transparent animationType="slide" onRequestClose={() => setOptionsOpen(false)}>
         <BottomSheet title={t('shop.options')} closeLabel={t('common.cancel')} onClose={() => setOptionsOpen(false)}>
           <View style={{ padding: spacing.lg, gap: spacing.md }}>

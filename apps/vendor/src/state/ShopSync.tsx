@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { translate } from '@lelelolo/i18n';
 import { AppState } from 'react-native';
-import { shopPayload } from '@lelelolo/supabase';
-import { isBlankShop, type VendorAction, type VendorState } from '@lelelolo/vendor-core';
+import { shopPayload, type ShopCurrency } from '@lelelolo/supabase';
+import { isBlankShop, type OfferDraft, type VendorAction, type VendorState } from '@lelelolo/vendor-core';
 import { useApis, useAuth } from './AuthProvider';
 import { useDriverMode, useDriverModeLoader } from './driverMode';
 
@@ -19,16 +19,26 @@ export type ShopSync = {
   /** Saves everything, then asks for approval. Resolves to an error message or null. */
   submit: () => Promise<string | null>;
   setOnline: (online: boolean) => Promise<string | null>;
+  /** Saves one service or product straight away (a new one without `before`). Resolves to an error message or null; nothing changes on an error. */
+  saveItem: (offer: OfferDraft, before?: OfferDraft) => Promise<string | null>;
+  removeItem: (offer: OfferDraft) => Promise<string | null>;
+  /** The shop's currency and the choices; null until it is loaded or when this shop is only on the phone (then the Country's currency). */
+  shopCurrency: ShopCurrency | null;
+  /** Changes the currency. The server hides every item until its new price is saved. Resolves to an error message or null. */
+  changeCurrency: (currency: string) => Promise<string | null>;
 };
 
-/** What gets saved online, without the server ids (they come back after a save and must not trigger another one). */
-const signature = (s: VendorState): string => JSON.stringify({ ...shopPayload(s), offers: shopPayload(s).offers.map((o) => ({ ...o, id: null })) });
+/** The shop details that are saved online. Services and products are saved one by one, so they are not part of it. */
+const signature = (s: VendorState): string => JSON.stringify(shopPayload(s));
+/** Items added before signing in, which the server has not seen yet. */
+const drafts = (s: VendorState): readonly OfferDraft[] => s.offers.filter((o) => o.id === undefined);
 
 /**
- * Keeps the shop on this phone and in Supabase the same. The phone copy is the working draft:
+ * Keeps the shop on this phone and in Supabase the same. The phone copy of the shop details is the working draft:
  * - first sign-in on an empty phone adopts the saved shop; otherwise the phone draft is saved online;
  * - edits are saved a moment after the vendor stops typing;
- * - the approval decision and online state are read back every 30 seconds and when the app opens.
+ * - services and products are saved one at a time, and the server's list wins: an item changed somewhere else is never undone by this phone;
+ * - the approval decision, online state and items are read back every 30 seconds and when the app opens.
  */
 export const useShopSync = (state: VendorState, dispatch: (a: VendorAction) => void, ready: boolean): ShopSync => {
   const { status, userId } = useAuth();
@@ -38,9 +48,11 @@ export const useShopSync = (state: VendorState, dispatch: (a: VendorAction) => v
   const enabled = status === 'signed_in' && apis !== null && userId !== null && driverMode === null;
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [shopCurrency, setShopCurrency] = useState<ShopCurrency | null>(null);
   const initialised = useRef<string | null>(null); // user id whose first load finished
   const lastSaved = useRef<string | null>(null);
   const inFlight = useRef<Promise<string | null> | null>(null);
+  const itemChanges = useRef(0); // counts item saves, so a list read before a save never overwrites it
   const stateRef = useRef(state);
   stateRef.current = state;
 
@@ -62,20 +74,35 @@ export const useShopSync = (state: VendorState, dispatch: (a: VendorAction) => v
       if (!apis) return null;
       const s = stateRef.current;
       const sig = signature(s);
-      if (sig === lastSaved.current) return null;
-      setSaving(true);
-      const r = await apis.shop.saveShop(s);
-      setSaving(false);
-      if (!r.ok) return r.message;
-      lastSaved.current = sig;
-      dispatch({ type: 'offers_saved', ids: r.data });
+      if (sig !== lastSaved.current) {
+        const r = await apis.shop.saveShop(s);
+        if (!r.ok) return r.message;
+        lastSaved.current = sig;
+      }
+      for (const draft of drafts(s)) {
+        itemChanges.current += 1;
+        const r = await apis.shop.saveOffer(draft);
+        if (!r.ok) return r.message;
+        dispatch({ type: 'change_offer', before: draft, offer: { ...draft, id: r.data } });
+      }
       return null;
     };
+    if (signature(stateRef.current) === lastSaved.current && drafts(stateRef.current).length === 0) return null;
+    setSaving(true);
     inFlight.current = run();
     const result = await inFlight.current;
     inFlight.current = null;
+    setSaving(false);
     return result;
   }, [apis, dispatch]);
+
+  // The franchise or the Master may change the currency too, so it is read again with the approval decision.
+  const loadCurrency = useCallback(async () => {
+    if (!enabled || !apis) { setShopCurrency(null); return; }
+    const r = await apis.shop.shopCurrency();
+    if (r.ok) setShopCurrency((cur) => (JSON.stringify(cur) === JSON.stringify(r.data) ? cur : r.data));
+  }, [enabled, apis]);
+  useEffect(() => { void loadCurrency(); }, [loadCurrency, userId]);
 
   // First load after sign-in.
   useEffect(() => {
@@ -92,12 +119,14 @@ export const useShopSync = (state: VendorState, dispatch: (a: VendorAction) => v
         lastSaved.current = signature({ ...stateRef.current, ...server }); // same as the server: nothing to save
       } else if (isBlankShop(stateRef.current)) {
         lastSaved.current = signature(stateRef.current); // nothing entered anywhere yet
-      } // else: the phone draft differs from the server and is saved by the autosave below
+      } else if (server !== null) {
+        dispatch({ type: 'offers_loaded', offers: server.offers });
+      } // the phone's own shop details are saved by the autosave below
       initialised.current = userId;
-      setMessage(null);
+      setMessage(drafts(stateRef.current).length > 0 ? await pushShop() : null);
     })();
     return () => { alive = false; };
-  }, [enabled, ready, apis, userId, dispatch]);
+  }, [enabled, ready, apis, userId, dispatch, pushShop]);
 
   // Save a moment after each change.
   const sig = signature(state);
@@ -123,11 +152,16 @@ export const useShopSync = (state: VendorState, dispatch: (a: VendorAction) => v
         const cur = stateRef.current;
         if (r.data.approval !== cur.approval || r.data.online !== cur.online) dispatch({ type: 'server_status', ...r.data });
       });
+      void loadCurrency();
+      const seen = itemChanges.current;
+      void apis.shop.loadOffers(userId).then((r) => {
+        if (r.ok && seen === itemChanges.current) dispatch({ type: 'offers_loaded', offers: r.data });
+      });
     };
     const timer = setInterval(check, STATUS_POLL_MS);
     const sub = AppState.addEventListener('change', (next) => { if (next === 'active') check(); });
     return () => { clearInterval(timer); sub.remove(); };
-  }, [enabled, apis, userId, dispatch]);
+  }, [enabled, apis, userId, dispatch, loadCurrency]);
 
   // While online and the app is open, tell the server this vendor is still around (idle vendors are set offline).
   useEffect(() => {
@@ -172,5 +206,42 @@ export const useShopSync = (state: VendorState, dispatch: (a: VendorAction) => v
     return null;
   }, [enabled, apis, userId, dispatch]);
 
-  return { enabled, saving, message, submit, setOnline };
+  const saveItem = useCallback(async (offer: OfferDraft, before?: OfferDraft): Promise<string | null> => {
+    const keep = (saved: OfferDraft) => dispatch(before ? { type: 'change_offer', before, offer: saved } : { type: 'add_offer', offer: saved });
+    // Not signed in, or a draft the server has not seen: it stays on the phone and goes up with the next save.
+    if (!enabled || !apis || !userId || (before && before.id === undefined)) { keep(offer); return null; }
+    if (initialised.current !== userId) return translate('shop.stillLoading');
+    const shopError = await pushShop(); // the item needs the shop's category to be saved first
+    if (shopError) return shopError;
+    itemChanges.current += 1;
+    const r = await apis.shop.saveOffer(offer, before);
+    itemChanges.current += 1;
+    if (!r.ok) return r.message;
+    keep({ ...offer, id: r.data });
+    return null;
+  }, [enabled, apis, userId, dispatch, pushShop]);
+
+  const removeItem = useCallback(async (offer: OfferDraft): Promise<string | null> => {
+    if (enabled && apis && offer.id !== undefined) {
+      itemChanges.current += 1;
+      const r = await apis.shop.removeOffer(offer.id);
+      itemChanges.current += 1;
+      if (!r.ok) return r.message;
+    }
+    dispatch({ type: 'remove_offer', offer });
+    return null;
+  }, [enabled, apis, dispatch]);
+
+  const changeCurrency = useCallback(async (currency: string): Promise<string | null> => {
+    if (!enabled || !apis || !userId) return translate('shop.stillLoading');
+    itemChanges.current += 1;
+    const r = await apis.shop.setShopCurrency(currency);
+    itemChanges.current += 1;
+    if (!r.ok) return r.message;
+    const [, items] = await Promise.all([loadCurrency(), apis.shop.loadOffers(userId)]);
+    if (items.ok) dispatch({ type: 'offers_loaded', offers: items.data });
+    return items.ok ? null : items.message;
+  }, [enabled, apis, userId, dispatch, loadCurrency]);
+
+  return { enabled, saving, message, submit, setOnline, saveItem, removeItem, shopCurrency, changeCurrency };
 };

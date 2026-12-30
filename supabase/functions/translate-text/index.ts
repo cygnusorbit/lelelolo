@@ -7,10 +7,12 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { askModel, loadAiService } from '../_shared/aiService.ts';
 import { TRANSLATE_LIMITS, parseModelTranslations, parseTranslateBody, sha256Hex, translationSystemPrompt } from '../_shared/translate.ts';
 
-const json = (status: number, payload: unknown) => new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json' } });
+import { CORS, preflight } from '../_shared/cors.ts';
+const json = (status: number, payload: unknown) => new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json', ...CORS } });
 const bangkokDay = (): string => new Date(Date.now() + 7 * 3600_000).toISOString().slice(0, 10);
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return preflight();
   if (req.method !== 'POST') return json(405, { error: 'POST only' });
   const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
   const ai = await loadAiService(db, Deno.env.get('ANTHROPIC_API_KEY'));

@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useContext, useEffect, useReducer, useRef, useState, type Dispatch, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { initialVendorState, vendorReducer, type VendorAction, type VendorState } from '@lelelolo/vendor-core';
+import { toItemType } from '@lelelolo/types';
 import { useShopSync, type ShopSync } from './ShopSync';
 import { INACTIVITY_CHECK_MS, INACTIVITY_LIMIT_MINUTES } from '../config/settings';
 
@@ -28,7 +29,10 @@ export const VendorProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     AsyncStorage.getItem(KEY)
       .then((raw) => {
-        if (raw) dispatch({ type: 'hydrate', state: { ...(JSON.parse(raw) as VendorState), lastActiveAtMs: Date.now(), notice: null } });
+        if (!raw) return;
+        const saved = JSON.parse(raw) as VendorState;
+        // A draft kept by an older version has no type yet.
+        dispatch({ type: 'hydrate', state: { ...saved, offers: saved.offers.map((o) => ({ ...o, type: toItemType(o.type) })), lastActiveAtMs: Date.now(), notice: null } });
       })
       .catch(() => { /* unreadable draft: start fresh */ })
       .finally(() => { loaded.current = true; setReady(true); });

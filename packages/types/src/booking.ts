@@ -1,10 +1,10 @@
 import { activeTimeZone } from './countrySettings';
 import { z } from 'zod';
 import { translate, type TranslationKey } from '@lelelolo/i18n';
-import { paymentMethods } from './domain';
+import { paymentMethods, type ItemType } from './domain';
 import { slotsOverlap, toMinutes, type ScheduleSlot } from './availability';
 
-/** Matches the database: an offer without a duration books 60 minutes (place_order in 0003). */
+/** Matches the database: a service without a duration books 60 minutes, a product books none (place_order in 0110). */
 export const DEFAULT_DURATION_MINUTES = 60;
 export const SLOT_STEP_MINUTES = 30;
 const MS_PER_MINUTE = 60_000;
@@ -36,11 +36,11 @@ export const endOfLocalDayIso = (date: string, timeZone: string = activeTimeZone
 export type CalendarDay = { year: number; month: number; day: number }; // month 1-12, the vendor's local calendar date
 export type TimeRange = { startMs: number; endMs: number };
 
-export type BookableItem = { durationMinutes?: number | undefined; quantity: number };
+export type BookableItem = { type?: ItemType; durationMinutes?: number | undefined; quantity: number };
 
-/** Total booking length: each service's duration times its quantity. */
+/** Total booking length: each service's duration times its quantity. Products take none of the vendor's time. */
 export const bookingDurationMinutes = (items: readonly BookableItem[]): number =>
-  items.reduce((sum, i) => sum + (i.durationMinutes ?? DEFAULT_DURATION_MINUTES) * i.quantity, 0);
+  items.reduce((sum, i) => sum + (i.type === 'product' ? 0 : i.durationMinutes ?? DEFAULT_DURATION_MINUTES) * i.quantity, 0);
 
 export const weekdayOf = (day: CalendarDay): number => new Date(Date.UTC(day.year, day.month - 1, day.day)).getUTCDay();
 
@@ -109,23 +109,26 @@ export const upcomingDays = (nowMs: number, utcOffsetMinutes: number, count: num
 // ----- What the app sends to the place_order function -----
 export const PlaceOrderInputSchema = z.object({
   vendorId: z.string().uuid(),
-  items: z.array(z.object({ offerId: z.string().uuid(), quantity: z.number().int().min(1).max(99) })).min(1, 'validation.chooseOne').max(20),
+  items: z.array(z.object({ offerId: z.string().uuid(), quantity: z.number().int().min(1).max(99), choiceIds: z.array(z.string().uuid()).max(100).default([]) })).min(1, 'validation.chooseOne').max(20),
   startMs: z.number().int().positive().nullable(),
   paymentMethod: z.enum(paymentMethods),
   location: z.object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) }).nullable().default(null),
   fulfilment: z.enum(['at_my_place', 'pickup', 'delivery']).default('at_my_place'),
   coupon: z.string().trim().max(16).nullable().default(null),
+  /** The delivery fee the customer saw. The server works it out again and refuses the order when it is not the same. */
+  deliveryFeeMinor: z.number().int().nonnegative().default(0),
 });
 export type PlaceOrderInput = z.input<typeof PlaceOrderInputSchema>;
 
 /** Arguments for supabase.rpc('place_order', ...). The app never sends a price: the server computes it. */
 export const placeOrderRpcArgs = (input: z.infer<typeof PlaceOrderInputSchema>) => ({
   p_vendor: input.vendorId,
-  p_items: input.items.map((i) => ({ offer_id: i.offerId, quantity: i.quantity })),
+  p_items: input.items.map((i) => ({ offer_id: i.offerId, quantity: i.quantity, ...(i.choiceIds.length > 0 ? { choices: i.choiceIds } : {}) })),
   p_start: input.startMs === null ? null : new Date(input.startMs).toISOString(),
   p_payment: input.paymentMethod,
   p_lat: input.location?.lat ?? null,
   p_lng: input.location?.lng ?? null,
   p_fulfilment: input.fulfilment,
+  p_delivery_fee: input.deliveryFeeMinor,
   p_coupon: input.coupon === null || input.coupon === '' ? null : input.coupon,
 });

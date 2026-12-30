@@ -35,6 +35,9 @@ describe('booking time slots', () => {
   });
   it('adds up durations with the 60 minute default', () => {
     expect(bookingDurationMinutes([{ durationMinutes: 90, quantity: 1 }, { quantity: 2 }])).toBe(210);
+    // Products take none of the vendor's time.
+    expect(bookingDurationMinutes([{ type: 'service', durationMinutes: 45, quantity: 1 }, { type: 'product', quantity: 3 }])).toBe(45);
+    expect(bookingDurationMinutes([{ type: 'product', quantity: 3 }])).toBe(0);
   });
   it('lists the next days in local time', () => {
     const days = upcomingDays(noon(day), BKK, 3);
@@ -50,7 +53,7 @@ describe('placing an order from the app', () => {
   it('sends ids and quantities but never a price', () => {
     const input = PlaceOrderInputSchema.parse({ vendorId, items: [{ offerId, quantity: 2 }], startMs: Date.UTC(2026, 11, 11, 3), paymentMethod: 'promptpay' });
     const args = placeOrderRpcArgs(input);
-    expect(args).toEqual({ p_vendor: vendorId, p_items: [{ offer_id: offerId, quantity: 2 }], p_start: '2026-12-11T03:00:00.000Z', p_payment: 'promptpay', p_lat: null, p_lng: null, p_fulfilment: 'at_my_place', p_coupon: null });
+    expect(args).toEqual({ p_vendor: vendorId, p_items: [{ offer_id: offerId, quantity: 2 }], p_start: '2026-12-11T03:00:00.000Z', p_payment: 'promptpay', p_delivery_fee: 0, p_lat: null, p_lng: null, p_fulfilment: 'at_my_place', p_coupon: null });
     expect(JSON.stringify(args)).not.toMatch(/price/i);
   });
   it('rejects an empty cart, bad quantity and unknown payment', () => {

@@ -6,9 +6,11 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { formBody, keyAllowed } from '../_shared/stripe.ts';
 
-const json = (status: number, payload: unknown) => new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json' } });
+import { CORS, preflight } from '../_shared/cors.ts';
+const json = (status: number, payload: unknown) => new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json', ...CORS } });
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return preflight();
   if (req.method !== 'POST') return json(405, { error: 'POST only' });
   const key = Deno.env.get('STRIPE_SECRET_KEY');
   if (!keyAllowed(key, Deno.env.get('STRIPE_ALLOW_LIVE') === '1')) return json(500, { error: 'billing is not set up (a Stripe test key is needed)' });

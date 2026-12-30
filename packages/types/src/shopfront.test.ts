@@ -18,7 +18,8 @@ describe('shop front helpers', () => {
     expect(isSoldOut(false, 5)).toBe(true);
   });
   it('reads offers from an older database', () => {
-    expect(toOfferFront({ id: ID, title: 'Tap', price_minor: 100 })).toMatchObject({ sectionId: null, stock: null, available: true, soldOut: false });
+    expect(toOfferFront({ id: ID, type: 'product', title: 'Tap', price_minor: 100 }).type).toBe('product');
+    expect(toOfferFront({ id: ID, title: 'Tap', price_minor: 100 })).toMatchObject({ type: 'service', sectionId: null, stock: null, available: true, soldOut: false });
   });
   it('orders offers by section, then name, with unsectioned items last', () => {
     const sections = [{ id: ID, title: 'A', sort: 1 }, { id: ID2, title: 'B', sort: 2 }];
@@ -39,8 +40,8 @@ describe('shop front helpers', () => {
     expect(placeOrderRpcArgs(plain)).toMatchObject({ p_fulfilment: 'at_my_place', p_coupon: null });
   });
   it('reads an Offer card row from the database', () => {
-    const row = { offer_id: ID, vendor_id: ID2, shop_name: 'Shop', title: 'Fix tap', price_minor: 30000, discount_price_minor: 20000, discount_ends_on: null, photo_path: null, discount_percent: 33, distance_m: 455 };
-    expect(toOfferCard(OfferCardRowSchema.parse(row))).toEqual({ offerId: ID, vendorId: ID2, shopName: 'Shop', title: 'Fix tap', priceMinor: 30000, payMinor: 20000, discountPercent: 33, photoPath: null, distanceM: 455 });
+    const row = { offer_id: ID, vendor_id: ID2, shop_name: 'Shop', title: 'Fix tap', price_minor: 30000, currency: 'USD', discount_price_minor: 20000, discount_ends_on: null, photo_path: null, discount_percent: 33, distance_m: 455 };
+    expect(toOfferCard(OfferCardRowSchema.parse(row))).toEqual({ offerId: ID, vendorId: ID2, shopName: 'Shop', title: 'Fix tap', priceMinor: 30000, payMinor: 20000, currency: 'USD', discountPercent: 33, photoPath: null, distanceM: 455 });
     expect(toOfferCard(OfferCardRowSchema.parse({ ...row, distance_m: null, discount_percent: undefined })).distanceM).toBeNull();
     expect(OfferCardRowSchema.safeParse({ ...row, discount_price_minor: 'x' }).success).toBe(false);
   });

@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
-import { barHeights, formatMoney, type Earnings } from '@lelelolo/types';
+import { barHeights, formatTotals, type Earnings } from '@lelelolo/types';
 import { Button, Card, Screen, H2 } from '@lelelolo/ui';
 import { useApis } from '../src/state/AuthProvider';
 
@@ -26,10 +26,10 @@ export default function EarningsScreen() {
 
   if (!apis) return <Screen><Text style={{ ...nativeText.bodyMuted }}>{t('common.loading')}</Text></Screen>;
   const heights = data ? barHeights(data.days.map((d) => d.amount_minor)) : [];
-  const total = (label: string, v: { jobs: number; amount_minor: number }) => (
+  const total = (label: string, v: Earnings['total']) => (
     <Card key={label}>
       <Text style={{ ...nativeText.caption }}>{label}</Text>
-      <Text style={{ ...nativeText.h1 }}>{formatMoney(v.amount_minor)}</Text>
+      <Text style={{ ...nativeText.h1 }}>{formatTotals(v.amounts, data?.currency)}</Text>
       <Text style={{ ...nativeText.caption }}>{t('earn.jobsCount', { n: v.jobs })}</Text>
     </Card>
   );
@@ -58,7 +58,7 @@ export default function EarningsScreen() {
               <H2>{t('earn.best')}</H2>
               <Card>
                 {data.best_sellers.length === 0 ? <Text style={{ ...nativeText.bodyMuted }}>{t('earn.none')}</Text> : data.best_sellers.map((b) => (
-                  <Text key={b.title} style={{ ...nativeText.body }}>{t('earn.bestLine', { title: b.title, n: b.quantity, amount: formatMoney(b.amount_minor) })}</Text>
+                  <Text key={b.title} style={{ ...nativeText.body }}>{t('earn.bestLine', { title: b.title, n: b.quantity, amount: formatTotals(b.amounts, data.currency) })}</Text>
                 ))}
               </Card>
               <Button label={t('cust.title')} variant="secondary" onPress={() => router.push('/customers')} />

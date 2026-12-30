@@ -7,7 +7,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { formBody, keyAllowed } from '../_shared/stripe.ts';
 
 const STRIPE = 'https://api.stripe.com/v1';
-const json = (status: number, payload: unknown) => new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json' } });
+import { CORS, preflight } from '../_shared/cors.ts';
+const json = (status: number, payload: unknown) => new Response(JSON.stringify(payload), { status, headers: { 'content-type': 'application/json', ...CORS } });
 
 const stripePost = async (key: string, path: string, body: Record<string, unknown>): Promise<{ ok: boolean; data: Record<string, unknown> }> => {
   const res = await fetch(`${STRIPE}${path}`, {
@@ -19,6 +20,7 @@ const stripePost = async (key: string, path: string, body: Record<string, unknow
 };
 
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return preflight();
   if (req.method !== 'POST') return json(405, { error: 'POST only' });
   const key = Deno.env.get('STRIPE_SECRET_KEY');
   const returnUrl = Deno.env.get('BILLING_RETURN_URL');

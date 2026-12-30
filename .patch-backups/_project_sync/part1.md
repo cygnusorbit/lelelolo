@@ -1,6 +1,6 @@
 # Nearby Services Marketplace — Design and Roadmap
 
-Status: draft for approval · Last updated 2026-12-16 (Foundation first: Country basics moved into Release 1; free public beta added; who-uses-what, slide toggles, open decisions and build status added; development environment, dependency pins and test results added)
+Status: draft for approval · Last updated 2026-12-30 (vendors can be restaurants and supermarkets; Services and Products are separate; Franchise control with Vendor rules; Kitchen / BackStore app; Foundation first: Country basics moved into Release 1; free public beta added; who-uses-what, slide toggles, open decisions and build status added; development environment, dependency pins and test results added)
 
 ## 1. Intent
 A scalable business, designed for every country and launched in one city first. It helps people find **nearby solo freelancers, self-employed workers and professionals**, such as handymen, cleaners, dentists, lawyers and engineers. Customers can see them on a map, chat with them, book or order, and pay. The idea started from WeChat's "Look Around": discovery is map-first and both ways, so customers find vendors and vendors find customer requests.
@@ -28,15 +28,15 @@ A scalable business, designed for every country and launched in one city first. 
 ## 3. Roles
 | Role | What they do |
 |---|---|
-| **Master** | Platform owner. Sets categories, fee plans, token types and rates, reward rules, coupons, boosts, contests and affiliate rules. Approves vendors (until franchises exist). Sees everything. |
-| **Franchise** | Tenant that owns a territory (map polygon). Recruits, approves and manages its vendors. Sees only its own data. Chooses a White-label or Standard plan. (Lean version in Release 1; advanced tools in Release 5) |
-| **Vendor** | A solo freelancer, shop or professional. Has a profile, catalog, weekly schedule, online/offline switch and payment methods. Serves customers themselves or, later, uses platform drivers. |
+| **Master** | Platform owner. Sets categories, fee plans, token types and rates, reward rules, coupons, boosts, contests and affiliate rules. Approves vendors (until franchises exist). Sees everything. Controls every franchise and vendor: sets what each franchise may do (vendor limit, may add vendors, may approve vendors), moves a vendor to another franchise, suspends and restores. The Master's decision always wins (decided 2026-12-30). |
+| **Franchise** | Tenant that owns a territory (map polygon). Recruits, approves and manages its vendors: full control of its own vendors' shops, items, prices and hours, and it sets the Vendor rules they work within (decided 2026-12-30). It does not see customer details. Sees only its own data. Chooses a White-label or Standard plan. (Lean version in Release 1; advanced tools in Release 5) |
+| **Vendor** | A solo freelancer, shop or professional. A shop can be a restaurant or an online supermarket (decided 2026-12-30). Runs its own shop with its own login, within the franchise's Vendor rules. Has a profile, catalog, weekly schedule, online/offline switch and payment methods. Serves customers themselves or, later, uses platform drivers. |
 | **Customer** | Browses without logging in. Logs in to chat, order, book, review, favourite and earn coins. Can post task requests. |
 | **Driver** | Delivers or travels for a vendor. Either a member of the vendor's own team, assigned by the vendor (Release 1.5), or a freelance platform driver hired per job (Release 4). Uses driver mode in the vendor app (see the open decision in section 14). |
 | **Affiliate / Reseller** | Earns commission from referral codes, with single-level rates set by Master. Simple affiliate program with manual payouts in Release 1.1; resellers and automatic payouts in Release 6. |
 
 ### Who uses what
-Three products in total: the **customer app** and the **vendor app** (both mobile), and one **website**.
+Four products in total: the **customer app** and the **vendor app** (both mobile), one **website**, and the **Kitchen / BackStore** app (decided 2026-12-30, not built yet).
 
 | Who | Uses | What for |
 |---|---|---|
@@ -44,6 +44,8 @@ Three products in total: the **customer app** and the **vendor app** (both mobil
 | **Franchisee** | Website (franchise dashboard, white-label themed if on that plan) | Invites and campaigns, vendor approval, gap report, earnings |
 | **Vendor** | Vendor app | Shop, catalog, schedule, jobs, chat, On my way, proof photos, earnings, Team |
 | **Driver** | Vendor app, driver mode | Assigned jobs only, On my way, live location, proof photos |
+| **Shop staff** (planned) | Kitchen / BackStore app | New orders, preparing, ready, arranging a driver. No earnings, prices or shop settings |
+| **Affiliate / Reseller** | Customer app and vendor app (Affiliate program), website affiliate page | Referral code and link, referrals, commission |
 | **Customer** | Customer app, plus the public web shop pages | Look Around, shops and cart, Request now, booking, tracking, chat, reviews, rewards |
 
 ## Names (use exactly these words)
@@ -101,8 +103,15 @@ Master rule: screens, menus, code identifiers, docs and replies use the words be
 | **General**, **Support**, **Booking ID**, **Share with others** | Customer app: the Account tab section titles; the short code of an order on its page (first 8 letters of the order id); the shop page sheet "Here's what you can do" | Interface rule (Account, order and shop page, Layout follows Grab, IMG_5771, 5778 to 5782); approved 2026-12-16 (user instruction "Do E2 - E8, no questions"); built in Grab parity E4 to E6 |
 | **Catalogue**, **Ways to earn**, **Vouchers** | Customer app Rewards tab: the list of vendor vouchers you can claim with coins; the cards for each active coin rule; the Vendor app screen where a vendor makes vouchers and redeems a customer's code | Release 1.5 "vendor vouchers priced in coins that the vendor scans in store" and Interface rule (Rewards, IMG_5791 and 5792); approved 2026-12-16 (user instruction "Do E2 - E8, no questions"); built in Release 1.5 coin vouchers and Grab parity E8 |
 | **Show on map**, **All vendors**, **Ordered before** | Look Around: the sheet that picks which vendors the map and list show (All vendors, Favourites, Ordered before); Favourites is the existing name | Interface rule (IMG_5764); same approval |
+| **Services**, **Products**, **Stock**, **Edit service**, **Edit product**, **Move to Products** | Vendor app, Account menu: the two item screens; how many of a product are left; the buttons that change an item or turn a service into a product. Customer app and website shop page: the two parts Services and Products | Offer type service or product, with stock (section 6) and "a catalog of services and products" (Release 1); approved 2026-12-30; built in migration 0110 |
+| **Kitchen / BackStore**, **New**, **Preparing**, **Ready**, **Manual**, **Auto**, **Shop staff** | The fourth app: "Kitchen" for restaurants, "BackStore" for shops; its order lists; the two ways to arrange a driver; the people who use it | "Vendors of every kind, control levels and Kitchen / BackStore" (section 7); approved 2026-12-30; not built yet |
+| **Vendor rules**, **Add vendor**, **Add many vendors**, **Vendor limit**, **May add vendors**, **May approve vendors**, **Move to another franchise**, **Suspend**, **Restore** | Website: what a franchise lets its vendors do; adding vendors; what the Master lets a franchise do; the Master's and franchise's actions on a vendor | Same section; approved 2026-12-30; the Vendor rules page exists with currency and delivery fee only (2026-12-30), the rest is not built yet |
+| **Options** (option group, choice, Pick one, Pick several, Extra price) | Vendor app, add or edit a service or product: groups of choices, each choice with its own extra price. Customer app: Choose options, Add to order. Website shop page: the options of each item | "Vendors of every kind, control levels and Kitchen / BackStore" (section 7); approved 2026-12-30; built (migration 0112) |
+| **Delivery fee**, **Fixed fee**, **By distance** (Starting price, Price per km), **Free delivery over**, **Delivery distance limit**, **Minimum order**, **Vendor may change delivery fee** | Vendor app, Account, Delivery fee; website, My franchise, Vendor rules (one fee for all vendors, or one vendor); customer app, the line above the total | Same section; approved 2026-12-30; built (migration 0112) |
+| **Shop currency**, **Currencies offered**, **Exchange rate**, **Vendor may change currency** | Vendor app, Account, Shop currency; website, Admin, Country settings (Currencies offered, Exchange rate); website, My franchise, Vendor rules (default for new shops, the switch, one vendor) | Section 7, Release 1, Foundation, Prices; approved 2026-12-30; built (migration 0111) |
+| **Upload products** | Vendor app and website: adding products from a file | "Vendors of every kind, control levels and Kitchen / BackStore" (section 7); approved 2026-12-30; not built yet |
 
-**Website menu names that already exist and stay as they are** (the plan does not name them): Overview, Beta, Franchises and staff, Territories and plans, Categories, Fee plans, Pro and plans, Billing report, Affiliates, Rewards, Request now and reminders, Safety and help, Invitation campaigns, Theme.
+**Website menu names that already exist and stay as they are** (the plan does not name them): Overview, Beta, Franchises and staff, Territories and plans, Categories, Fee plans, Pro and plans, Billing report, Affiliates, Rewards, Order rules, Request now and reminders, Safety and help, Invitation campaigns, Theme.
 
 **Pages named after the role (added 2026-12-13, on the instruction "follow the master plan"; Drivers built 2026-12-15, Phase 37):** Vendors, Customers, Drivers.
 

@@ -164,6 +164,10 @@ export const makeDb = async (): Promise<PGlite> => {
     create function vault.update_secret(secret_id uuid, new_secret text default null, new_name text default null, new_description text default null) returns void language sql as $$ update vault.secrets set secret = coalesce(new_secret, secret) where id = secret_id $$;
   `);
   await db.exec(migration('0108_translation_services.sql'));
+  await db.exec(migration('0109_vendor_wording_messages.sql'));
+  await db.exec(migration('0110_services_and_products.sql'));
+  await db.exec(migration('0111_shop_currency.sql'));
+  await db.exec(migration('0112_delivery_and_options.sql'));
   await db.exec(`
     insert into franchises (id, name, is_master) values ('${ID.fA}','Franchise A',false),('${ID.fB}','Franchise B',false);
     insert into profiles (id, role, franchise_id, display_name, phone) values

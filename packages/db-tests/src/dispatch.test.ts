@@ -157,11 +157,11 @@ describe('booked-slot reminders', () => {
     expect((await alerts()).map((a) => a.kind)).not.toContain('running_late'); // still inside the 10 minute grace
     await book(-15);
     expect(await sweep()).toBe(2);
-    expect(await titles(ID.custA)).toContain('Your provider may be late');
+    expect(await titles(ID.custA)).toContain('Your Vendor may be late');
     expect(await titles(ID.vendorA)).toContain('You are running late');
     expect(await alerts()).toEqual([{ kind: 'running_late' }]);
     expect(await sweep()).toBe(0);
-    expect((await titles(ID.custA)).filter((t) => t === 'Your provider may be late')).toHaveLength(1);
+    expect((await titles(ID.custA)).filter((t) => t === 'Your Vendor may be late')).toHaveLength(1);
   });
   it('no late warning once the provider is on the way, and none for an old booking', async () => {
     await book(-15, 'on_the_way');

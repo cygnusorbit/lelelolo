@@ -36,6 +36,7 @@ export const NAV: readonly NavItem[] = [
   { href: '/franchise', label: 'My franchise', area: 'franchise', group: 'My franchise' },
   { href: '/franchise/billing', label: 'Plan and billing', area: 'franchise', group: 'My franchise' },
   { href: '/franchise/rules', label: 'Order rules', area: 'franchise', group: 'My franchise' },
+  { href: '/franchise/vendor-rules', label: 'Vendor rules', area: 'franchise', group: 'My franchise' },
   { href: '/franchise/pro', label: 'Vendors and Pro', area: 'franchise', group: 'Vendors' },
   { href: '/franchise/pins', label: 'Pinned vendors', area: 'franchise', group: 'Vendors' },
   { href: '/franchise/verification', label: 'Verification', area: 'franchise', group: 'Vendors' },

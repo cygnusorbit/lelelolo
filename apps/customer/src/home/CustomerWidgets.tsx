@@ -123,7 +123,7 @@ const OfferCards = ({ data }: { data: HomeData }) => {
               <View style={{ width: '100%', aspectRatio: FEED_PHOTO_RATIO, borderRadius: radius.md, backgroundColor: colors.primarySoft }} />
             )}
             <TranslatedText numberOfLines={2} style={{ ...nativeText.h3 }} text={c.title} />
-            <PriceTag pay={formatMoney(c.payMinor)} normal={formatMoney(c.priceMinor)} percent={c.discountPercent} />
+            <PriceTag pay={formatMoney(c.payMinor, c.currency)} normal={formatMoney(c.priceMinor, c.currency)} percent={c.discountPercent} />
             <Text numberOfLines={1} style={{ ...nativeText.caption }}>{c.shopName}{c.distanceM !== null ? ` · ${formatDistance(c.distanceM)}` : ''}</Text>
           </Pressable>
         ))}
@@ -198,7 +198,7 @@ const NearbyCard = ({ vendor, categoryName, iconName, photoUrl, onPress }: { ven
       )}
       {vendor.sponsored ? <Text style={{ ...nativeText.label, color: colors.textMuted }}>{t('v.sponsored')}</Text> : null}
       <TranslatedText numberOfLines={2} style={{ ...nativeText.h3 }} text={vendor.name} />
-      <Text numberOfLines={1} style={{ ...nativeText.body }}>{rating === null ? t('v.new') : `★ ${rating} (${vendor.reviewCount})`} · {formatPrice(vendor.minPriceMinor)}</Text>
+      <Text numberOfLines={1} style={{ ...nativeText.body }}>{rating === null ? t('v.new') : `★ ${rating} (${vendor.reviewCount})`} · {formatPrice(vendor)}</Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.xs }}>
         <AppIcon name={iconName} size={sizes.icon} color={colors.textMuted} />
         <Text numberOfLines={1} style={{ ...nativeText.caption, flex: 1 }}>{categoryName} · {formatDistance(vendor.distanceM)}</Text>

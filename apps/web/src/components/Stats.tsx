@@ -1,11 +1,11 @@
 'use client';
 import { spacing } from '@lelelolo/tokens';
-import { formatMoney } from '@lelelolo/types';
+import { formatTotals, type MoneyTotals } from '@lelelolo/types';
 import { getClient } from '../lib/supabase';
 import { useLoad } from '../lib/useLoad';
 import { Notice, StatCard, StatGrid } from './ui';
 
-type StatsRow = { vendors_total: number; vendors_pending: number; vendors_approved: number; vendors_online: number; customers: number; orders_30d: number; orders_done_30d: number; gross_done_30d_minor: number };
+type StatsRow = { vendors_total: number; vendors_pending: number; vendors_approved: number; vendors_online: number; customers: number; orders_30d: number; orders_done_30d: number; gross_done_30d: MoneyTotals };
 
 /** Numbers for one franchise, or for every franchise when `franchiseId` is null (master only). The database refuses anyone else. */
 export const Stats = ({ franchiseId, refreshKey }: { franchiseId: string | null; refreshKey?: number }) => {
@@ -27,7 +27,7 @@ export const Stats = ({ franchiseId, refreshKey }: { franchiseId: string | null;
           <StatCard label="Customers" value={String(s.customers)} />
           <StatCard label="Orders, last 30 days" value={String(s.orders_30d)} hint="Last 30 days" tone="muted" />
           <StatCard label="Done, last 30 days" value={String(s.orders_done_30d)} hint="Last 30 days" tone="success" />
-          <StatCard label="Value done, last 30 days" value={formatMoney(Number(s.gross_done_30d_minor))} hint="Last 30 days" tone="muted" />
+          <StatCard label="Value done, last 30 days" value={formatTotals(s.gross_done_30d)} hint="Last 30 days" tone="muted" />
         </StatGrid>
       ) : error ? null : <Notice kind="info">Loading…</Notice>}
     </div>

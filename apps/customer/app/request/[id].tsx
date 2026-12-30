@@ -66,7 +66,7 @@ export default function RequestScreen() {
       {offers.map((o) => (
         <Card key={o.id}>
           <TranslatedText style={{ ...nativeText.h2 }} text={o.shopName} />
-          <Text style={{ ...nativeText.body }}>{t('c.req.offerLine', { price: formatMoney(o.priceMinor), minutes: o.etaMinutes })}{o.distanceM !== null ? t('c.req.away', { distance: formatDistance(o.distanceM) }) : ''}</Text>
+          <Text style={{ ...nativeText.body }}>{t('c.req.offerLine', { price: formatMoney(o.priceMinor, o.currency), minutes: o.etaMinutes })}{o.distanceM !== null ? t('c.req.away', { distance: formatDistance(o.distanceM) }) : ''}</Text>
           {open ? <Button label={busy ? t('c.req.choosing') : t('c.req.choose')} onPress={() => { void choose(o.id); }} disabled={busy} /> : null}
         </Card>
       ))}

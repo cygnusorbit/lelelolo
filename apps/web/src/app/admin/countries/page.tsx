@@ -3,8 +3,11 @@ import { useState } from 'react';
 import { Shell } from '../../../components/Shell';
 import { ItemNames } from '../../../components/ItemNames';
 import { AppearanceEditor } from '../../../components/AppearanceEditor';
+import { CountryCurrencies } from '../../../components/CountryCurrencies';
 import { CountryLanguages } from '../../../components/CountryLanguages';
+import { ExchangeRates } from '../../../components/ExchangeRates';
 import { Button, Card, Field, Muted, Notice, Row, Select, Switch, Table } from '../../../components/ui';
+import { browserList, CURRENCIES } from '../../../lib/browserLists';
 import { getClient } from '../../../lib/supabase';
 import { useAction, useLoad } from '../../../lib/useLoad';
 
@@ -12,13 +15,7 @@ type Country = { id: string; code: string; name_en: string; currency: string; de
 type Territory = { id: string; name: string; country_id: string | null };
 const DATE_FORMATS = [{ value: 'dmy', label: 'Day / month / year (31/12/2026)' }, { value: 'mdy', label: 'Month / day / year (12/31/2026)' }, { value: 'ymd', label: 'Year / month / day (2026/12/31)' }];
 const DISTANCE_UNITS = [{ value: 'km', label: 'Kilometres' }, { value: 'mi', label: 'Miles' }];
-/** The browser's own lists of time zones and currencies; older browsers without them get a short list. */
-const browserList = (kind: 'timeZone' | 'currency', fallback: string[]): string[] => {
-  const fn = (Intl as unknown as { supportedValuesOf?: (k: string) => string[] }).supportedValuesOf;
-  return fn ? fn(kind) : fallback;
-};
 const TIME_ZONES = Array.from(new Set(['UTC', ...browserList('timeZone', ['Asia/Bangkok'])]));
-const CURRENCIES = browserList('currency', ['THB', 'USD', 'EUR', 'JPY', 'VND', 'IDR', 'MYR', 'SGD', 'PHP', 'CNY', 'INR', 'GBP', 'AUD']);
 const choose = (all: string[], current: string) => [{ value: '', label: 'Choose' }, ...(current !== '' && !all.includes(current) ? [current, ...all] : all).map((v) => ({ value: v, label: v }))];
 const PHONE_CODE = /^\+[0-9]{1,4}$/;
 /** The Home row Offer cards shows between 1 and 30 cards (the database checks the same). */
@@ -97,7 +94,7 @@ export default function AdminCountries() {
 
       {list.length > 0 ? (
         <Card title="Change a country's basics">
-          <Muted>Pick a country, change its basics, then save. The currency is locked while a vendor in that country has an offer or an order.</Muted>
+          <Muted>Pick a country, change its basics, then save. The currency is the default for new shops; shops that already exist keep their own.</Muted>
           <Select label="Country" value={editFor} onChange={pick} options={[{ value: '', label: 'Choose' }, ...list.map((c) => ({ value: c.id, label: c.name_en }))]} />
           {edit ? (
             <>
@@ -124,6 +121,8 @@ export default function AdminCountries() {
       ) : null}
 
       {list.length > 0 ? <CountryLanguages countries={list} version={list.map((c) => c.default_language).join(',')} /> : null}
+      {list.length > 0 ? <CountryCurrencies countries={list} version={list.map((c) => c.currency).join(',')} /> : null}
+      <ExchangeRates />
 
       <Card title="Territories">
         <Muted>Choose each territory's country. A territory with no country uses the platform colours.</Muted>

@@ -12,16 +12,16 @@ export const formatCountdown = (seconds: number): string => `${Math.floor(second
 
 export const requestStatuses = ['open', 'matched', 'cancelled'] as const;
 export const RequestRowSchema = z.object({
-  id: z.string().uuid(), category_id: z.string().uuid(), note: z.string(), budget_minor: z.number().int().nullable(),
+  id: z.string().uuid(), category_id: z.string().uuid(), note: z.string(), budget_minor: z.number().int().nullable(), currency: z.string().length(3).nullable().optional(),
   payment_method: PaymentMethodSchema, status: z.enum(requestStatuses), order_id: z.string().uuid().nullable(),
   created_at: z.string(), expires_at: z.string(),
 });
 export type RequestView = {
-  id: string; categoryId: string; note: string; budgetMinor: number | null; paymentMethod: z.infer<typeof PaymentMethodSchema>;
+  id: string; categoryId: string; note: string; budgetMinor: number | null; currency: string | null; paymentMethod: z.infer<typeof PaymentMethodSchema>;
   status: (typeof requestStatuses)[number]; orderId: string | null; createdAtMs: number; expiresAtMs: number;
 };
 export const toRequestView = (r: z.infer<typeof RequestRowSchema>): RequestView => ({
-  id: r.id, categoryId: r.category_id, note: r.note, budgetMinor: r.budget_minor, paymentMethod: r.payment_method, status: r.status,
+  id: r.id, categoryId: r.category_id, note: r.note, budgetMinor: r.budget_minor, currency: r.currency ?? null, paymentMethod: r.payment_method, status: r.status,
   orderId: r.order_id, createdAtMs: Date.parse(r.created_at), expiresAtMs: Date.parse(r.expires_at),
 });
 /** Open and not yet expired (the database only flips the status when someone chooses or cancels). */
@@ -32,26 +32,26 @@ export const requestStatusText = (r: Pick<RequestView, 'status' | 'expiresAtMs'>
 
 /** An offer from a vendor, as the customer sees it. */
 export const OfferRowSchema = z.object({
-  id: z.string().uuid(), vendor_id: z.string().uuid(), shop_name: z.string(), price_minor: z.number().int(), eta_minutes: z.number().int(),
+  id: z.string().uuid(), vendor_id: z.string().uuid(), shop_name: z.string(), price_minor: z.number().int(), currency: z.string().length(3).nullable().optional(), eta_minutes: z.number().int(),
   distance_m: z.number().nullable(), created_at: z.string(),
 });
-export type RequestOfferView = { id: string; vendorId: string; shopName: string; priceMinor: number; etaMinutes: number; distanceM: number | null };
+export type RequestOfferView = { id: string; vendorId: string; shopName: string; priceMinor: number; currency: string | null; etaMinutes: number; distanceM: number | null };
 export const toOfferView = (r: z.infer<typeof OfferRowSchema>): RequestOfferView => ({
-  id: r.id, vendorId: r.vendor_id, shopName: r.shop_name.trim() === '' ? 'Vendor' : r.shop_name, priceMinor: r.price_minor, etaMinutes: r.eta_minutes, distanceM: r.distance_m,
+  id: r.id, vendorId: r.vendor_id, shopName: r.shop_name.trim() === '' ? 'Vendor' : r.shop_name, priceMinor: r.price_minor, currency: r.currency ?? null, etaMinutes: r.eta_minutes, distanceM: r.distance_m,
 });
 
 /** A request as a vendor sees it: rounded area only. */
 export const OpenRequestRowSchema = z.object({
-  id: z.string().uuid(), category_id: z.string().uuid(), note: z.string(), budget_minor: z.number().int().nullable(),
+  id: z.string().uuid(), category_id: z.string().uuid(), note: z.string(), budget_minor: z.number().int().nullable(), currency: z.string().length(3).nullable().optional(),
   payment_method: PaymentMethodSchema, distance_m: z.number(), created_at: z.string(), expires_at: z.string(),
   my_offer_status: z.enum(['offered', 'chosen', 'declined', 'withdrawn']).nullable(), my_offer_id: z.string().uuid().nullable(),
 });
 export type OpenRequestView = {
-  id: string; categoryId: string; note: string; budgetMinor: number | null; paymentMethod: z.infer<typeof PaymentMethodSchema>;
+  id: string; categoryId: string; note: string; budgetMinor: number | null; currency: string | null; paymentMethod: z.infer<typeof PaymentMethodSchema>;
   distanceM: number; createdAtMs: number; expiresAtMs: number; myOfferStatus: 'offered' | 'chosen' | 'declined' | 'withdrawn' | null; myOfferId: string | null;
 };
 export const toOpenRequestView = (r: z.infer<typeof OpenRequestRowSchema>): OpenRequestView => ({
-  id: r.id, categoryId: r.category_id, note: r.note, budgetMinor: r.budget_minor, paymentMethod: r.payment_method, distanceM: r.distance_m,
+  id: r.id, categoryId: r.category_id, note: r.note, budgetMinor: r.budget_minor, currency: r.currency ?? null, paymentMethod: r.payment_method, distanceM: r.distance_m,
   createdAtMs: Date.parse(r.created_at), expiresAtMs: Date.parse(r.expires_at), myOfferStatus: r.my_offer_status, myOfferId: r.my_offer_id,
 });
 

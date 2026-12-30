@@ -17,6 +17,7 @@ export * from './account';
 export * from './platform';
 export * from './trust';
 export * from './shopfront';
+export * from './delivery';
 export * from './rewards';
 export * from './vouchers';
 export * from './push';

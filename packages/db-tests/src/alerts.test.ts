@@ -68,7 +68,7 @@ describe('saved-place alerts', () => {
     await as(db, ID.custA, `select public.set_place_alert('${near}', '${cat}', 3000, true)`);
     await as(db, ID.custA2, `select public.set_place_alert('${far}', '${cat}', 3000, true)`);
     await open();
-    expect(await alerts(ID.custA)).toEqual([{ title: 'A new provider opened near Home', body: 'Shop A' }]);
+    expect(await alerts(ID.custA)).toEqual([{ title: 'A new Vendor opened near Home', body: 'Shop A' }]);
     expect(await alerts(ID.custA2)).toEqual([]);
   });
   it('is off until asked, off again when removed, and says nothing for another category or area', async () => {

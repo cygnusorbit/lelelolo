@@ -45,7 +45,7 @@ export default function OrderDetail() {
   };
   const propose = async () => {
     if (!apis) return;
-    const amount = parseMoney(extraPrice);
+    const amount = parseMoney(extraPrice, order.currency);
     if (amount === null) { setProblem(t('vd.amountFormat')); return; }
     const r = await apis.orders.proposeExtra(order.id, extraText, amount);
     setProblem(r.ok ? null : r.message);
@@ -110,7 +110,7 @@ export default function OrderDetail() {
           <Text style={{ ...nativeText.h2 }}>{t('vd.extraTitle')}</Text>
           <Text style={{ ...nativeText.caption }}>{t('vd.extraNote')}</Text>
           <TextField label={t('vd.whatFor')} value={extraText} onChangeText={setExtraText} maxLength={200} />
-          <TextField kind="money" label={t('vd.amount', { currency: currencyLabel() })} value={extraPrice} onChangeText={setExtraPrice} keyboardType="decimal-pad" placeholder="200" />
+          <TextField kind="money" currency={order.currency ?? undefined} label={t('vd.amount', { currency: currencyLabel(order.currency) })} value={extraPrice} onChangeText={setExtraPrice} keyboardType="decimal-pad" placeholder="200" />
           <Button label={t('vd.sendToCustomer')} variant="secondary" onPress={() => { void propose(); }} />
         </Card>
       ) : null}

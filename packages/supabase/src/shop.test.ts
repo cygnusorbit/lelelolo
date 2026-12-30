@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { OfferDraftSchema, type ShopDraft } from '@lelelolo/vendor-core';
-import { createShopApi, shopPayload } from './shop';
+import { createShopApi, offerPayload, shopPayload } from './shop';
 
 const uid = (n: number) => `123e4567-e89b-12d3-a456-42661417400${n}`;
 const CAT = '00000000-0000-4000-8000-000000000101';
@@ -25,25 +25,47 @@ const offer = OfferDraftSchema.parse({ title: 'Fix tap', priceMinor: 35000, serv
 const shop: ShopDraft = { shopName: '  Somchai  ', categoryId: CAT, profilePhotoUri: 'file://p.jpg', location: { lat: 13.75, lng: 100.5 }, offers: [offer], schedule: [{ weekday: 1, start: '09:00', end: '17:00' }] };
 
 describe('shop payload', () => {
-  it('trims the name, sends the location and offers, and never anything about approval or the photo file', () => {
+  it('trims the name, sends the location but not the items, and never anything about approval or the photo file', () => {
     const p = shopPayload(shop);
     expect(p).toMatchObject({ shopName: 'Somchai', categoryId: CAT, lat: 13.75, lng: 100.5 });
-    expect(p.offers[0]).toMatchObject({ id: null, title: 'Fix tap', priceMinor: 35000, paymentMethods: ['cash'] });
+    expect(p).not.toHaveProperty('offers');
     expect(JSON.stringify(p)).not.toMatch(/approv|online|file:/i);
   });
-  it('sends null for a missing location and keeps an existing offer id', () => {
-    const p = shopPayload({ ...shop, location: null, offers: [{ ...offer, id: uid(1) }] });
-    expect(p.lat).toBeNull();
-    expect(p.offers[0]?.id).toBe(uid(1));
+  it('sends null for a missing location', () => {
+    expect(shopPayload({ ...shop, location: null }).lat).toBeNull();
+  });
+  it('an item keeps its id and type; a product never sends a duration', () => {
+    expect(offerPayload(offer)).toMatchObject({ id: null, type: 'service', title: 'Fix tap', priceMinor: 35000, paymentMethods: ['cash'], stock: null });
+    expect(offerPayload({ ...offer, id: uid(1), type: 'product', durationMinutes: 60 })).toMatchObject({ id: uid(1), type: 'product', durationMinutes: null });
+  });
+  it('sends the stock only for a new item or when it was changed, so sales are not undone', () => {
+    const saved = { ...offer, id: uid(1), type: 'product' as const, stock: 5 };
+    expect(offerPayload({ ...saved, title: 'New name' }, saved)).not.toHaveProperty('stock');
+    expect(offerPayload({ ...saved, stock: 8 }, saved)).toHaveProperty('stock', 8);
+    expect(offerPayload({ ...saved, stock: null }, saved)).toHaveProperty('stock', null);
+    expect(offerPayload({ ...offer, type: 'product', stock: 5 })).toHaveProperty('stock', 5);
   });
 });
 
 describe('shop api', () => {
-  it('saves through the server function and returns offer ids in order', async () => {
-    const { client, spy } = fake([{ data: { offerIds: [uid(1)] } }]);
-    const r = await createShopApi(client).saveShop(shop);
-    expect(r).toEqual({ ok: true, data: [uid(1)] });
+  it('saves the shop details through the server function', async () => {
+    const { client, spy } = fake([{ data: { offerIds: [] } }]);
+    expect(await createShopApi(client).saveShop(shop)).toEqual({ ok: true, data: null });
     expect(spy).toHaveBeenCalledWith('rpc', 'save_vendor_shop', { p_shop: expect.objectContaining({ shopName: 'Somchai' }) });
+  });
+  it('saves and removes one item; a strange answer is an error', async () => {
+    const { client, spy } = fake([{ data: uid(1) }]);
+    expect(await createShopApi(client).saveOffer(offer)).toEqual({ ok: true, data: uid(1) });
+    expect(spy).toHaveBeenCalledWith('rpc', 'save_offer', { p_offer: expect.objectContaining({ type: 'service', title: 'Fix tap' }) });
+    expect((await createShopApi(fake([{ data: null }]).client).saveOffer(offer)).ok).toBe(false);
+    expect(await createShopApi(client).removeOffer(uid(1))).toEqual({ ok: true, data: null });
+    expect(spy).toHaveBeenCalledWith('rpc', 'remove_offer', { p_offer: uid(1) });
+  });
+  it('loads items with type and stock, leaving out removed ones', async () => {
+    const { client, spy } = fake([{ data: [{ id: uid(2), type: 'product', title: 'Soap', price_minor: 900, currency: 'THB', price_is_from: false, duration_minutes: null, service_location: 'vendor_delivers', payment_methods: ['cash'], active: true, stock: 7 }] }]);
+    const r = await createShopApi(client).loadOffers(uid(1));
+    expect(r.ok && r.data[0]).toMatchObject({ id: uid(2), type: 'product', stock: 7 });
+    expect(spy).toHaveBeenCalledWith('is', 'removed_at', null);
   });
   it('refuses a sample (non-uuid) category before calling the server', async () => {
     const { client, spy } = fake([{ data: null }]);
@@ -61,7 +83,7 @@ describe('shop api', () => {
   });
   it('loads the saved shop with its offers', async () => {
     const vendor = { shop_name: 'Saved', category_id: CAT, lat: 13.7, lng: 100.5, schedule: [{ weekday: 2, start: '08:00', end: '12:00' }], approval_status: 'pending', online: false, profile_photo_path: `${uid(1)}/p.jpg` };
-    const offers = [{ id: uid(2), title: 'Fix', price_minor: 1000, price_is_from: true, duration_minutes: null, service_location: 'either', payment_methods: ['cash', 'promptpay'], active: false }];
+    const offers = [{ id: uid(2), title: 'Fix', price_minor: 1000, currency: 'THB', price_is_from: true, duration_minutes: null, service_location: 'either', payment_methods: ['cash', 'promptpay'], active: false }];
     const { client } = fake([{ data: vendor }, { data: offers }]);
     const r = await createShopApi(client).loadShop(uid(1));
     expect(r.ok && r.data).toMatchObject({ shopName: 'Saved', approval: 'pending', location: { lat: 13.7, lng: 100.5 }, profilePhotoPath: `${uid(1)}/p.jpg` });

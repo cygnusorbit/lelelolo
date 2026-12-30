@@ -1,12 +1,13 @@
 import { z } from 'zod';
+import { MoneyTotalsSchema, type MoneyTotals } from './money';
 
-/** Vendor earnings, customers and the Pro plan (Phase 22). Money is in minor units of the Country's currency. */
-const TotalsSchema = z.object({ jobs: z.number().int(), amount_minor: z.number().int() });
+/** Vendor earnings, customers and the Pro plan (Phase 22). Money is in minor units, one total per currency; the daily chart is in the shop's currency. */
+const TotalsSchema = z.object({ jobs: z.number().int(), amounts: MoneyTotalsSchema });
 export const EarningsRowSchema = z.object({
   today: TotalsSchema, week: TotalsSchema, month: TotalsSchema, total: TotalsSchema,
-  cancelled_month: z.number().int(), pro: z.boolean(), visits_month: z.number().int(),
+  cancelled_month: z.number().int(), currency: z.string().length(3), pro: z.boolean(), visits_month: z.number().int(),
   days: z.array(z.object({ day: z.string(), jobs: z.number().int(), amount_minor: z.number().int(), visits: z.number().int() })),
-  best_sellers: z.array(z.object({ title: z.string(), quantity: z.number().int(), amount_minor: z.number().int() })),
+  best_sellers: z.array(z.object({ title: z.string(), quantity: z.number().int(), amounts: MoneyTotalsSchema })),
 });
 export type Earnings = z.infer<typeof EarningsRowSchema>;
 
@@ -17,12 +18,12 @@ export const barHeights = (values: readonly number[]): number[] => {
 };
 
 export const CustomerRowSchema = z.object({
-  customer_id: z.string(), name: z.string(), jobs: z.number().int(), spent_minor: z.number().int(), last_order_at: z.string(),
+  customer_id: z.string(), name: z.string(), jobs: z.number().int(), spent: MoneyTotalsSchema, last_order_at: z.string(),
   last_reminder_at: z.string().nullable(), can_remind: z.boolean(),
 });
 export type CustomerRow = z.infer<typeof CustomerRowSchema>;
-export type CustomerView = { id: string; name: string; jobs: number; spentMinor: number; lastOrderMs: number; canRemind: boolean };
-export const toCustomerView = (r: CustomerRow): CustomerView => ({ id: r.customer_id, name: r.name, jobs: r.jobs, spentMinor: r.spent_minor, lastOrderMs: Date.parse(r.last_order_at), canRemind: r.can_remind });
+export type CustomerView = { id: string; name: string; jobs: number; spent: MoneyTotals; lastOrderMs: number; canRemind: boolean };
+export const toCustomerView = (r: CustomerRow): CustomerView => ({ id: r.customer_id, name: r.name, jobs: r.jobs, spent: r.spent, lastOrderMs: Date.parse(r.last_order_at), canRemind: r.can_remind });
 
 /** Whole days between two moments, never negative. */
 export const daysAgo = (thenMs: number, nowMs: number): number => Math.max(0, Math.floor((nowMs - thenMs) / 86_400_000));

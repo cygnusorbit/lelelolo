@@ -7,6 +7,13 @@ export type Role = z.infer<typeof RoleSchema>;
 export const offerTypes = ['service', 'product', 'expert_question', 'event', 'voucher'] as const;
 export const OfferTypeSchema = z.enum(offerTypes);
 
+/** What a vendor sells today: Services and Products (the other offer types come in later releases). */
+export const itemTypes = ['service', 'product'] as const;
+export const ItemTypeSchema = z.enum(itemTypes);
+export type ItemType = z.infer<typeof ItemTypeSchema>;
+/** Anything that is not a product counts as a service, including rows and phone drafts saved before the type existed. */
+export const toItemType = (type: string | null | undefined): ItemType => (type === 'product' ? 'product' : 'service');
+
 export const serviceLocations = ['at_customer', 'at_vendor', 'either', 'vendor_delivers', 'online'] as const;
 export const ServiceLocationSchema = z.enum(serviceLocations);
 

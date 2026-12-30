@@ -28,7 +28,7 @@ export const useActivityRows = () => {
         categoryId: shop?.categoryId ?? null,
         icon: categoryIcon(cat?.name ?? '', cat?.icon),
         when: formatOrderTime(order) ?? formatLocalDateTime(order.createdAtMs, utcOffsetMinutes(order.timeZone, order.createdAtMs)),
-        amount: formatMoney(order.totalMinor),
+        amount: formatMoney(order.totalMinor, order.currency),
         finished: order.status === 'done' || order.status === 'cancelled',
       };
     });

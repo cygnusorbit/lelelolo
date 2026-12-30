@@ -7,12 +7,12 @@ import {
   type CouponDraft, type CouponView, type OfferFront, type PublicShop, type SectionView,
 } from '@lelelolo/types';
 import { getContentLanguage, translate } from '@lelelolo/i18n';
-import { majorToMinor } from '@lelelolo/types';
+import { majorToMinor, OPTION_COLUMNS } from '@lelelolo/types';
 import { MAX_PHOTO_BYTES, readWithFetch, type ReadFile } from './photos';
 import { createContentTextsApi } from './contentTexts';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
-const OFFER_COLUMNS = 'id, title, price_minor, discount_price_minor, discount_ends_on, duration_minutes, section_id, stock, available, photo_path';
+const OFFER_COLUMNS = 'id, type, title, price_minor, currency, discount_price_minor, discount_ends_on, duration_minutes, section_id, stock, available, photo_path, ' + OPTION_COLUMNS;
 
 /** The shop front: description and address, sections, stock, coupons, favourites and the public page data. */
 export const SHOP_IMAGE_BUCKET = 'vendor-photos';
@@ -94,22 +94,23 @@ export const createShopFrontApi = (client: SupabaseClient, readFile: ReadFile = 
       const parsed = z.array(OfferFrontRowSchema).safeParse(data);
       return parsed.success ? ok(parsed.data.map(toOfferFront)) : unexpected();
     },
-    setOfferFront: (offerId: string, sectionId: string | null, stock: number | null, available: boolean): Promise<ApiResult<null>> =>
-      call('set_offer_front', { p_offer: offerId, p_section: sectionId, p_stock: stock, p_available: available }),
+    /** The section and the Available today switch. The stock is changed with the item itself (saveOffer). */
+    setOfferSection: (offerId: string, sectionId: string | null, available: boolean): Promise<ApiResult<null>> =>
+      call('set_offer_section', { p_offer: offerId, p_section: sectionId, p_available: available }),
 
     async listCoupons(): Promise<ApiResult<CouponView[]>> {
-      const { data, error } = await client.from('vendor_coupons').select('id, code, percent_off, amount_off_minor, min_total_minor, max_uses, used_count, expires_at, active').order('created_at', { ascending: false });
+      const { data, error } = await client.from('vendor_coupons').select('id, code, percent_off, amount_off_minor, currency, min_total_minor, max_uses, used_count, expires_at, active').order('created_at', { ascending: false });
       if (error) return failed(error);
       const parsed = z.array(CouponRowSchema).safeParse(data);
       return parsed.success ? ok(parsed.data.map(toCouponView)) : unexpected();
     },
-    async saveCoupon(id: string | null, draft: CouponDraft, active = true): Promise<ApiResult<null>> {
+    async saveCoupon(id: string | null, draft: CouponDraft, currency: string | null, active = true): Promise<ApiResult<null>> {
       const problem = couponProblem(draft);
       if (problem) return { ok: false, message: translate(problem) };
       const value = Number(draft.value);
       return call('save_coupon', {
-        p_id: id, p_code: draft.code.trim(), p_percent: draft.kind === 'percent' ? value : null, p_amount: draft.kind === 'amount' ? majorToMinor(value) : null,
-        p_min: draft.minTotalMajor.trim() === '' ? 0 : majorToMinor(Number(draft.minTotalMajor)), p_max_uses: draft.maxUses.trim() === '' ? null : Number(draft.maxUses),
+        p_id: id, p_code: draft.code.trim(), p_percent: draft.kind === 'percent' ? value : null, p_amount: draft.kind === 'amount' ? majorToMinor(value, currency) : null,
+        p_min: draft.minTotalMajor.trim() === '' ? 0 : majorToMinor(Number(draft.minTotalMajor), currency), p_max_uses: draft.maxUses.trim() === '' ? null : Number(draft.maxUses),
         p_expires: null, p_active: active,
       });
     },

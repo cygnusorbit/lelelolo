@@ -17,6 +17,8 @@ export * from './money';
 export * from './fieldKinds';
 export * from './dateRange';
 export * from './offerPrice';
+export * from './delivery';
+export * from './options';
 export * from './countrySettings';
 export * from './reviews';
 export * from './platform';

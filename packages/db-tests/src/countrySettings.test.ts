@@ -21,14 +21,15 @@ describe('country settings', () => {
     expect(await errorOf(db, ID.master, bad("'dmy'", "'xyz'"))).not.toBeNull();
     expect(await errorOf(db, ID.master, bad("'km'", "'furlong'"))).not.toBeNull();
   });
-  it('the currency cannot change once vendors there have offers, but a country with none can change', async () => {
-    expect(await errorOf(db, ID.master, `update countries set currency = 'USD' where code = 'TH'`)).toContain('cannot change');
+  it('the currency is only the default for new shops, so it can change; existing shops keep theirs', async () => {
+    expect(await errorOf(db, ID.master, `update countries set currency = 'USD' where code = 'TH'`)).toBeNull();
+    expect((await db.query<{ currency: string }>(`select currency from vendors where id = '${ID.vendorA}'`)).rows[0]!.currency).toBe('THB');
     await su(VN);
     expect(await errorOf(db, ID.master, `update countries set currency = 'USD' where code = 'VN'`)).toBeNull();
     expect(await errorOf(db, ID.master, `update countries set time_zone = 'Asia/Tokyo' where code = 'VN'`)).toBeNull();
     expect(await errorOf(db, ID.master, `update countries set time_zone = 'Nowhere/Land' where code = 'VN'`)).toContain('unknown time zone');
   });
-  it('offers and orders take the currency of their vendor country, whatever the app sends', async () => {
+  it('offers and orders take the currency of their shop, whatever the app sends', async () => {
     await su(`${VN}; update franchises set country_id = (select id from countries where code = 'VN') where id = '${ID.fB}'`);
     await su(`insert into offers (franchise_id, vendor_id, category_id, title, price_minor, currency) values ('${ID.fB}', '${ID.vendorB}', '${ID.cat}', 'Fix a tap', 500, 'THB')`);
     await su(`insert into offers (franchise_id, vendor_id, category_id, title, price_minor) values ('${ID.fA}', '${ID.vendorA}', '${ID.cat}', 'Paint a wall', 900)`);

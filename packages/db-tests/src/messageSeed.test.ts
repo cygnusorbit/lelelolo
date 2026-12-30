@@ -10,7 +10,7 @@ const slots = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!).sor
 describe('message templates are seeded', () => {
   it('every template has an English and a Thai text with the same {values}', async () => {
     const { rows } = await su(`select m.key, m.title_en, m.body_en, t.title as title_th, t.body as body_th from message_templates m left join message_template_texts t on t.key = m.key and t.language_code = 'th' order by m.key`);
-    expect(rows.length).toBe(48);
+    expect(rows.length).toBe(50);
     for (const r of rows) {
       expect(r.title_th, r.key).toBeTruthy();
       expect(slots(`${r.title_th} ${r.body_th}`), r.key).toBe(slots(`${r.title_en} ${r.body_en}`));
@@ -22,7 +22,7 @@ describe('queue_message', () => {
   it('sends a template: English and Thai text, the key and its values stay in the notification data', async () => {
     await su(`select app.queue_message('${ID.custA}', 'alert.place_new_provider', '{"place":"Home","shop":"Som Plumbing"}'::jsonb, '{"kind":"alerts"}'::jsonb)`);
     const n = await as<{ kind: string; title: string; body: string; title_th: string; body_th: string; data: Record<string, unknown> }>(db, ID.custA, `select n.kind, n.title, n.body, t.title as title_th, t.body as body_th, n.data from notifications n join public.my_notification_texts('th') t on t.id = n.id`);
-    expect(n).toEqual([{ kind: 'alerts', title: 'A new provider opened near Home', body: 'Som Plumbing', title_th: 'มีผู้ให้บริการใหม่ใกล้ Home', body_th: 'Som Plumbing', data: { kind: 'alerts', messageKey: 'alert.place_new_provider', messageParams: { place: 'Home', shop: 'Som Plumbing' } } }]);
+    expect(n).toEqual([{ kind: 'alerts', title: 'A new Vendor opened near Home', body: 'Som Plumbing', title_th: 'มีผู้ให้บริการใหม่ใกล้ Home', body_th: 'Som Plumbing', data: { kind: 'alerts', messageKey: 'alert.place_new_provider', messageParams: { place: 'Home', shop: 'Som Plumbing' } } }]);
   });
   it('an unknown message is refused; without a Thai text the Thai phone gets English', async () => {
     await expect(su(`select app.queue_message('${ID.custA}', 'no.such')`)).rejects.toThrow('unknown message');

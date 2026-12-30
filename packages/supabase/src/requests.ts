@@ -19,7 +19,7 @@ export const createRequestsApi = (client: SupabaseClient) => ({
   },
 
   async getRequest(id: string): Promise<ApiResult<RequestView | null>> {
-    const { data, error } = await client.from('service_requests').select('id, category_id, note, budget_minor, payment_method, status, order_id, created_at, expires_at').eq('id', id).maybeSingle();
+    const { data, error } = await client.from('service_requests').select('id, category_id, note, budget_minor, currency, payment_method, status, order_id, created_at, expires_at').eq('id', id).maybeSingle();
     if (error) return failed(error);
     if (data === null) return ok(null);
     const row = RequestRowSchema.safeParse(data);
@@ -28,7 +28,7 @@ export const createRequestsApi = (client: SupabaseClient) => ({
 
   /** The signed-in customer's own requests, newest first. */
   async listMyRequests(customerId: string): Promise<ApiResult<RequestView[]>> {
-    const { data, error } = await client.from('service_requests').select('id, category_id, note, budget_minor, payment_method, status, order_id, created_at, expires_at').eq('customer_id', customerId).order('created_at', { ascending: false }).limit(50);
+    const { data, error } = await client.from('service_requests').select('id, category_id, note, budget_minor, currency, payment_method, status, order_id, created_at, expires_at').eq('customer_id', customerId).order('created_at', { ascending: false }).limit(50);
     if (error) return failed(error);
     const rows = z.array(RequestRowSchema).safeParse(data);
     return rows.success ? ok(rows.data.map(toRequestView)) : unexpected();

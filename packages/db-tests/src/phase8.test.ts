@@ -30,7 +30,7 @@ describe('push outbox', () => {
     for (const st of ['accepted', 'on_the_way', 'arrived']) await su(`update orders set status = '${st}' where id = '${ID.orderA}'`);
     const rows = await outbox();
     expect(rows.every((r) => r.user_id === ID.custA)).toBe(true);
-    expect(rows.map((r) => r.title).sort()).toEqual(['Order accepted', 'Your provider has arrived', 'Your provider is on the way']);
+    expect(rows.map((r) => r.title).sort()).toEqual(['Order accepted', 'Your Vendor has arrived', 'Your Vendor is on the way']);
     await db.exec('delete from push_outbox');
     await su(`update orders set status = 'cancelled' where id = '${ID.orderA}'`);
     expect((await outbox()).map((r) => r.user_id).sort()).toEqual([ID.custA, ID.vendorA].sort());

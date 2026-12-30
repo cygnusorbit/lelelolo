@@ -1,6 +1,6 @@
 import type { ScheduleSlot } from '@lelelolo/types';
 import { translate } from '@lelelolo/i18n';
-import { canGoOnline, publishBlockers, shouldGoOffline, type ApprovalState, type OfferDraft, type ShopDraft } from './shop';
+import { canGoOnline, isSameOffer, publishBlockers, shouldGoOffline, type ApprovalState, type OfferDraft, type ShopDraft } from './shop';
 import { normalizeSlots } from './schedule';
 
 export type VendorState = ShopDraft & {
@@ -28,12 +28,12 @@ export type VendorAction =
   | { type: 'set_photo'; uri: string }
   | { type: 'set_location'; lat: number; lng: number }
   | { type: 'photo_uploaded'; path: string }
-  | { type: 'offers_saved'; ids: readonly string[] } // server ids, in the order sent
+  | { type: 'offers_loaded'; offers: readonly OfferDraft[] } // what the server holds now
   | { type: 'server_status'; approval: ApprovalState; online: boolean } // the server's current answer
   | { type: 'adopt_server'; shop: ServerShop } // load what is saved online into an empty shop
   | { type: 'add_offer'; offer: OfferDraft }
-  | { type: 'toggle_offer'; index: number }
-  | { type: 'remove_offer'; index: number }
+  | { type: 'change_offer'; before: OfferDraft; offer: OfferDraft }
+  | { type: 'remove_offer'; offer: OfferDraft }
   | { type: 'set_schedule'; schedule: readonly ScheduleSlot[] }
   | { type: 'submit_for_approval' }
   | { type: 'set_approval'; approval: ApprovalState } // admin/server decides; used by sync and dev tools
@@ -50,16 +50,15 @@ export const vendorReducer = (state: VendorState, action: VendorAction): VendorS
     case 'set_photo': return { ...state, profilePhotoUri: action.uri, profilePhotoPath: null };
     case 'set_location': return { ...state, location: { lat: action.lat, lng: action.lng } };
     case 'photo_uploaded': return { ...state, profilePhotoPath: action.path };
-    case 'offers_saved':
-      // Ignore a late answer for a list that has since changed length.
-      return action.ids.length === state.offers.length ? { ...state, offers: state.offers.map((o, i) => ({ ...o, id: action.ids[i] ?? o.id })) } : state;
+    case 'offers_loaded':
+      // The server decides about saved items (they may have changed elsewhere); drafts it has not seen yet stay.
+      return { ...state, offers: [...action.offers, ...state.offers.filter((o) => o.id === undefined)] };
     case 'server_status': return { ...state, approval: action.approval, online: action.approval === 'approved' && action.online, notice: state.notice };
     case 'adopt_server':
       return { ...state, ...action.shop, profilePhotoUri: null, notice: null, online: action.shop.approval === 'approved' && action.shop.online };
     case 'add_offer': return { ...state, offers: [...state.offers, action.offer] };
-    case 'toggle_offer':
-      return { ...state, offers: state.offers.map((o, i) => (i === action.index ? { ...o, active: !o.active } : o)) };
-    case 'remove_offer': return { ...state, offers: state.offers.filter((_, i) => i !== action.index) };
+    case 'change_offer': return { ...state, offers: state.offers.map((o) => (isSameOffer(o, action.before) ? action.offer : o)) };
+    case 'remove_offer': return { ...state, offers: state.offers.filter((o) => !isSameOffer(o, action.offer)) };
     case 'set_schedule': return { ...state, schedule: normalizeSlots(action.schedule) };
     case 'submit_for_approval': {
       const blockers = publishBlockers(state);
