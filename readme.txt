@@ -52,7 +52,7 @@ CHANGELOG
   == Unreleased (goes into the next major push) ==
   2026-12-31  Kitchen / BackStore in landscape: a list slides open and closed (not when the tablet is set to reduce motion) (patch 317).
   2026-12-31  Kitchen / BackStore in landscape: tap a list's title to fold it into a narrow strip or open it. Empty lists fold by themselves, Declined is always folded; a folded list opens when another order arrives in it (patch 316).
-  2026-12-31  Kitchen / BackStore: new list Declined (migration 0114, patch 315, not yet applied to TEST): the orders the shop declined while they were New, for 24 hours, read only.
+  2026-12-31  Kitchen / BackStore: new list Declined (migration 0114, applied to TEST; patch 315): the orders the shop declined while they were New, for 24 hours, read only.
   2026-12-31  Kitchen / BackStore: a tablet in landscape shows every list in its own column, also on smaller tablets (from 1000 points wide); a narrower screen keeps the tabs (patch 315).
   2026-12-31  Fix: after signing out and in again, or after Leave shop, a back arrow stood next to the title Kitchen or BackStore (patch 315).
   2026-12-30  New app Kitchen / BackStore with Manual (apps/store, migration 0113, applied to TEST; patch 310): lists New, Preparing, Ready and On my way; rings until a new order is answered; Accept, Decline, Ready, Assign a Team driver; a pickup is handed over with a proof photo and the customer's code. Run npm install after this change.
