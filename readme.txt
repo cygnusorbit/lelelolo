@@ -18,7 +18,7 @@ LAYOUT
   packages/discovery Look Around logic: search, filters, category counts, sorting, pin clustering
   packages/i18n      Languages and the apps' wording (language list, translator, phone-language rules; English and Thai stay built in)
   packages/db-tests  Security tests for the Supabase schema (run in an in-process Postgres)
-  supabase/migrations  SQL migrations, 0001 to 0113. 0002 needs PostGIS (not covered by automated tests)
+  supabase/migrations  SQL migrations, 0001 to 0114. 0002 needs PostGIS (not covered by automated tests)
   supabase/functions   Edge Functions (billing-checkout, billing-refund, billing-set-price, route-eta, send-push, stripe-webhook, translate-app-wording, translate-messages, translate-text) and _shared helpers
 
 SETUP
@@ -32,7 +32,7 @@ SETUP
   npm --workspace @lelelolo/web run dev        (website at http://localhost:3001; copy apps/web/.env.example to apps/web/.env.local first)
 
 TRYING IT AGAINST SUPABASE (TEST project only)
-  1. Run supabase/migrations in number order, 0001 to 0113 (0002 needs PostGIS). Migration 0106 drops the old Thai columns and is applied only when you decide.
+  1. Run supabase/migrations in number order, 0001 to 0114 (0002 needs PostGIS). Migration 0106 drops the old Thai columns and is applied only when you decide.
      supabase/setup/all_migrations.sql is built by scripts/build-supabase-setup.sh and may be out of date: rebuild it after new migrations.
   2. Insert one franchise (is_master false, for example "Bangkok") and, after signing in once with your phone, set your own profile to role 'master' in the SQL editor.
   3. On the website: Franchises and staff -> add franchise staff; Categories -> switch on "Request now" for urgent services; Rewards -> Set up coins, then add rules.
@@ -50,11 +50,18 @@ RULES
 
 CHANGELOG
   == Unreleased (goes into the next major push) ==
+  2026-12-31  Kitchen / BackStore in landscape: a list slides open and closed (not when the tablet is set to reduce motion) (patch 317).
+  2026-12-31  Kitchen / BackStore in landscape: tap a list's title to fold it into a narrow strip or open it. Empty lists fold by themselves, Declined is always folded; a folded list opens when another order arrives in it (patch 316).
+  2026-12-31  Kitchen / BackStore: new list Declined (migration 0114, patch 315, not yet applied to TEST): the orders the shop declined while they were New, for 24 hours, read only.
+  2026-12-31  Kitchen / BackStore: a tablet in landscape shows every list in its own column, also on smaller tablets (from 1000 points wide); a narrower screen keeps the tabs (patch 315).
+  2026-12-31  Fix: after signing out and in again, or after Leave shop, a back arrow stood next to the title Kitchen or BackStore (patch 315).
   2026-12-30  New app Kitchen / BackStore with Manual (apps/store, migration 0113, applied to TEST; patch 310): lists New, Preparing, Ready and On my way; rings until a new order is answered; Accept, Decline, Ready, Assign a Team driver; a pickup is handed over with a proof photo and the customer's code. Run npm install after this change.
   2026-12-30  Shop staff (migration 0113): the vendor invites a phone number on the Team screen (Invite shop staff, Pro); the person signs in to Kitchen / BackStore and taps Join shop. They see no prices or customer data, only the cash to collect on a pickup.
   2026-12-30  One more database test: Shop staff can hand over a pickup that the vendor already started (patch 311).
   2026-12-30  Website, Categories: new slide toggle Restaurant (on shows Kitchen, off shows BackStore).
   2026-12-30  The customer sees Ready on an order, gets a message when a pickup is ready, and sees the completion code to show at the counter; the driver gets a message when an order is ready.
+  2026-12-31  Fix: Kitchen / BackStore goes to Sign in after Sign out; it stayed on an empty Settings page (patch 314).
+  2026-12-31  Fix: when the sign-in code could not be sent, the apps said the code was wrong; they now say it could not be sent (patch 313).
   2026-12-30  An invitation that is no longer valid now says so in the apps (it showed a general error before).
 
   == 0.0.14 (released 2026-12-30) ==

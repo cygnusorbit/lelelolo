@@ -4,7 +4,7 @@ import { ID, as, errorOf, makeDb } from './harness';
 
 type Board = {
   shop_name: string; kitchen: boolean; is_vendor: boolean; drivers: { driver_id: string; open_jobs: number }[];
-  orders: { id: string; status: string; ready_at: string | null; fulfilment: string; driver_id: string | null; collect_minor: number | null; currency: string; items: { title: string; quantity: number; choices: string[] }[] }[];
+  orders: { id: string; status: string; ready_at: string | null; declined_at: string | null; fulfilment: string; driver_id: string | null; collect_minor: number | null; currency: string; items: { title: string; quantity: number; choices: string[] }[] }[];
 };
 let db: PGlite;
 let noodles: string;
@@ -147,7 +147,23 @@ describe('Working an order', () => {
     expect(await answer(mint, id, false)).toBeNull();
     expect(await statusOf(id)).toEqual({ status: 'cancelled', cancel_reason: 'vendor' });
     expect((await db.query('select 1 from vendor_strikes')).rows).toHaveLength(0);
+    expect((await board(mint))!.orders).toMatchObject([{ id, status: 'cancelled', collect_minor: null, items: [{ title: 'Noodles' }] }]); // the list Declined
+    expect((await board(mint))!.orders[0]!.declined_at).not.toBeNull();
     expect(await told(ID.vendorA)).toContain('order.cancelled');
+  });
+
+  it('Declined holds only orders declined while New, for 24 hours', async () => {
+    const mint = await staffOf(ID.vendorA, '+66812345678');
+    const [byVendor, byCustomer, afterAccepting] = [await place(), await place(), await place()];
+    await as(db, ID.vendorA, `update orders set status = 'cancelled' where id = '${byVendor}'`); // Decline in the vendor app
+    await as(db, ID.custA, `update orders set status = 'cancelled' where id = '${byCustomer}'`);
+    await answer(mint, afterAccepting, true);
+    await as(db, ID.vendorA, `update orders set status = 'cancelled' where id = '${afterAccepting}'`);
+    expect((await board(mint))!.orders.map((o) => o.id)).toEqual([byVendor]);
+    expect(await answer(mint, byVendor, true)).toContain('illegal order transition');
+    expect(await errorOf(db, ID.vendorA, `update orders set declined_at = null where id = '${byVendor}'`)).toContain('order details are fixed');
+    await su(`alter table orders disable trigger user; update orders set declined_at = now() - interval '25 hours' where id = '${byVendor}'; alter table orders enable trigger user`);
+    expect((await board(mint))!.orders).toEqual([]);
   });
 
   it('Ready and back to Preparing; only through the function; the pickup customer is told', async () => {

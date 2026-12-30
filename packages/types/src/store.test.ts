@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { orderStatusText, toOrderView, OrderRowSchema } from './orderView';
-import { minutesWaiting, storeListOf, StoreBoardRowSchema, toStoreBoard } from './store';
+import { isListOpen, minutesSince, storeListOf, StoreBoardRowSchema, toStoreBoard } from './store';
 import { showsCodeAtCounter } from './trust';
 
 const id = '11111111-1111-4111-8111-111111111111';
@@ -14,7 +14,21 @@ describe('Kitchen / BackStore lists', () => {
     const at = (status: Parameters<typeof storeListOf>[0]['status'], ready: boolean, fulfilment: 'pickup' | 'delivery') => storeListOf({ status, ready, fulfilment });
     expect([at('requested', false, 'delivery'), at('accepted', false, 'delivery'), at('accepted', true, 'delivery'), at('on_the_way', true, 'delivery'), at('arrived', false, 'delivery')])
       .toEqual(['new', 'preparing', 'ready', 'on_my_way', 'on_my_way']);
+    expect(at('cancelled', false, 'pickup')).toBe('declined');
     expect([at('accepted', true, 'pickup'), at('started', true, 'pickup')]).toEqual(['ready', 'ready']);
+  });
+
+  it('a list is open while it has orders; Declined is closed until tapped; a tap wins until something changes', () => {
+    expect([isListOpen('new', []), isListOpen('new', ['a']), isListOpen('declined', []), isListOpen('declined', ['a'])]).toEqual([false, true, false, false]);
+    const closed = { open: false, ids: ['a', 'b'] };
+    expect(isListOpen('new', ['a', 'b'], closed)).toBe(false);
+    expect(isListOpen('new', ['b'], closed)).toBe(false); // one left the list
+    expect(isListOpen('new', ['b', 'c'], closed)).toBe(true); // another order arrived, also when the number stays the same
+    expect(isListOpen('ready', [], { open: true, ids: [] })).toBe(true); // an empty list opened by hand
+    expect(isListOpen('ready', ['a'], { open: false, ids: [] })).toBe(true); // closed while empty, then an order came
+    expect(isListOpen('ready', [], { open: true, ids: ['a'] })).toBe(false); // it became empty
+    expect(isListOpen('declined', ['a', 'b'], { open: true, ids: ['a'] })).toBe(true);
+    expect(isListOpen('declined', ['a', 'b'], { open: false, ids: ['a'] })).toBe(false); // a declined order never opens it
   });
 
   it('reads the answer of the database, and null means no shop', () => {
@@ -24,8 +38,8 @@ describe('Kitchen / BackStore lists', () => {
       orders: [{ id, status: 'requested', created_at: '2026-12-30T10:00:00Z', ready_at: null, fulfilment: 'pickup', driver_id: null, collect_minor: 24000, currency: 'THB', items: [{ title: 'Noodles', quantity: 2, choices: ['Large', 'Egg'] }] }],
     }))!;
     expect(board).toMatchObject({ shopName: 'Noodle House', kitchen: true, isVendor: false, drivers: [{ openJobs: 2 }], orders: [{ list: 'new', collectMinor: 24000, items: [{ choices: 'Large, Egg' }] }] });
-    expect(minutesWaiting(board.orders[0]!, Date.parse('2026-12-30T10:07:59Z'))).toBe(7);
-    expect(minutesWaiting(board.orders[0]!, Date.parse('2026-12-30T09:59:00Z'))).toBe(0);
+    expect(minutesSince(board.orders[0]!.createdAtMs, Date.parse('2026-12-30T10:07:59Z'))).toBe(7);
+    expect(minutesSince(board.orders[0]!.createdAtMs, Date.parse('2026-12-30T09:59:00Z'))).toBe(0);
   });
 });
 

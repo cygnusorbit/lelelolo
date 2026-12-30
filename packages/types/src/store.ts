@@ -11,20 +11,20 @@ export const StoreBoardRowSchema = z.object({
   is_vendor: z.boolean(),
   drivers: z.array(z.object({ driver_id: z.string().uuid(), name: z.string().nullable(), phone: z.string().nullable(), open_jobs: z.number().int() })),
   orders: z.array(z.object({
-    id: z.string().uuid(), status: OrderStatusSchema, created_at: z.string(), ready_at: z.string().nullable(), fulfilment: z.enum(fulfilments),
+    id: z.string().uuid(), status: OrderStatusSchema, created_at: z.string(), ready_at: z.string().nullable(), declined_at: z.string().nullable().optional(), fulfilment: z.enum(fulfilments),
     driver_id: z.string().uuid().nullable(), collect_minor: z.number().int().nullable(), currency: z.string().length(3),
     items: z.array(z.object({ title: z.string(), quantity: z.number().int(), choices: z.array(z.string()) })),
   })),
 }).nullable();
 
-/** The four lists of the app, in the order an order goes through them. */
-export const storeLists = ['new', 'preparing', 'ready', 'on_my_way'] as const;
+/** The lists of the app: the four an order goes through, then the ones the shop declined in the last 24 hours (migration 0114). */
+export const storeLists = ['new', 'preparing', 'ready', 'on_my_way', 'declined'] as const;
 export type StoreList = (typeof storeLists)[number];
-export const storeListLabel: Readonly<Record<StoreList, TranslationKey>> = { new: 'store.new', preparing: 'store.preparing', ready: 'order.status.ready', on_my_way: 'action.onMyWay' };
+export const storeListLabel: Readonly<Record<StoreList, TranslationKey>> = { new: 'store.new', preparing: 'store.preparing', ready: 'order.status.ready', on_my_way: 'action.onMyWay', declined: 'store.declined' };
 
 export type StoreItemView = { title: string; quantity: number; choices: string };
 export type StoreOrderView = {
-  id: string; status: OrderStatus; list: StoreList; fulfilment: Fulfilment; createdAtMs: number;
+  id: string; status: OrderStatus; list: StoreList; fulfilment: Fulfilment; createdAtMs: number; declinedAtMs: number | null;
   driverId: string | null; collectMinor: number | null; currency: string; items: StoreItemView[];
 };
 export type StoreDriverView = { driverId: string; name: string | null; phone: string | null; openJobs: number };
@@ -33,6 +33,7 @@ export type StoreBoardView = { shopName: string; kitchen: boolean; isVendor: boo
 /** New until someone answers it, Preparing until it is marked Ready. A pickup stays in Ready until it is handed over; a delivery moves to On my way when it leaves. */
 export const storeListOf = (order: { status: OrderStatus; ready: boolean; fulfilment: Fulfilment }): StoreList => {
   if (order.status === 'requested') return 'new';
+  if (order.status === 'cancelled') return 'declined';
   if (order.status === 'accepted') return order.ready ? 'ready' : 'preparing';
   return order.fulfilment === 'pickup' ? 'ready' : 'on_my_way';
 };
@@ -42,13 +43,24 @@ export const toStoreBoard = (row: z.infer<typeof StoreBoardRowSchema>): StoreBoa
   drivers: row.drivers.map((d) => ({ driverId: d.driver_id, name: d.name, phone: d.phone, openJobs: d.open_jobs })),
   orders: row.orders.map((o) => ({
     id: o.id, status: o.status, list: storeListOf({ status: o.status, ready: o.ready_at !== null, fulfilment: o.fulfilment }), fulfilment: o.fulfilment,
-    createdAtMs: Date.parse(o.created_at), driverId: o.driver_id, collectMinor: o.collect_minor, currency: o.currency,
+    createdAtMs: Date.parse(o.created_at), declinedAtMs: o.declined_at ? Date.parse(o.declined_at) : null, driverId: o.driver_id, collectMinor: o.collect_minor, currency: o.currency,
     items: o.items.map((i) => ({ title: i.title, quantity: i.quantity, choices: i.choices.join(', ') })),
   })),
 });
 
-/** Whole minutes since the order was placed, never below zero (the tablet's clock may be behind). */
-export const minutesWaiting = (order: Pick<StoreOrderView, 'createdAtMs'>, nowMs: number): number => Math.max(0, Math.floor((nowMs - order.createdAtMs) / 60_000));
+/** What the person at the tablet chose for one list (tapping its title), and the orders that were in it at that moment. */
+export type ListTap = { open: boolean; ids: readonly string[] };
+/** Is a list open? By itself a list with orders is open, an empty one is closed, and Declined is always closed. A tap wins until the list
+ * becomes empty or stops being empty; a list closed by hand also opens again when another order arrives in it, so nobody misses it. */
+export const isListOpen = (list: StoreList, ids: readonly string[], tap?: ListTap): boolean => {
+  const byItself = list !== 'declined' && ids.length > 0;
+  if (!tap || (tap.ids.length === 0) !== (ids.length === 0)) return byItself;
+  if (tap.open || list === 'declined') return tap.open;
+  return ids.some((id) => !tap.ids.includes(id));
+};
+
+/** Whole minutes since a moment, never below zero (the tablet's clock may be behind). */
+export const minutesSince = (thenMs: number, nowMs: number): number => Math.max(0, Math.floor((nowMs - thenMs) / 60_000));
 
 // ----- Shop staff, for the vendor -----
 export const ShopStaffRowSchema = z.object({

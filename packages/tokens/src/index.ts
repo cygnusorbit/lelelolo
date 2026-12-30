@@ -231,7 +231,7 @@ export const minHitArea = 44;
 export const sizes = {
   avatar: 96, pin: 44, toggleTrackWidth: 48, toggleTrackHeight: 28, toggleKnob: 22, sliderThumb: 24, sliderTrack: 4, labelColumn: 64, photo: 200, borderThin: 1, borderThick: 2,
   tabIcon: 24, icon: 20, tile: 56, tileIcon: 26, serviceIcon: 40, railCard: 220, badge: 20, searchBar: 40, button: 56, buttonSmall: 32, chip: 36, listRow: 52, rowIcon: 36, phonePreview: 280, mapPoint: 24,
-  avatarSmall: 64, cardPhoto: 96, promoCard: 132, heroBanner: 160, sosButton: 128,
+  avatarSmall: 64, cardPhoto: 96, promoCard: 132, heroBanner: 160, sosButton: 128, orderColumn: 200,
   /** Widest a website page or dialog grows: sign-in form, narrow page, wide page, dialog. */
   pageForm: 420, pageNarrow: 560, pageWide: 760, pageDialog: 820,
 } as const;

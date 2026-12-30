@@ -37,6 +37,11 @@ describe('phone auth', () => {
     expect(await limited.sendCode('+66812345678')).toEqual({ ok: false, message: 'Too many tries. Please wait a minute and try again' });
     const bad = createPhoneAuth(fake({ verifyOtp: async () => ({ error: { message: 'Token has expired or is invalid' } }) }));
     expect(await bad.verifyCode('+66812345678', '000000')).toEqual({ ok: false, message: 'That code is not right or has expired. Request a new one' });
+    // What Supabase answers when the SMS service is not set up: nobody typed a code yet, so it must not say the code is wrong.
+    const noSms = createPhoneAuth(fake({ signInWithOtp: async () => ({ error: { message: 'Error sending confirmation OTP to provider: Authentication Error - invalid username', status: 422 } }) }));
+    expect(await noSms.sendCode('+66812345678')).toEqual({ ok: false, message: 'The code could not be sent. Please try again in a few minutes' });
+    const badPhone = createPhoneAuth(fake({ signInWithOtp: async () => ({ error: { message: 'Invalid phone number format (E.164 required)', status: 400 } }) }));
+    expect(await badPhone.sendCode('+66812345678')).toEqual({ ok: false, message: 'Check your phone number and try again' });
     const odd = createPhoneAuth(fake({ signOut: async () => ({ error: { message: 'pg connection reset by peer 10.0.0.5' } }) }));
     const r = await odd.signOut();
     expect(r).toEqual({ ok: false, message: 'Something went wrong. Please try again' });

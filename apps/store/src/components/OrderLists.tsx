@@ -3,21 +3,28 @@ import { useState } from 'react';
 import { ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, nativeText, sizes, spacing } from '@lelelolo/tokens';
-import { storeListLabel, storeLists, type StoreBoardView, type StoreList } from '@lelelolo/types';
-import { Chip, H2, Muted } from '@lelelolo/ui';
+import { isListOpen, storeListLabel, storeLists, type ListTap, type StoreBoardView, type StoreList } from '@lelelolo/types';
+import { Chip, Muted } from '@lelelolo/ui';
 import { useRing } from '../state/useRing';
+import { FoldingColumn } from './FoldingColumn';
 import { OrderCard } from './OrderCard';
 
-/** The four lists: side by side on a wide tablet, one at a time (picked with a chip) on a narrow screen. Rings while an order is New, and keeps the screen on. */
+/** The lists: a tablet in landscape shows each list in its own column, and tapping a title folds the column into a narrow strip or opens it (isListOpen says what happens by itself); a narrower screen shows one at a time, picked with a chip. Rings while an order is New, and keeps the screen on. */
 export const OrderLists = ({ board, error, reload }: { board: StoreBoardView; error: string | null; reload: () => Promise<void> }) => {
   const t = useT();
   useKeepAwake();
   const { width } = useWindowDimensions();
   const [shown, setShown] = useState<StoreList>('new');
+  const [taps, setTaps] = useState<Partial<Record<StoreList, ListTap>>>({});
   const ring = useRing(board.orders.some((o) => o.list === 'new'));
-  const wide = width >= sizes.railCard * storeLists.length;
+  const wide = width >= sizes.orderColumn * storeLists.length;
   const nowMs = Date.now();
   const inList = (list: StoreList) => board.orders.filter((o) => o.list === list);
+  const idsIn = (list: StoreList) => inList(list).map((o) => o.id);
+  const isOpen = (list: StoreList) => isListOpen(list, idsIn(list), taps[list]);
+  // The open lists share the room the folded strips leave.
+  const openCount = storeLists.filter(isOpen).length;
+  const openWidth = Math.min(sizes.pageForm, (width - sizes.button * (storeLists.length - openCount)) / Math.max(1, openCount));
   const title = (list: StoreList) => `${t(storeListLabel[list])} (${inList(list).length})`;
   const cards = (list: StoreList) => (inList(list).length === 0
     ? <Muted>{t('store.empty')}</Muted>
@@ -34,11 +41,11 @@ export const OrderLists = ({ board, error, reload }: { board: StoreBoardView; er
       {wide ? (
         <View style={{ flex: 1, flexDirection: 'row' }}>
           {storeLists.map((list) => (
-            <ScrollView key={list} style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.md, gap: spacing.md }}>
-              <H2>{title(list)}</H2>
+            <FoldingColumn key={list} title={title(list)} open={isOpen(list)} openWidth={openWidth} onToggle={() => setTaps((all) => ({ ...all, [list]: { open: !isOpen(list), ids: idsIn(list) } }))}>
               {cards(list)}
-            </ScrollView>
+            </FoldingColumn>
           ))}
+          {storeLists.some(isOpen) ? null : <View style={{ flex: 1, padding: spacing.lg }}><Muted>{t('store.empty')}</Muted></View>}
         </View>
       ) : (
         <ScrollView style={{ flex: 1 }} contentContainerStyle={{ padding: spacing.lg, gap: spacing.md }}>

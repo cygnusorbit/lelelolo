@@ -1,6 +1,6 @@
 import Constants from 'expo-constants';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Text } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { nativeText } from '@lelelolo/tokens';
@@ -19,12 +19,14 @@ export default function Settings() {
   const { data: board, error: loadError } = useLoaded(useMemo(() => (apis && signedIn ? apis.store.board : null), [apis, signedIn]));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Go back to the home screen under this one (it opens sign-in), so no second copy of it is stacked and no back arrow is left there.
+  useEffect(() => { if (status === 'signed_out') router.dismissTo('/'); }, [status, router]);
   const leave = async () => {
     if (!apis || !board || !(await confirmAction(t('store.leaveTitle'), t('store.leaveBody', { shop: board.shopName }), t('store.leave')))) return;
     setBusy(true); setError(null);
     const r = await apis.store.leave();
     setBusy(false);
-    if (r.ok) router.replace('/'); else setError(r.message);
+    if (r.ok) router.dismissTo('/'); else setError(r.message);
   };
   return (
     <Screen scroll>
