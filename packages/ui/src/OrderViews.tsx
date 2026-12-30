@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { labelMap, translate } from '@lelelolo/i18n';
 import { spacing, nativeText } from '@lelelolo/tokens';
-import { formatMoney, formatOrderTime, paymentLabel, statusLabel, type ExtraView, type OrderItemView, type OrderView, type RequestView } from '@lelelolo/types';
+import { formatMoney, formatOrderTime, orderStatusText, paymentLabel, type ExtraView, type OrderItemView, type OrderView, type RequestView } from '@lelelolo/types';
 import { Button } from './Button';
 import { Card } from './Card';
 import { H2, Muted } from './Typography';
@@ -10,10 +10,10 @@ import { H2, Muted } from './Typography';
 
 /** One row in an orders list (same for customers and vendors). */
 export const OrderListItem = ({ order, title, onPress }: { order: OrderView; title: string; onPress: () => void }) => (
-  <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${statusLabel[order.status]}`} onPress={onPress}>
+  <Pressable accessibilityRole="button" accessibilityLabel={`${title}, ${orderStatusText(order)}`} onPress={onPress}>
     <Card>
       <H2>{title}</H2>
-      <Text style={{ ...nativeText.body }}>{statusLabel[order.status]} · {formatMoney(order.totalMinor, order.currency)}</Text>
+      <Text style={{ ...nativeText.body }}>{orderStatusText(order)} · {formatMoney(order.totalMinor, order.currency)}</Text>
       <Muted>{formatOrderTime(order) ?? translate('order.noTimeBooked')} · {paymentLabel[order.paymentMethod]}</Muted>
     </Card>
   </Pressable>
@@ -49,7 +49,7 @@ const extraStatusLabel = labelMap({ proposed: 'extra.proposed', approved: 'extra
 export const OrderDetailView = ({ order, items, extras, extraActions, onShareId }: OrderDetailViewProps) => (
   <View style={{ gap: spacing.md }}>
     <Card>
-      <H2>{statusLabel[order.status]}</H2>
+      <H2>{orderStatusText(order)}</H2>
       <Muted>{formatOrderTime(order) ?? translate('order.noTimeBooked')}</Muted>
       <Muted>{translate('order.payWith', { method: paymentLabel[order.paymentMethod] })}</Muted>
       <Muted>{translate('order.bookingId', { id: bookingId(order.id) })}</Muted>

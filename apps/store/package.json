@@ -1,0 +1,41 @@
+{
+  "name": "@lelelolo/store",
+  "version": "0.0.14",
+  "private": true,
+  "main": "expo-router/entry",
+  "scripts": {
+    "dev": "expo start",
+    "typecheck": "tsc -p tsconfig.json",
+    "android": "expo run:android",
+    "ios": "expo run:ios"
+  },
+  "dependencies": {
+    "@expo/vector-icons": "^14.0.4",
+    "@lelelolo/i18n": "*",
+    "@lelelolo/supabase": "*",
+    "@lelelolo/tokens": "*",
+    "@lelelolo/types": "*",
+    "@lelelolo/ui": "*",
+    "@react-native-async-storage/async-storage": "1.23.1",
+    "expo": "~52.0.0",
+    "expo-av": "~15.0.2",
+    "expo-constants": "~17.0.8",
+    "expo-device": "~7.0.2",
+    "expo-font": "~13.0.4",
+    "expo-image-picker": "~16.0.3",
+    "expo-keep-awake": "~14.0.3",
+    "expo-linking": "~7.0.5",
+    "expo-notifications": "~0.29.13",
+    "expo-router": "~4.0.0",
+    "expo-status-bar": "~2.0.0",
+    "react": "18.3.1",
+    "react-native": "0.76.5",
+    "react-native-safe-area-context": "4.12.0",
+    "react-native-screens": "~4.4.0",
+    "react-native-url-polyfill": "^2.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "~18.3.12",
+    "typescript": "^5.6.0"
+  }
+}

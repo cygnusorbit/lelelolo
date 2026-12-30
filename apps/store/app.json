@@ -1,0 +1,39 @@
+{
+  "expo": {
+    "name": "Lelelolo Kitchen / BackStore",
+    "slug": "lelelolo-store",
+    "scheme": "lelelolo-store",
+    "version": "0.0.14",
+    "orientation": "default",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Lelelolo Kitchen / BackStore needs your photos so you can add a proof photo of an order.",
+          "cameraPermission": "Lelelolo Kitchen / BackStore needs the camera so you can take a proof photo when an order is picked up."
+        }
+      ],
+      [
+        "expo-av",
+        {
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "ios": {
+      "bundleIdentifier": "com.lelelolo.store",
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "en",
+        "CFBundleLocalizations": [
+          "en",
+          "th"
+        ]
+      },
+      "supportsTablet": true
+    },
+    "android": {
+      "package": "com.lelelolo.store"
+    }
+  }
+}

@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { spacing, nativeText } from '@lelelolo/tokens';
-import { statusLabel } from '@lelelolo/types';
+import { orderStatusText } from '@lelelolo/types';
 import { ActivityRow, Chip, EmptyState, Screen } from '@lelelolo/ui';
 import { useActivityRows } from '../src/state/useActivityRows';
 
@@ -34,7 +34,7 @@ export default function ActivityHistory() {
             title={r.title}
             amount={r.amount}
             when={r.when}
-            status={statusLabel[r.order.status]}
+            status={orderStatusText(r.order)}
             onPress={() => router.push({ pathname: '/orders/[id]', params: { id: r.order.id } })}
             rebookLabel={r.finished ? t('activity.rebook') : undefined}
             onRebook={() => router.push({ pathname: '/order/[vendorId]', params: { vendorId: r.order.vendorId, name: r.title } })}

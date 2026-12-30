@@ -59,7 +59,7 @@ Supabase MCP (connected to the test project only), GitHub MCP, Stripe MCP, Sentr
 - Contests with top-3 prizes, run by vendors, franchises or the platform, in Release 1.5.
 - Coins are part of a multi-token in-system currency: Master can add token types and set how many tokens equal one unit of each fiat currency. Tokens are closed-loop: spent only inside the app.
 - A simple affiliate program in Release 1.1, with manual monthly payouts.
-- Three products: a customer app and a vendor app (both mobile, with driver mode inside the vendor app for now), plus one website (admin, franchise dashboard, public shop pages), built from one shared codebase. A fourth, the Kitchen / BackStore app, was added on 2026-12-30.
+- Three products: a customer app and a vendor app (both mobile, with driver mode inside the vendor app for now), plus one website (admin, franchise dashboard, public shop pages), built from one shared codebase. A fourth, the Kitchen / BackStore app, was added on 2026-12-30 (apps/store).
 - Currency, language, time zone and the other basic settings belong to the Country and are built first, in Release 1 (decided 2026-12-16 by the user).
 
 ## 11. My calls (please check)

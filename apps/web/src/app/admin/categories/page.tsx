@@ -14,11 +14,11 @@ import { IonFontFace, IonIcon } from '../../../components/IonIcon';
 import { getClient } from '../../../lib/supabase';
 import { useAction, useLoad } from '../../../lib/useLoad';
 
-type Category = { id: string; group_name: string; name: string; instant_request: boolean; active: boolean; required_documents: string[]; disclaimer_en: string | null; icon: string | null; icon_path: string | null; group_id: string; sort_order: number; privacy_level: PrivacyLevel };
+type Category = { id: string; group_name: string; name: string; instant_request: boolean; is_restaurant: boolean; active: boolean; required_documents: string[]; disclaimer_en: string | null; icon: string | null; icon_path: string | null; group_id: string; sort_order: number; privacy_level: PrivacyLevel };
 
 export default function Categories() {
   const client = getClient();
-  const { data, error, loading, reload } = useLoad<Category[]>(async () => (client ? client.from('categories').select('id, group_name, name, icon, icon_path, group_id, sort_order, instant_request, active, required_documents, disclaimer_en, privacy_level').order('sort_order') : { data: null, error: { message: 'not connected' } }));
+  const { data, error, loading, reload } = useLoad<Category[]>(async () => (client ? client.from('categories').select('id, group_name, name, icon, icon_path, group_id, sort_order, instant_request, is_restaurant, active, required_documents, disclaimer_en, privacy_level').order('sort_order') : { data: null, error: { message: 'not connected' } }));
   const [moveMessage, setMoveMessage] = useState<string | null>(null);
   const { busy, message, run } = useAction();
   const [pick, setPick] = useState('');
@@ -108,7 +108,7 @@ export default function Categories() {
     const r = await client.rpc('save_category_order', { p_tree: treeToPayload(tree) });
     if (r.error) setMoveMessage(r.error.message); else refresh();
   };
-  const patch = (id: string, change: Partial<Pick<Category, 'instant_request' | 'active'>>) =>
+  const patch = (id: string, change: Partial<Pick<Category, 'instant_request' | 'is_restaurant' | 'active'>>) =>
     run(async () => (client ? client.from('categories').update(change).eq('id', id) : { error: { message: 'not connected' } }), 'Saved', reload);
 
   return (
@@ -116,12 +116,12 @@ export default function Categories() {
       <IonFontFace />
       {manage ? <CategoryManagerModal groups={groups.data ?? []} cats={data ?? []} onChanged={refresh} onClose={() => setManage(false)} /> : null}
       <Card title="Service categories" action={<Button label="Add group & category" onClick={() => setManage(true)} />}>
-        <Muted>"Request now" lets customers ask for this service and get offers within minutes. Turn it on only for urgent services such as plumbing or electrical. Hiding a category hides it from new shops and search.</Muted>
+        <Muted>"Request now" lets customers ask for this service and get offers within minutes. Turn it on only for urgent services such as plumbing or electrical. "Restaurant" decides the name of the order app for shops in this category: Kitchen when it is on, BackStore when it is off. Hiding a category hides it from new shops and search.</Muted>
         {error ? <Notice kind="error">{error}</Notice> : null}
         {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
         {moveMessage ? <Notice kind="error">{moveMessage}</Notice> : null}
         <Table
-          head={['Group', 'Category', 'Icon', 'Request now', 'Visible']}
+          head={['Group', 'Category', 'Icon', 'Request now', 'Restaurant', 'Visible']}
           empty="No categories yet."
           loading={loading}
           rows={(data ?? []).map((c) => [
@@ -131,6 +131,7 @@ export default function Categories() {
             c.name,
             <span key={`c${c.id}`} style={{ display: 'inline-flex', alignItems: 'center', gap: spacing.sm }}><IonIcon name={c.icon ?? guessCategoryIconName(c.name)} size={24} />{c.icon ?? 'Automatic'}</span>,
             <Switch key={`i${c.id}`} label={c.instant_request ? 'On' : 'Off'} value={c.instant_request} disabled={busy} onChange={(v) => { void patch(c.id, { instant_request: v }); }} />,
+            <Switch key={`r${c.id}`} label={c.is_restaurant ? 'On' : 'Off'} value={c.is_restaurant} disabled={busy} onChange={(v) => { void patch(c.id, { is_restaurant: v }); }} />,
             <Switch key={`a${c.id}`} label={c.active ? 'Shown' : 'Hidden'} value={c.active} disabled={busy} onChange={(v) => { void patch(c.id, { active: v }); }} />,
           ])}
         />

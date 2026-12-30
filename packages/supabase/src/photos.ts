@@ -50,6 +50,18 @@ export const createPhotosApi = (client: SupabaseClient, readFile: ReadFile = rea
       return ok(null);
     },
 
+    /** Kitchen / BackStore: a pickup is handed over with a proof photo and, when the customer shows it, their code (migration 0113). */
+    async handOver(orderId: string, uri: string, code: string): Promise<ApiResult<null>> {
+      const up = await upload(ORDER_PHOTO_BUCKET, orderId, uri);
+      if (!up.ok) return up;
+      const { error } = await client.rpc('store_hand_over', { p_order: orderId, p_photo: up.data, p_code: code.trim() === '' ? null : code.trim() });
+      if (error) {
+        void client.storage.from(ORDER_PHOTO_BUCKET).remove([up.data]); // do not leave an unrecorded file behind
+        return failed(error);
+      }
+      return ok(null);
+    },
+
     async listOrderPhotos(orderId: string): Promise<ApiResult<OrderPhoto[]>> {
       const { data, error } = await client.from('order_photos').select('id, order_id, kind, path, taken_at, lat, lng').eq('order_id', orderId).order('taken_at');
       if (error) return failed(error);

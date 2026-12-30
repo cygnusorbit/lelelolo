@@ -3,11 +3,12 @@ LELELOLO - nearby services marketplace
 Version: 0.0.14
 Design doc: docs/MASTER_PLAN.md (master copy; the claude.ai Project doc design/nearby-services-marketplace-design.md is a synced copy)
 Live status: docs/STATUS.md. Claude Code loads CLAUDE.md + both docs automatically each session. Check with: npm run docs:check
-Stack: Expo (customer + vendor apps), Supabase (Postgres, RLS), Next.js website (admin and franchise dashboard), TypeScript monorepo (npm workspaces + Turborepo).
+Stack: Expo (customer, vendor and Kitchen / BackStore apps), Supabase (Postgres, RLS), Next.js website (admin and franchise dashboard), TypeScript monorepo (npm workspaces + Turborepo).
 
 LAYOUT
   apps/customer      Customer app (Expo Router)
   apps/vendor        Vendor app, with Driver mode for the drivers of a Team (Expo Router)
+  apps/store         Kitchen / BackStore app for tablets: order lists, ring, Assign, pickup (Expo Router; bash scripts/dev-store-build.sh, port 8083)
   apps/web           Website (Next.js): sign-in, franchise dashboard, Master admin (needs apps/web/.env.local)
   packages/tokens    Design tokens (colours, spacing, text roles, text size/weight/font settings). Never hard-code these elsewhere.
   packages/types     Zod schemas + pure business rules (order state machine, privacy rounding, availability, rewards)
@@ -17,7 +18,7 @@ LAYOUT
   packages/discovery Look Around logic: search, filters, category counts, sorting, pin clustering
   packages/i18n      Languages and the apps' wording (language list, translator, phone-language rules; English and Thai stay built in)
   packages/db-tests  Security tests for the Supabase schema (run in an in-process Postgres)
-  supabase/migrations  SQL migrations, 0001 to 0112. 0002 needs PostGIS (not covered by automated tests)
+  supabase/migrations  SQL migrations, 0001 to 0113. 0002 needs PostGIS (not covered by automated tests)
   supabase/functions   Edge Functions (billing-checkout, billing-refund, billing-set-price, route-eta, send-push, stripe-webhook, translate-app-wording, translate-messages, translate-text) and _shared helpers
 
 SETUP
@@ -31,7 +32,7 @@ SETUP
   npm --workspace @lelelolo/web run dev        (website at http://localhost:3001; copy apps/web/.env.example to apps/web/.env.local first)
 
 TRYING IT AGAINST SUPABASE (TEST project only)
-  1. Run supabase/migrations in number order, 0001 to 0112 (0002 needs PostGIS). Migration 0106 drops the old Thai columns and is applied only when you decide.
+  1. Run supabase/migrations in number order, 0001 to 0113 (0002 needs PostGIS). Migration 0106 drops the old Thai columns and is applied only when you decide.
      supabase/setup/all_migrations.sql is built by scripts/build-supabase-setup.sh and may be out of date: rebuild it after new migrations.
   2. Insert one franchise (is_master false, for example "Bangkok") and, after signing in once with your phone, set your own profile to role 'master' in the SQL editor.
   3. On the website: Franchises and staff -> add franchise staff; Categories -> switch on "Request now" for urgent services; Rewards -> Set up coins, then add rules.
@@ -39,6 +40,7 @@ TRYING IT AGAINST SUPABASE (TEST project only)
   5. Idle vendors are set offline by function app.expire_idle_vendors(minutes). Migration 0006 schedules it with pg_cron if the extension exists; otherwise schedule it yourself (every minute, for example 20).
   6. Translations: on the website open Look and feel > Translation service, choose Claude or OpenAI and paste its key yourself (never in chat or in a file), then use Translate all on Message templates and App wording. Without a saved key the old Supabase secret ANTHROPIC_API_KEY still works for Claude.
   7. Currencies: on the website open Country settings, switch on the Currencies offered in each country and type each Exchange rate (only the US dollar has one at the start). In My franchise, Vendor rules, choose the default currency, the Delivery fee and what vendors may change.
+  8. Kitchen / BackStore: on the website open Categories and switch Restaurant on for food categories. In the vendor app open Team and press Invite shop staff with a phone number. Copy apps/vendor/.env to apps/store/.env, run npm install, build with bash scripts/dev-store-build.sh, sign in with that number and tap Join shop.
 
 RULES
   - Toggle-slide buttons, not check marks.
@@ -47,6 +49,14 @@ RULES
   - Update this changelog BEFORE every git push.
 
 CHANGELOG
+  == Unreleased (goes into the next major push) ==
+  2026-12-30  New app Kitchen / BackStore with Manual (apps/store, migration 0113, applied to TEST; patch 310): lists New, Preparing, Ready and On my way; rings until a new order is answered; Accept, Decline, Ready, Assign a Team driver; a pickup is handed over with a proof photo and the customer's code. Run npm install after this change.
+  2026-12-30  Shop staff (migration 0113): the vendor invites a phone number on the Team screen (Invite shop staff, Pro); the person signs in to Kitchen / BackStore and taps Join shop. They see no prices or customer data, only the cash to collect on a pickup.
+  2026-12-30  One more database test: Shop staff can hand over a pickup that the vendor already started (patch 311).
+  2026-12-30  Website, Categories: new slide toggle Restaurant (on shows Kitchen, off shows BackStore).
+  2026-12-30  The customer sees Ready on an order, gets a message when a pickup is ready, and sees the completion code to show at the counter; the driver gets a message when an order is ready.
+  2026-12-30  An invitation that is no longer valid now says so in the apps (it showed a general error before).
+
   == 0.0.14 (released 2026-12-30) ==
   2026-12-30  CLAUDE.md now has the same 25 rules, word for word, as the Project instructions on claude.ai; its dev test site, app and package lists were corrected (patch 309).
   2026-12-30  readme.txt above the changelog is current again (patch 307), and npm run docs:check now stops a push when its version, migrations, Edge Functions, apps or packages do not match the code; CLAUDE.md rule 6 extended, rule 25 added (patch 308).

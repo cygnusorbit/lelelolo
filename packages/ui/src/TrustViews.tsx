@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { colors, spacing, nativeText } from '@lelelolo/tokens';
-import { isCompletionCode, jobStarted, paymentStep, type OrderView, type Reliability } from '@lelelolo/types';
+import { isCompletionCode, jobStarted, showsCodeAtCounter, paymentStep, type OrderView, type Reliability } from '@lelelolo/types';
 import { Button } from './Button';
 import { Card } from './Card';
 import { confirmAction } from './confirm';
@@ -40,7 +40,8 @@ export const CompletionCard = ({ role, order, code, onConfirm }: { role: 'custom
   const t = useT();
   const { run, busy, error } = useRun();
   const [typed, setTyped] = useState('');
-  if (!jobStarted(order) || order.status === 'cancelled') return null;
+  const atCounter = role === 'customer' && showsCodeAtCounter(order);
+  if ((!jobStarted(order) && !atCounter) || order.status === 'cancelled') return null;
   // A finished order that was never confirmed has nothing left to confirm.
   if (order.status === 'done' && !order.completionConfirmed) return null;
   return (
@@ -51,8 +52,8 @@ export const CompletionCard = ({ role, order, code, onConfirm }: { role: 'custom
       ) : role === 'customer' ? (
         <>
           {code ? <Text accessibilityLabel={t('trust.code.title')} style={{ ...nativeText.h1, letterSpacing: spacing.sm }}>{code}</Text> : null}
-          <Note text={t('trust.code.help')} />
-          <Button label={t('trust.done.customer')} onPress={() => { void run(() => onConfirm()); }} disabled={busy} />
+          <Note text={t(atCounter ? 'trust.code.helpCounter' : 'trust.code.help')} />
+          {atCounter ? null : <Button label={t('trust.done.customer')} onPress={() => { void run(() => onConfirm()); }} disabled={busy} />}
         </>
       ) : (
         <>

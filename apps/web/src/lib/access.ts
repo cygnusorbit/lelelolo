@@ -1,4 +1,4 @@
-export type Role = 'master' | 'franchise' | 'vendor' | 'customer' | 'driver' | 'affiliate';
+export type Role = 'master' | 'franchise' | 'vendor' | 'customer' | 'driver' | 'affiliate' | 'shop_staff';
 /** master: the Master only. franchise: franchise pages (the Master opens them too). staff: pages every staff member has for themselves (Theme). */
 export type Area = 'master' | 'franchise' | 'staff';
 

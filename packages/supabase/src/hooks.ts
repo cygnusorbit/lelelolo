@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { translate, useLanguage } from '@lelelolo/i18n';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { emptyRatingStats, seedCategories, unreadCount, type NotificationView, type CategoryInfo, type RatingStats, MAX_CHAT_PHOTOS, noBeta, type BetaInfo, type MessageView, type OpenRequestView, type OrderView, type RequestOfferView, type RequestView, type HomeApp, type InboxItem, type WidgetSetting } from '@lelelolo/types';
+import { emptyRatingStats, seedCategories, unreadCount, type NotificationView, type ShopInviteView, type StoreBoardView, type CategoryInfo, type RatingStats, MAX_CHAT_PHOTOS, noBeta, type BetaInfo, type MessageView, type OpenRequestView, type OrderView, type RequestOfferView, type RequestView, type HomeApp, type InboxItem, type WidgetSetting } from '@lelelolo/types';
 import { createChatApi, type ChatApi, type ChatLive } from './chat';
 import { createShopApi, type ShopApi } from './shop';
 import { createOrdersApi, type OrderDetail, type OrdersApi } from './orders';
@@ -25,12 +25,14 @@ import { createAffiliateApi, type AffiliateApi } from './affiliate';
 import { createAccountApi, type AccountApi } from './account';
 import { createCampaignApi, type CampaignApi } from './campaigns';
 import { createTeamApi, type TeamApi } from './team';
+import { createStoreApi, type StoreApi } from './store';
 import { createReviewsApi, REVIEW_PAGE_SIZE, type ReviewItem, type ReviewQuery, type ReviewsApi } from './reviews';
 
-export type Apis = { orders: OrdersApi; chat: ChatApi; shop: ShopApi; requests: RequestsApi; photos: PhotosApi; tracking: TrackingApi; reviews: ReviewsApi; platform: PlatformApi; trust: TrustApi; shopFront: ShopFrontApi; delivery: DeliveryApi; rewards: RewardsApi; vouchers: VouchersApi; appearance: AppearanceApi; affiliate: AffiliateApi; account: AccountApi; campaigns: CampaignApi; verification: VerificationApi; earnings: EarningsApi; alerts: AlertsApi; beta: BetaApi; billing: BillingApi; translate: TranslateApi; team: TeamApi };
+export type Apis = { orders: OrdersApi; chat: ChatApi; shop: ShopApi; requests: RequestsApi; photos: PhotosApi; tracking: TrackingApi; reviews: ReviewsApi; platform: PlatformApi; trust: TrustApi; shopFront: ShopFrontApi; delivery: DeliveryApi; rewards: RewardsApi; vouchers: VouchersApi; appearance: AppearanceApi; affiliate: AffiliateApi; account: AccountApi; campaigns: CampaignApi; verification: VerificationApi; earnings: EarningsApi; alerts: AlertsApi; beta: BetaApi; billing: BillingApi; translate: TranslateApi; team: TeamApi; store: StoreApi };
 
 const REQUEST_POLL_MS = 4000;
 const OPEN_REQUESTS_POLL_MS = 8000;
+const STORE_POLL_MS = 5000;
 
 /** The data hooks both apps use. `client` is null while Supabase is not configured: hooks then stay empty. */
 export const createDataHooks = (getClient: () => SupabaseClient | null, getUserId: () => string | null) => {
@@ -39,7 +41,7 @@ export const createDataHooks = (getClient: () => SupabaseClient | null, getUserI
     // getUserId reads React context, so it may only run while rendering. The APIs ask for the user later (in an effect or a tap), so they read this copy.
     const userIdRef = useRef<string | null>(null);
     userIdRef.current = getUserId();
-    return useMemo(() => (client ? { orders: createOrdersApi(client), chat: createChatApi(client), shop: createShopApi(client), requests: createRequestsApi(client), photos: createPhotosApi(client), tracking: createTrackingApi(client), reviews: createReviewsApi(client), platform: createPlatformApi(client), trust: createTrustApi(client), shopFront: createShopFrontApi(client), delivery: createDeliveryApi(client), rewards: createRewardsApi(client), vouchers: createVouchersApi(client, () => userIdRef.current), appearance: createAppearanceApi(client), affiliate: createAffiliateApi(client), account: createAccountApi(client, () => userIdRef.current), campaigns: createCampaignApi(client), verification: createVerificationApi(client), earnings: createEarningsApi(client), alerts: createAlertsApi(client), beta: createBetaApi(client, () => userIdRef.current), billing: createBillingApi(client), translate: createTranslateApi(client), team: createTeamApi(client) } : null), [client]);
+    return useMemo(() => (client ? { orders: createOrdersApi(client), chat: createChatApi(client), shop: createShopApi(client), requests: createRequestsApi(client), photos: createPhotosApi(client), tracking: createTrackingApi(client), reviews: createReviewsApi(client), platform: createPlatformApi(client), trust: createTrustApi(client), shopFront: createShopFrontApi(client), delivery: createDeliveryApi(client), rewards: createRewardsApi(client), vouchers: createVouchersApi(client, () => userIdRef.current), appearance: createAppearanceApi(client), affiliate: createAffiliateApi(client), account: createAccountApi(client, () => userIdRef.current), campaigns: createCampaignApi(client), verification: createVerificationApi(client), earnings: createEarningsApi(client), alerts: createAlertsApi(client), beta: createBetaApi(client, () => userIdRef.current), billing: createBillingApi(client), translate: createTranslateApi(client), team: createTeamApi(client), store: createStoreApi(client) } : null), [client]);
   };
 
   /** A shop's public reviews with its numbers. Changing sort or filters starts again from the first page; late answers from an older choice are ignored. */
@@ -380,5 +382,37 @@ export const createDataHooks = (getClient: () => SupabaseClient | null, getUserI
     return settings;
   };
 
-  return { useApis, useNotifications, useVendorReviews, useShopReviews, useOrders, useOrderDetail, useChat, useBetaInfo, useCategories, useRequest, useMyRequests, useOpenRequests, useVendorLocation, useOrderPhotos, useInbox, useHomeWidgets };
+  /**
+   * Kitchen / BackStore: the shop's order lists, asked again every few seconds (Shop staff cannot read the orders table, so there is no live channel).
+   * `board` is undefined until the first answer and null when this person has no shop to work for; then `invites` holds the shops that invited them. The last good lists stay when a request fails.
+   */
+  const useStoreBoard = () => {
+    const apis = useApis();
+    const userId = getUserId();
+    const [board, setBoard] = useState<StoreBoardView | null | undefined>(undefined);
+    const [invites, setInvites] = useState<ShopInviteView[]>([]);
+    const [error, setError] = useState<string | null>(null);
+    const latest = useRef(0);
+    const reload = useCallback(async () => {
+      if (!apis || !userId) return;
+      const mine = ++latest.current;
+      const r = await apis.store.board();
+      const forMe = r.ok && r.data === null ? await apis.store.invitesForMe() : null;
+      if (mine !== latest.current) return;
+      if (!r.ok) { setError(r.message); return; }
+      setBoard(r.data);
+      setInvites(forMe?.ok ? forMe.data : []);
+      setError(forMe && !forMe.ok ? forMe.message : null);
+    }, [apis, userId]);
+    useEffect(() => {
+      latest.current += 1;
+      setBoard(undefined); setInvites([]); setError(null);
+      void reload();
+      const timer = setInterval(() => { void reload(); }, STORE_POLL_MS);
+      return () => clearInterval(timer);
+    }, [reload]);
+    return { board, invites, error, reload };
+  };
+
+  return { useApis, useStoreBoard, useNotifications, useVendorReviews, useShopReviews, useOrders, useOrderDetail, useChat, useBetaInfo, useCategories, useRequest, useMyRequests, useOpenRequests, useVendorLocation, useOrderPhotos, useInbox, useHomeWidgets };
 };

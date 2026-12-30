@@ -11,10 +11,10 @@ from pathlib import Path
 ROOT = Path(os.environ.get("LELELOLO_ROOT") or Path(__file__).resolve().parent.parent).resolve()
 
 SCAN = [
-    "apps/web/src", "apps/customer/app", "apps/customer/src", "apps/vendor/app", "apps/vendor/src",
+    "apps/web/src", "apps/customer/app", "apps/customer/src", "apps/vendor/app", "apps/vendor/src", "apps/store/app", "apps/store/src",
     "packages/ui/src", "packages/types/src", "packages/supabase/src", "packages/discovery/src", "packages/vendor-core/src",
     "packages/i18n/src", "packages/tokens/src", "supabase/functions",
-    "apps/customer/app.json", "apps/vendor/app.json", "docs/STATUS.md",
+    "apps/customer/app.json", "apps/vendor/app.json", "apps/store/app.json", "docs/STATUS.md",
 ]
 SUFFIXES = {".ts", ".tsx", ".json", ".md"}
 EXCLUDE = ("/node_modules/", "/.next/", "/ios/", "/android/", "/dist/", "ionicons.generated", "messages/th.ts", ".test.")

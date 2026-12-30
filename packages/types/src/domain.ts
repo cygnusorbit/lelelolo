@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const roles = ['master', 'franchise', 'vendor', 'customer', 'driver', 'affiliate'] as const;
+export const roles = ['master', 'franchise', 'vendor', 'customer', 'driver', 'affiliate', 'shop_staff'] as const;
 export const RoleSchema = z.enum(roles);
 export type Role = z.infer<typeof RoleSchema>;
 

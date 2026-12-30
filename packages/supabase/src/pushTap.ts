@@ -11,6 +11,7 @@ const idOf = (value: unknown): string | null => (typeof value === 'string' && UU
  */
 export const notificationTarget = (app: PushApp, data: unknown): string | null => {
   if (typeof data !== 'object' || data === null) return null;
+  if (app === 'store') return '/'; // Kitchen / BackStore has one screen: its order lists
   const d = data as Record<string, unknown>;
   const conversation = idOf(d['conversationId']);
   if (conversation) return `/chat/${conversation}`;

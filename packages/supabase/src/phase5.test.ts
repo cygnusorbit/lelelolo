@@ -87,6 +87,16 @@ describe('photos api', () => {
     expect(r.ok).toBe(false);
     expect(b.remove).toHaveBeenCalledTimes(1);
   });
+  it('hands over a pickup with the photo and the code, and removes the photo again when the code is wrong', async () => {
+    const good = bucket(); const done = fake({ data: null, error: null }, good);
+    expect((await createPhotosApi(done.client, async () => new ArrayBuffer(10)).handOver(ID, 'x', ' ')).ok).toBe(true);
+    expect(done.spy).toHaveBeenCalledWith('rpc', 'store_hand_over', expect.objectContaining({ p_order: ID, p_code: null, p_photo: expect.stringMatching(`^${ID}/`) }));
+    const bad = bucket();
+    const r = await createPhotosApi(fake({ error: { message: 'wrong code' } }, bad).client, async () => new ArrayBuffer(10)).handOver(ID, 'x', '1234');
+    expect(r.ok).toBe(false);
+    expect(good.remove).not.toHaveBeenCalled();
+    expect(bad.remove).toHaveBeenCalledTimes(1);
+  });
   it('reports a readable message when the file cannot be read', async () => {
     const { client } = fake({}, bucket());
     const r = await createPhotosApi(client, async () => { throw new Error('nope'); }).uploadChatPhoto(ID, 'x');

@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { sizes, spacing, nativeText } from '@lelelolo/tokens';
-import { statusLabel, type Progress } from '@lelelolo/types';
+import { orderStatusText, type Progress } from '@lelelolo/types';
 import { ActivityRow, EmptyState, PillButton, Screen, ShortcutCard } from '@lelelolo/ui';
 import { useActivityRows } from '../../src/state/useActivityRows';
 import { useApis } from '../../src/state/session';
@@ -53,7 +53,7 @@ export default function Activity() {
               title={r.title}
               amount={r.amount}
               when={r.when}
-              status={statusLabel[r.order.status]}
+              status={orderStatusText(r.order)}
               onPress={() => router.push({ pathname: '/orders/[id]', params: { id: r.order.id } })}
               rebookLabel={r.finished ? t('activity.rebook') : undefined}
               onRebook={() => router.push({ pathname: '/order/[vendorId]', params: { vendorId: r.order.vendorId, name: r.title } })}

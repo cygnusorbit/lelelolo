@@ -5,6 +5,7 @@ import { useT } from '@lelelolo/i18n';
 import { nativeText, spacing } from '@lelelolo/tokens';
 import { partnerAppTeamUrl, teamInviteLink, teamMemberLabel, teamPhoneProblem, type MyTeamView } from '@lelelolo/types';
 import { Button, Card, QrCode, Screen, SectionHeader, TextField, confirmAction } from '@lelelolo/ui';
+import { ShopStaff } from '../src/components/ShopStaff';
 import { useApis } from '../src/state/AuthProvider';
 
 const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL;
@@ -93,6 +94,8 @@ export default function Team() {
           <Button label={t('team.remove')} variant="secondary" disabled={busy} onPress={() => { void remove(m.driverId, teamMemberLabel(m)); }} />
         </Card>
       ))}
+
+      <ShopStaff />
     </Screen>
   );
 }

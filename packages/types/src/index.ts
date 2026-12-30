@@ -42,4 +42,5 @@ export * from './translations';
 export * from './contentTexts';
 export * from './team';
 export * from './orderPeople';
+export * from './store';
 export * from './nameCard';

@@ -4,6 +4,7 @@ import { formatLocalDateTime, utcOffsetMinutes } from './booking';
 import { activeTimeZone } from './countrySettings';
 import { PaymentMethodSchema } from './domain';
 import { OrderStatusSchema, canTransition, type OrderStatus } from './orders';
+import { fulfilments, type Fulfilment } from './shopfront';
 
 // ----- Rows as the database returns them (snake_case), validated before the apps use them -----
 export const OrderRowSchema = z.object({
@@ -31,6 +32,9 @@ export const OrderRowSchema = z.object({
   customer_paid_confirmed_at: z.string().nullable().optional(),
   // Phase 36 (migration 0048). Optional so rows from an older database still read.
   assigned_driver: z.string().uuid().nullable().optional(),
+  // Kitchen / BackStore (migration 0113) and how the order reaches the customer. Optional so rows from an older database still read.
+  ready_at: z.string().nullable().optional(),
+  fulfilment: z.enum(fulfilments).optional(),
   franchises: z.object({ timezone: z.string() }).nullable().optional(), // from select('*, franchises(timezone)')
 });
 export const OrderItemRowSchema = z.object({
@@ -69,6 +73,9 @@ export type OrderView = {
   vendorMarkedPaid: boolean; paymentConfirmed: boolean;
   /** The Team driver the vendor assigned, or null when the vendor does the job. */
   assignedDriverId: string | null;
+  /** Accepted and marked Ready in Kitchen / BackStore. */
+  ready: boolean;
+  fulfilment: Fulfilment | null;
 };
 export type OrderItemView = { id: string; orderId: string; title: string; priceMinor: number; quantity: number; choices: string };
 export type ExtraView = { id: string; orderId: string; description: string; amountMinor: number; status: (typeof extraStatuses)[number]; createdAtMs: number };
@@ -91,6 +98,7 @@ export const toOrderView = (row: z.infer<typeof OrderRowSchema>): OrderView => (
   completionMethod: row.completion_method === 'code' || row.completion_method === 'customer' ? row.completion_method : null,
   vendorMarkedPaid: (row.vendor_paid_at ?? null) !== null, paymentConfirmed: (row.customer_paid_confirmed_at ?? null) !== null,
   assignedDriverId: row.assigned_driver ?? null,
+  ready: row.status === 'accepted' && (row.ready_at ?? null) !== null, fulfilment: row.fulfilment ?? null,
 });
 export const toItemView = (row: z.infer<typeof OrderItemRowSchema>): OrderItemView => ({ id: row.id, orderId: row.order_id, title: row.title, priceMinor: row.price_minor, quantity: row.quantity, choices: (row.choices ?? []).map((c) => c.title).join(', ') });
 export const toExtraView = (row: z.infer<typeof ExtraRowSchema>): ExtraView => ({ id: row.id, orderId: row.order_id, description: row.description, amountMinor: row.amount_minor, status: row.status, createdAtMs: ms(row.created_at) });
@@ -101,6 +109,8 @@ export const statusLabel: Readonly<Record<OrderStatus, string>> = labelMap({
   requested: 'order.status.requested', accepted: 'order.status.accepted', on_the_way: 'order.status.on_the_way', arrived: 'order.status.arrived',
   started: 'order.status.started', done: 'order.status.done', cancelled: 'order.status.cancelled',
 });
+/** The status people read: an accepted order that Kitchen / BackStore marked Ready says Ready. */
+export const orderStatusText = (order: Pick<OrderView, 'status' | 'ready'>): string => (order.ready ? translate('order.status.ready') : statusLabel[order.status]);
 export const paymentLabel = labelMap({ cash: 'pay.cash', bank_transfer: 'pay.bank_transfer', promptpay: 'pay.promptpay' });
 
 /** The six things the database can say are missing before a shop can be approved, as message keys. */
@@ -303,6 +313,9 @@ export const friendlyOrderError = (message: string): string => {
     [/say why the document was rejected/i, 'err.docReason'],
     [/image kind is not allowed/i, 'err.imageKind'],
     [/this is a Pro feature/i, 'err.proFeature'],
+    [/this account cannot join a shop|already has a shop, so it cannot join another|already work for a shop/i, 'err.cannotJoinShop'],
+    [/shop staff list .*is full/i, 'err.staffFull'],
+    [/invitation is not valid any more|invitation not found/i, 'err.inviteGone'],
     [/not your customer yet/i, 'err.notCustomer'],
     [/reminded this person recently/i, 'err.remindedRecently'],
     [/this person cannot be reminded/i, 'err.cannotRemind'],

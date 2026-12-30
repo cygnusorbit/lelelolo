@@ -15,6 +15,9 @@ export const canReportNoShow = (order: OrderView, nowMs: number, graceMinutes: n
 /** Whether the job is at a point where it can be confirmed or paid for. */
 export const jobStarted = (order: OrderView): boolean => order.status === 'started' || order.status === 'done';
 
+/** A pickup that is Ready: the customer shows the code at the counter, but cannot confirm the job yet. */
+export const showsCodeAtCounter = (order: OrderView): boolean => order.ready && order.fulfilment === 'pickup';
+
 export type PaymentStep = 'none' | 'vendorMarks' | 'customerConfirms' | 'settled';
 export const paymentStep = (order: OrderView): PaymentStep => {
   if (!jobStarted(order)) return 'none';

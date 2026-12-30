@@ -10,7 +10,7 @@ const slots = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]!).sor
 describe('message templates are seeded', () => {
   it('every template has an English and a Thai text with the same {values}', async () => {
     const { rows } = await su(`select m.key, m.title_en, m.body_en, t.title as title_th, t.body as body_th from message_templates m left join message_template_texts t on t.key = m.key and t.language_code = 'th' order by m.key`);
-    expect(rows.length).toBe(50);
+    expect(rows.length).toBe(53);
     for (const r of rows) {
       expect(r.title_th, r.key).toBeTruthy();
       expect(slots(`${r.title_th} ${r.body_th}`), r.key).toBe(slots(`${r.title_en} ${r.body_en}`));
