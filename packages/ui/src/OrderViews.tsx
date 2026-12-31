@@ -30,6 +30,15 @@ export const RequestListItem = ({ request, title, statusText, onPress }: { reque
   </Pressable>
 );
 
+/** The Address details of a delivery, to read (vendor and driver; the customer once they can no longer change). Undefined while loading shows nothing. */
+export const AddressDetailsCard = ({ details, error }: { details: string | null | undefined; error?: string | null }) => (details === undefined && !error ? null : (
+  <Card>
+    <H2>{translate('addr.title')}</H2>
+    {error ? <Text accessibilityLiveRegion="polite" style={{ ...nativeText.error }}>{error}</Text>
+      : details ? <Text selectable style={{ ...nativeText.body }}>{details}</Text> : <Muted>{translate('addr.none')}</Muted>}
+  </Card>
+));
+
 export type OrderDetailViewProps = {
   order: OrderView;
   items: readonly OrderItemView[];

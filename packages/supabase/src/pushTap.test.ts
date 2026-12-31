@@ -18,6 +18,8 @@ describe('notificationTarget', () => {
     expect(notificationTarget('customer', { requestId: A })).toBe(`/request/${A}`);
     expect(notificationTarget('vendor', { requestId: A })).toBe('/requests');
     expect(notificationTarget('store', { orderId: B })).toBe('/'); // Kitchen / BackStore has one screen
+    expect(notificationTarget('driver', { orderId: B })).toBe(`/orders/${B}`); // the Driver app has only jobs
+    expect(notificationTarget('driver', { conversationId: B, requestId: B })).toBeNull();
     expect(notificationTarget('vendor', { requestId: 'x; drop table' })).toBeNull();
     expect(notificationTarget('vendor', { screen: 'team' })).toBe('/team');
     expect(notificationTarget('customer', { screen: 'team' })).toBeNull();

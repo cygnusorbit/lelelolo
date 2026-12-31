@@ -31,7 +31,7 @@ export const useStyleScope = (area: 'platform' | 'franchise'): StyleScope => {
   let blocked: ReactNode = null;
   if (list.loading) blocked = <Notice kind="info">Loading…</Notice>;
   else if (list.error) blocked = <Notice kind="error">{list.error}</Notice>;
-  else if (role === 'master' && whiteLabel.length === 0) blocked = <Notice kind="info">No franchise is on the white-label plan yet. Standard franchises use the platform colours and widgets (Master: Appearance and Home widgets).</Notice>;
+  else if (role === 'master' && whiteLabel.length === 0) blocked = <Notice kind="info">No franchise is on the white-label plan yet. Standard franchises use the platform colours and widgets (Master: Appearance).</Notice>;
   else if (current && current.plan !== 'white_label') blocked = <Notice kind="info">Your franchise uses the platform colours and widgets. Franchises on the white-label plan can set their own.</Notice>;
   return { ready: blocked === null && franchiseId !== null, franchiseId, label: current?.name ?? '', picker, blocked };
 };

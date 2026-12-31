@@ -7,6 +7,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from _patchlib import Patch
 
 p = Patch('317_sliding_lists')
+p.superseded_if('apps/store/src/components/OrderLists.tsx', 'listLook', '319')
 
 p.create('apps/store/src/components/FoldingColumn.tsx', '''import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Pressable, ScrollView, Text, View } from 'react-native';

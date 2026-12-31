@@ -4,7 +4,7 @@ import { AppState } from 'react-native';
 import { shopPayload, type ShopCurrency } from '@lelelolo/supabase';
 import { isBlankShop, type OfferDraft, type VendorAction, type VendorState } from '@lelelolo/vendor-core';
 import { useApis, useAuth } from './AuthProvider';
-import { useDriverMode, useDriverModeLoader } from './driverMode';
+import { useIsDriver, useIsDriverLoader } from './isDriver';
 
 const SAVE_DELAY_MS = 1500;
 const STATUS_POLL_MS = 30_000;
@@ -43,9 +43,9 @@ const drafts = (s: VendorState): readonly OfferDraft[] => s.offers.filter((o) =>
 export const useShopSync = (state: VendorState, dispatch: (a: VendorAction) => void, ready: boolean): ShopSync => {
   const { status, userId } = useAuth();
   const apis = useApis();
-  useDriverModeLoader();
-  const driverMode = useDriverMode(); // null = not a driver. A driver has no shop of their own, so nothing is saved for them.
-  const enabled = status === 'signed_in' && apis !== null && userId !== null && driverMode === null;
+  useIsDriverLoader();
+  const isDriver = useIsDriver(); // undefined = not known yet. A driver has no shop of their own, so nothing is saved for them.
+  const enabled = status === 'signed_in' && apis !== null && userId !== null && isDriver === false;
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [shopCurrency, setShopCurrency] = useState<ShopCurrency | null>(null);

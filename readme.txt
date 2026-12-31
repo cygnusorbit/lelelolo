@@ -3,14 +3,15 @@ LELELOLO - nearby services marketplace
 Version: 0.0.14
 Design doc: docs/MASTER_PLAN.md (master copy; the claude.ai Project doc design/nearby-services-marketplace-design.md is a synced copy)
 Live status: docs/STATUS.md. Claude Code loads CLAUDE.md + both docs automatically each session. Check with: npm run docs:check
-Stack: Expo (customer, vendor and Kitchen / BackStore apps), Supabase (Postgres, RLS), Next.js website (admin and franchise dashboard), TypeScript monorepo (npm workspaces + Turborepo).
+Stack: Expo (customer, vendor, Driver and Kitchen / BackStore apps), Supabase (Postgres, RLS), Next.js website (admin and franchise dashboard), TypeScript monorepo (npm workspaces + Turborepo).
 
 LAYOUT
   apps/customer      Customer app (Expo Router)
-  apps/vendor        Vendor app, with Driver mode for the drivers of a Team (Expo Router)
+  apps/vendor        Vendor app (Expo Router)
+  apps/driver        Driver app for the drivers of a Team: Join Team, jobs, live pin, photos, code (Expo Router; bash scripts/dev-driver-build.sh, port 8084)
   apps/store         Kitchen / BackStore app for tablets: order lists, ring, Assign, pickup (Expo Router; bash scripts/dev-store-build.sh, port 8083)
   apps/web           Website (Next.js): sign-in, franchise dashboard, Master admin (needs apps/web/.env.local)
-  packages/tokens    Design tokens (colours, spacing, text roles, text size/weight/font settings). Never hard-code these elsewhere.
+  packages/tokens    Design tokens (colours, spacing, text roles, text and look settings: corners, shadow, icons). Never hard-code these elsewhere.
   packages/types     Zod schemas + pure business rules (order state machine, privacy rounding, availability, rewards)
   packages/ui        Shared components (ToggleSwitch replaces check marks everywhere, Button, text components H1 H2 H3 Body Muted Label Caption, theme and font loading)
   packages/vendor-core Vendor rules: phone, money, schedule, publish checks, shop state reducer
@@ -18,7 +19,7 @@ LAYOUT
   packages/discovery Look Around logic: search, filters, category counts, sorting, pin clustering
   packages/i18n      Languages and the apps' wording (language list, translator, phone-language rules; English and Thai stay built in)
   packages/db-tests  Security tests for the Supabase schema (run in an in-process Postgres)
-  supabase/migrations  SQL migrations, 0001 to 0114. 0002 needs PostGIS (not covered by automated tests)
+  supabase/migrations  SQL migrations, 0001 to 0119. 0002 needs PostGIS (not covered by automated tests)
   supabase/functions   Edge Functions (billing-checkout, billing-refund, billing-set-price, route-eta, send-push, stripe-webhook, translate-app-wording, translate-messages, translate-text) and _shared helpers
 
 SETUP
@@ -32,7 +33,7 @@ SETUP
   npm --workspace @lelelolo/web run dev        (website at http://localhost:3001; copy apps/web/.env.example to apps/web/.env.local first)
 
 TRYING IT AGAINST SUPABASE (TEST project only)
-  1. Run supabase/migrations in number order, 0001 to 0114 (0002 needs PostGIS). Migration 0106 drops the old Thai columns and is applied only when you decide.
+  1. Run supabase/migrations in number order, 0001 to 0119 (0002 needs PostGIS). Migration 0106 drops the old Thai columns and is applied only when you decide.
      supabase/setup/all_migrations.sql is built by scripts/build-supabase-setup.sh and may be out of date: rebuild it after new migrations.
   2. Insert one franchise (is_master false, for example "Bangkok") and, after signing in once with your phone, set your own profile to role 'master' in the SQL editor.
   3. On the website: Franchises and staff -> add franchise staff; Categories -> switch on "Request now" for urgent services; Rewards -> Set up coins, then add rules.
@@ -41,6 +42,7 @@ TRYING IT AGAINST SUPABASE (TEST project only)
   6. Translations: on the website open Look and feel > Translation service, choose Claude or OpenAI and paste its key yourself (never in chat or in a file), then use Translate all on Message templates and App wording. Without a saved key the old Supabase secret ANTHROPIC_API_KEY still works for Claude.
   7. Currencies: on the website open Country settings, switch on the Currencies offered in each country and type each Exchange rate (only the US dollar has one at the start). In My franchise, Vendor rules, choose the default currency, the Delivery fee and what vendors may change.
   8. Kitchen / BackStore: on the website open Categories and switch Restaurant on for food categories. In the vendor app open Team and press Invite shop staff with a phone number. Copy apps/vendor/.env to apps/store/.env, run npm install, build with bash scripts/dev-store-build.sh, sign in with that number and tap Join shop.
+  9. Driver app: copy apps/vendor/.env to apps/driver/.env, run npm install, build with bash scripts/dev-driver-build.sh. In the vendor app open Team and press Invite a driver with a phone number; sign in to the Driver app with it and tap Join Team. Give the driver an order with Assign (Kitchen / BackStore or vendor app).
 
 RULES
   - Toggle-slide buttons, not check marks.
@@ -50,6 +52,19 @@ RULES
 
 CHANGELOG
   == Unreleased (goes into the next major push) ==
+  2026-12-31  Home of the customer and vendor apps: the clock stays readable while scrolling. Customer app, Rewards: a visitor is asked to sign in; the tab was blank (patch 334). Messages and Offers list the promos of the country a visitor picked, like Home (patch 335).
+  2026-12-31  Address details (patch 333, migration 0119, not yet applied to TEST): on a delivery the customer writes the building, floor and a note for the driver, when ordering or on the order page until the order is On my way. The vendor sees them after accepting, the assigned driver sees them in the Driver app. First step towards Lalamove (docs/superpowers).
+  2026-12-31  Customer app, found in the Simulator (patch 331, migration 0118, applied to TEST): a visitor's offers, Service badges and Sponsored vendors follow the country on the Country button; an offer without a photo shows its service's picture; the tabs change colour with the country; one shop with damaged opening hours no longer makes the app show the built-in sample shops.
+  2026-12-31  Build scripts of the four apps refresh the iOS packages before building, so a build no longer stops after npm install moved a package (patch 330).
+  2026-12-31  New look (patch 329, migrations 0116 and 0117, applied to TEST). Website, Appearance: tabs Home sections (was the Home widgets page), Pictures and icons, Colours, Text and Boxes (Corners, Shadow, Card lines, Button height, Spacing), for Everyone, one Country or a white-label franchise. All four apps follow these settings when they open. Default look: square corners, deep teal, no round fields or buttons.
+  2026-12-31  Customer Home: Country button in the header, a Country banner that changes with the country, drawn service pictures (an uploaded Category icon still wins), an Offers row and picture cards. Guests now see promos made for their country. Promos: new field Banner background.
+  2026-12-31  New app: Driver app (apps/driver, patch 328, migration 0115 applied to TEST): the driver screens of the vendor app have their own app: Join Team, Your jobs, On my way with the live pin, photos, the customer's code, Safety Centre, Account. Run npm install after this change.
+  2026-12-31  The vendor app has no Driver mode any more; someone who signs in there with a driver's phone number is sent to the Driver app. Team invitations (QR code, link, website page) open the Driver app.
+  2026-12-31  Kitchen / BackStore: a big number on each New and Preparing order shows its place in the queue; it moves up when an order before it is Ready. Orders placed at the same moment no longer swap places (patch 325).
+  2026-12-31  Kitchen / BackStore in landscape: button Close Empty Tab beside Settings folds the empty lists that were opened by hand (patches 323 and 324).
+  2026-12-31  Kitchen / BackStore: slide toggle New order alarm at the top left turns the sound and vibration for New orders off; opening the app again turns it back on (patch 322). It shows a bell in place of the words, crossed out when off (patch 326). The count of a list stands beside its title (patch 327).
+  2026-12-31  Kitchen / BackStore: each list has a light background in the colour of its top line, open and folded (patch 321).
+  2026-12-31  Kitchen / BackStore new look: open lists fill the whole width, lines between the lists, an icon, colour and count per list, order cards with sections; a single order uses the full width with its buttons on the right (patches 319 and 320).
   2026-12-31  Kitchen / BackStore in landscape: a list slides open and closed (not when the tablet is set to reduce motion) (patch 317).
   2026-12-31  Kitchen / BackStore in landscape: tap a list's title to fold it into a narrow strip or open it. Empty lists fold by themselves, Declined is always folded; a folded list opens when another order arrives in it (patch 316).
   2026-12-31  Kitchen / BackStore: new list Declined (migration 0114, applied to TEST; patch 315): the orders the shop declined while they were New, for 24 hours, read only.

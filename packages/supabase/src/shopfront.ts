@@ -130,23 +130,23 @@ export const createShopFrontApi = (client: SupabaseClient, readFile: ReadFile = 
       return parsed.success ? ok(parsed.data.map((r) => r.vendor_id)) : unexpected();
     },
     /** Offer cards: services with a live Discount price in the person's Country. The place only sorts by distance and is not stored. */
-    async offerCards(center: { lat: number; lng: number } | null, limit?: number): Promise<ApiResult<OfferCard[]>> {
-      const { data, error } = await client.rpc('offer_cards', { p_lat: center?.lat ?? null, p_lng: center?.lng ?? null, p_limit: limit ?? null });
+    async offerCards(center: { lat: number; lng: number } | null, visitorCountry: string | null = null, limit?: number): Promise<ApiResult<OfferCard[]>> {
+      const { data, error } = await client.rpc('offer_cards', { p_lat: center?.lat ?? null, p_lng: center?.lng ?? null, p_limit: limit ?? null, p_country: visitorCountry });
       if (error) return failed(error);
       const parsed = z.array(OfferCardRowSchema).safeParse(data);
       return parsed.success ? ok(parsed.data.map(toOfferCard)) : unexpected();
     },
     /** The biggest live discount percent per Vendor, for the Offer tag on Vendor cards. */
-    async offerPercents(): Promise<ApiResult<Record<string, number>>> {
-      const { data, error } = await client.rpc('vendor_offer_percents');
+    async offerPercents(visitorCountry: string | null = null): Promise<ApiResult<Record<string, number>>> {
+      const { data, error } = await client.rpc('vendor_offer_percents', { p_country: visitorCountry });
       if (error) return failed(error);
       const parsed = z.array(OfferPercentRowSchema).safeParse(data);
       if (!parsed.success) return unexpected();
       return ok(Object.fromEntries(parsed.data.filter((r) => r.percent !== null).map((r) => [r.vendor_id, r.percent as number])));
     },
     /** The biggest live discount percent per service (category), for the Service badge on Home. */
-    async categoryPercents(): Promise<ApiResult<Record<string, number>>> {
-      const { data, error } = await client.rpc('category_offer_percents');
+    async categoryPercents(visitorCountry: string | null = null): Promise<ApiResult<Record<string, number>>> {
+      const { data, error } = await client.rpc('category_offer_percents', { p_country: visitorCountry });
       if (error) return failed(error);
       const parsed = z.array(CategoryPercentRowSchema).safeParse(data);
       if (!parsed.success) return unexpected();

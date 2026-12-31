@@ -7,7 +7,7 @@ import {
 } from '@lelelolo/types';
 import { failed, ok, unexpected, type ApiResult } from './result';
 
-/** The vendor's Team and Driver mode (migration 0046). Both tables are closed; everything goes through database functions. */
+/** The vendor's Team and its drivers (migration 0046). Both tables are closed; everything goes through database functions. */
 export const createTeamApi = (client: SupabaseClient) => {
   const call = async (fn: string, args?: Record<string, unknown>): Promise<ApiResult<null>> => {
     const { error } = await client.rpc(fn, args);

@@ -5,6 +5,7 @@ import { useT } from '@lelelolo/i18n';
 import { colors, spacing, nativeText } from '@lelelolo/tokens';
 import { customerCanCancel, distanceMeters, photoLabel } from '@lelelolo/types';
 import { Button, Card, OrderDetailView, bookingId, PhotoGrid, Screen, TrackingCard, confirmAction } from '@lelelolo/ui';
+import { OrderAddress } from '../../src/components/OrderAddress';
 import { OrderDriver } from '../../src/components/OrderDriver';
 import { OrderReview } from '../../src/components/OrderReview';
 import { OrderTrust } from '../../src/components/OrderTrust';
@@ -15,7 +16,7 @@ import { useRoadRoute } from '../../src/state/useRoadRoute';
 import { useApis, useOrderDetail, useOrderPhotos, useVendorLocation } from '../../src/state/session';
 
 export default function OrderDetail() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, addressNotSaved } = useLocalSearchParams<{ id: string; addressNotSaved?: string }>();
   const router = useRouter();
   const t = useT();
   const apis = useApis();
@@ -64,6 +65,7 @@ export default function OrderDetail() {
           </View>
         )}
       />
+      <OrderAddress order={order} notSaved={addressNotSaved === '1'} />
       <OrderDriver order={order} />
       {onTheWay && vendorLocation && mine ? <TrackingMap vendor={vendorLocation} mine={mine} road={road?.points ?? null} /> : null}
       {onTheWay ? <TrackingCard distanceM={vendorLocation && mine ? distanceMeters(vendorLocation, mine) : null} updatedAtMs={vendorLocation?.updatedAtMs ?? null} nowMs={nowMs} road={road} /> : null}

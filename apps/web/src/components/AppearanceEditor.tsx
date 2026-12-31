@@ -31,7 +31,7 @@ const PhonePreview = ({ p }: { p: Palette }) => {
     <div aria-label="Preview of the app with these colours" role="img" style={{ width: sizes.phonePreview, border: `${sizes.borderThick}px solid ${siteColors.text}`, borderRadius: radius.xl, overflow: 'hidden', background: p.background, flexShrink: 0 }}>
       <div style={{ background: p.primary, padding: `${spacing.xl}px ${spacing.lg}px ${spacing.xxl}px`, display: 'flex', flexDirection: 'column', gap: spacing.sm }}>
         <span style={{ ...textStyles.h1, color: p.primaryText }}>Good morning</span>
-        <span style={{ background: p.background, color: p.textMuted, borderRadius: radius.pill, padding: `${spacing.sm}px ${spacing.lg}px`, fontSize: fontSizes.body }}>Search for a service or shop</span>
+        <span style={{ background: p.background, color: p.textMuted, borderRadius: radius.control, padding: `${spacing.sm}px ${spacing.lg}px`, fontSize: fontSizes.body }}>Search for a service or shop</span>
       </div>
       <div style={{ marginTop: -spacing.lg, background: p.background, borderRadius: `${radius.xl}px ${radius.xl}px 0 0`, padding: spacing.lg, display: 'flex', flexDirection: 'column', gap: spacing.md }}>
         <span style={{ ...textStyles.h2, color: p.text }}>Services</span>

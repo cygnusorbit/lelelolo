@@ -1,15 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { applyPalette, applyTypography, parseTypography, type Palette, type Typography } from '@lelelolo/tokens';
+import { applyLook, applyPalette, applyTypography, parseTypography, type Look, type Palette, type Typography } from '@lelelolo/tokens';
 import { loadFontFamily } from './fontFiles';
 import { capPhoneTextScaling } from './phoneTextCap';
 
 export type ThemeStorage = { getItem: (key: string) => Promise<string | null>; setItem: (key: string, value: string) => Promise<void> };
 export type LoadPalette = () => Promise<Palette | null>;
 export type LoadTypography = () => Promise<Typography | null>;
+export type LoadLook = () => Promise<Look | null>;
 
 const STORAGE_KEY = 'lelelolo.palette.v1';
 const TYPOGRAPHY_KEY = 'lelelolo.typography.v1';
+const LOOK_KEY = 'lelelolo.look.v1';
 /** How long the first start waits for the server's colours and text settings before drawing with the saved (or default) ones. */
 export const FIRST_FETCH_WAIT_MS = 1500;
 /** How long a chosen font may take to get ready before the phone's own font is used instead. */
@@ -31,17 +33,19 @@ const applyText = async (text: Typography): Promise<void> => {
 };
 
 /**
- * Puts the admin's colours and text settings (size, weight, font) in place before the first screen draws: first the copies saved on the phone,
+ * Puts the admin's colours, look (corners, shadow, spacing, icons) and text settings (size, weight, font) in place before the first screen draws: first the copies saved on the phone,
  * then the server's (waiting at most FIRST_FETCH_WAIT_MS). A change found later, when the app comes back to the front, is saved and shows at the
  * next start, so looks never change under the user's finger and the navigation state is never reset.
  * The theme is decoration: if storage, the network or a font file fails, the screens draw with the last good (or default) look.
  */
-export const ThemeProvider = ({ storage, load, loadTypography = null, children }: { storage: ThemeStorage; load: LoadPalette | null; loadTypography?: LoadTypography | null; children: ReactNode }) => {
+export const ThemeProvider = ({ storage, load, loadTypography = null, loadLook = null, children }: { storage: ThemeStorage; load: LoadPalette | null; loadTypography?: LoadTypography | null; loadLook?: LoadLook | null; children: ReactNode }) => {
   const [ready, setReady] = useState(false);
   const loadRef = useRef(load);
   loadRef.current = load;
   const loadTypographyRef = useRef(loadTypography);
   loadTypographyRef.current = loadTypography;
+  const loadLookRef = useRef(loadLook);
+  loadLookRef.current = loadLook;
 
   useEffect(() => {
     let alive = true;
@@ -67,6 +71,17 @@ export const ThemeProvider = ({ storage, load, loadTypography = null, children }
         return null; // offline or server error: keep the saved text settings
       }
     };
+    const fetchAndSaveLook = async (): Promise<Look | null> => {
+      const current = loadLookRef.current;
+      if (!current) return null;
+      try {
+        const look = await current();
+        if (look) await storage.setItem(LOOK_KEY, JSON.stringify(look));
+        return look;
+      } catch {
+        return null; // offline or server error: keep the saved look
+      }
+    };
     const start = async () => {
       try {
         const saved = await storage.getItem(STORAGE_KEY);
@@ -75,19 +90,26 @@ export const ThemeProvider = ({ storage, load, loadTypography = null, children }
         // a damaged saved copy is ignored; the defaults stay
       }
       try {
+        const savedLook = await storage.getItem(LOOK_KEY);
+        if (savedLook) applyLook(JSON.parse(savedLook));
+      } catch {
+        // a damaged saved copy is ignored; the standard look stays
+      }
+      try {
         const savedText = parseTypography(JSON.parse((await storage.getItem(TYPOGRAPHY_KEY)) ?? 'null'));
         if (savedText) await applyText(savedText);
       } catch {
         // a damaged saved copy is ignored; the standard text stays
       }
       capPhoneTextScaling(); // also when no text settings were saved or fetched: the standard 100 percent still gets the cap
-      const [fresh, freshText] = await within(Promise.all([fetchAndSave(), fetchAndSaveText()]), FIRST_FETCH_WAIT_MS, [null, null] as [Palette | null, Typography | null]);
+      const [fresh, freshText, freshLook] = await within(Promise.all([fetchAndSave(), fetchAndSaveText(), fetchAndSaveLook()]), FIRST_FETCH_WAIT_MS, [null, null, null] as [Palette | null, Typography | null, Look | null]);
       if (fresh && alive) applyPalette(fresh);
+      if (freshLook && alive) applyLook(freshLook);
       if (freshText && alive) await applyText(freshText);
       if (alive) setReady(true);
     };
     void start();
-    const sub = AppState.addEventListener('change', (state) => { if (state === 'active') { void fetchAndSave(); void fetchAndSaveText(); } });
+    const sub = AppState.addEventListener('change', (state) => { if (state === 'active') { void fetchAndSave(); void fetchAndSaveText(); void fetchAndSaveLook(); } });
     return () => { alive = false; sub.remove(); };
   }, [storage]);
 

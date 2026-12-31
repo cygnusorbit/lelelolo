@@ -14,9 +14,9 @@ are the master plan and the live status. They already answer most questions.
 
 ## Project facts
 - Product: nearby solo-vendor marketplace (map-first "Look Around"), launching in Bangkok first. Full detail in the plan.
-- Code: ONE monorepo at ~/Desktop/lelelolo (npm workspaces + Turborepo). Apps: apps/customer, apps/vendor, apps/store (Kitchen / BackStore), apps/web.
+- Code: ONE monorepo at ~/Desktop/lelelolo (npm workspaces + Turborepo). Apps: apps/customer, apps/vendor, apps/store (Kitchen / BackStore), apps/driver (Driver app), apps/web.
   Packages: tokens, types, ui, discovery, vendor-core, supabase, i18n, db-tests. SQL: supabase/migrations.
-- ~/Desktop/lelelolo-customer, -vendor, -driver, -store are unused placeholders (pointer files only). The Kitchen / BackStore app is apps/store.
+- ~/Desktop/lelelolo-customer, -vendor, -driver, -store are unused placeholders (pointer files only). The Kitchen / BackStore app is apps/store, the Driver app is apps/driver.
 - GitHub: https://github.com/cygnusorbit/lelelolo  ·  Dev test site: http://localhost:3001/ (the website, started with `npm --workspace @lelelolo/web run dev`).
 - Commands: npm install · npm run typecheck · npm test · npm run docs:check
 - Release: MAJOR push = `python3 scripts/update_version.py "message" X.Y.Z` (bumps every version, tags, pushes).

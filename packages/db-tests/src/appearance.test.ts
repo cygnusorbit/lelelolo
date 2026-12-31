@@ -44,7 +44,7 @@ describe('app colours', () => {
     expect(await errorOf(db, ID.master, setColours(null, { ...defaultPalette, primary: '#12' }))).toMatch(/hex value/);
     expect(await errorOf(db, ID.master, setColours(null, { ...defaultPalette, text: '#FFFFFF' }))).toMatch(/text on background/);
     expect(await errorOf(db, ID.master, setColours(null, { ...defaultPalette, textMuted: '#AAB2B9' }))).toMatch(/muted text/);
-    expect(await errorOf(db, ID.master, setColours(null, { ...defaultPalette, primaryText: '#7FD3EA' }))).toMatch(/button text on primary/);
+    expect(await errorOf(db, ID.master, setColours(null, { ...defaultPalette, primary: '#1494B8', primaryText: '#7FD3EA' }))).toMatch(/button text on primary/);
     expect(await errorOf(db, ID.master, setColours(null, { ...defaultPalette, primary: '#E6F7FB', primaryText: '#1C2329' }))).toMatch(/primary on background/);
   });
 

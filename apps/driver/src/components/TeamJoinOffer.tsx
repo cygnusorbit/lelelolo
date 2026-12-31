@@ -1,26 +1,27 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { Text } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { nativeText } from '@lelelolo/tokens';
 import { Button, Card } from '@lelelolo/ui';
 import { useApis } from '../state/AuthProvider';
-import { refreshDriverMode } from '../state/driverMode';
 import { clearPendingTeamInvite, loadPendingTeamInvite } from '../state/pendingTeamInvite';
 
 type Offer = { token: string; shopName: string };
+const CHECK_EVERY_MS = 15_000;
 
 /**
  * On Home: a Team invitation waiting for this person, from a link or QR code they opened (remembered on the phone) or one written for their phone
  * number. They choose Join Team. Nothing is joined without that tap. Lookups that fail stay quiet (no invitation is the normal case).
  */
-export const TeamJoinOffer = () => {
+export const TeamJoinOffer = ({ onJoined }: { onJoined: () => Promise<void> }) => {
   const t = useT();
   const apis = useApis();
   const [offers, setOffers] = useState<Offer[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const refused = useRef(new Set<string>()); // Not now: stays away until the app is opened again
   const load = useCallback(async () => {
     if (!apis) return;
     const list: Offer[] = [];
@@ -32,9 +33,13 @@ export const TeamJoinOffer = () => {
       if (shop.ok && shop.data !== null) list.push({ token: pending, shopName: shop.data });
       else if (shop.ok) await clearPendingTeamInvite(); // used, cancelled or expired
     }
-    setOffers(list);
+    setOffers(list.filter((o) => !refused.current.has(o.token)));
   }, [apis]);
-  useFocusEffect(useCallback(() => { void load(); }, [load]));
+  useFocusEffect(useCallback(() => {
+    void load();
+    const timer = setInterval(() => { void load(); }, CHECK_EVERY_MS);
+    return () => clearInterval(timer);
+  }, [load]));
 
   const join = async (offer: Offer) => {
     if (!apis) return;
@@ -43,9 +48,10 @@ export const TeamJoinOffer = () => {
     setBusy(false);
     if (!r.ok) { setError(r.message); return; }
     await clearPendingTeamInvite();
-    await refreshDriverMode(apis.team);
+    await onJoined();
   };
   const notNow = async (offer: Offer) => {
+    refused.current.add(offer.token);
     const pending = await loadPendingTeamInvite();
     if (pending === offer.token) await clearPendingTeamInvite();
     setOffers((cur) => cur.filter((o) => o.token !== offer.token));

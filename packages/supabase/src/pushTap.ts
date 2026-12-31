@@ -13,6 +13,7 @@ export const notificationTarget = (app: PushApp, data: unknown): string | null =
   if (typeof data !== 'object' || data === null) return null;
   if (app === 'store') return '/'; // Kitchen / BackStore has one screen: its order lists
   const d = data as Record<string, unknown>;
+  if (app === 'driver') { const job = idOf(d['orderId']); return job ? `/orders/${job}` : null; } // a driver has only jobs
   const conversation = idOf(d['conversationId']);
   if (conversation) return `/chat/${conversation}`;
   const order = idOf(d['orderId']);

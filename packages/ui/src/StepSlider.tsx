@@ -91,7 +91,7 @@ export const StepSlider = ({ steps, value, onValueChange, formatValue, label, di
         <View style={{ height: sizes.sliderTrack, marginHorizontal: LABEL_W / 2, borderRadius: radius.pill, backgroundColor: colors.toggleOff }} />
         <View style={{ position: 'absolute', left: LABEL_W / 2, width: fill, height: sizes.sliderTrack, borderRadius: radius.pill, backgroundColor: colors.primary }} />
         {width > 0 ? (
-          <View style={{ position: 'absolute', left: LABEL_W / 2 + fill - THUMB / 2, width: THUMB, height: THUMB, borderRadius: radius.pill, backgroundColor: colors.toggleKnob, borderWidth: sizes.borderThick, borderColor: colors.primary }} />
+          <View style={{ position: 'absolute', left: LABEL_W / 2 + fill - THUMB / 2, width: THUMB, height: THUMB, borderRadius: radius.round, backgroundColor: colors.toggleKnob, borderWidth: sizes.borderThick, borderColor: colors.primary }} />
         ) : null}
       </View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>

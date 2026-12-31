@@ -14,10 +14,10 @@ type Item = { key: string; enabled: boolean };
 const NAMES: Readonly<Record<string, { name: string; help: string }>> = {
   wallet: { name: 'Wallet strip', help: 'Coins, their value and the level, under the search bar (signed-in customers only)' },
   services: { name: 'Service tiles', help: 'Two rows of five category icons, swipe sideways for more; tapping one opens the map on that service' },
-  promos: { name: 'Promos', help: 'Swipeable promo cards (website: Promos); hidden when there are none' },
+  promos: { name: 'Promos', help: 'The Country banner with the promo cards on it (website: Promos). A Country without its own banner shows the one for everyone, else its starting picture' },
   offer_cards: { name: 'Offer cards', help: 'A row of services with a live Discount price near the customer; the Country settings page has its switch and limit' },
   notification_prompt: { name: 'Notification prompt', help: 'Card with a Turn on button, shown to signed-in customers while phone notifications are off' },
-  request_now: { name: 'Request now', help: 'Two cards side by side (Request now and Look Around) and the round Request now button that floats above the tabs' },
+  request_now: { name: 'Request now', help: 'Two cards side by side (Request now and Look Around) and the Request now button that floats above the tabs' },
   promo_invite: { name: 'Invite banner', help: 'Invite a handyman and earn coins' },
   nearby: { name: 'Near you', help: 'Two columns of the closest vendors' },
   map_preview: { name: 'Map', help: 'Opens Look Around with the number of vendors nearby' },

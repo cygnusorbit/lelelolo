@@ -5,13 +5,12 @@ import { ScrollView, Text, View } from 'react-native';
 import { labelMap, useT } from '@lelelolo/i18n';
 import { colors, luminance, radius, spacing, nativeText } from '@lelelolo/tokens';
 import { VENDOR_WIDGETS, visibleWidgets } from '@lelelolo/types';
-import { Button, Card, HomeHeader, HomeSheet, MenuGroup, MenuRow, SectionHeader, ToggleSwitch } from '@lelelolo/ui';
+import { Button, Card, HomeHeader, HomeSheet, HomeStatusStrip, MenuGroup, MenuRow, SectionHeader, ToggleSwitch } from '@lelelolo/ui';
 import { blockerText, publishBlockers, type PublishBlocker } from '@lelelolo/vendor-core';
-import { DriverHome } from '../../src/components/DriverHome';
-import { TeamJoinOffer } from '../../src/components/TeamJoinOffer';
+import { DriverAppNotice } from '../../src/components/DriverAppNotice';
 import { VendorWidgetView } from '../../src/home/VendorWidgets';
 import { useAuth, useHomeWidgets } from '../../src/state/AuthProvider';
-import { useDriverMode } from '../../src/state/driverMode';
+import { useIsDriver } from '../../src/state/isDriver';
 import { useVendor } from '../../src/state/VendorProvider';
 
 const FIX_ROUTE: Readonly<Record<PublishBlocker, '/profile' | '/services' | '/schedule'>> = {
@@ -25,23 +24,24 @@ export default function VendorHome() {
   const t = useT();
   const { status } = useAuth();
   const { state, sync } = useVendor();
-  const driver = useDriverMode();
+  const isDriver = useIsDriver() === true;
   const widgets = visibleWidgets(useHomeWidgets('vendor'), VENDOR_WIDGETS);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   useFocusEffect(useCallback(() => {
-    setStatusBarStyle(luminance(colors.primary) < 0.5 ? 'light' : 'dark');
+    setStatusBarStyle(luminance(colors.header) < 0.5 ? 'light' : 'dark');
     return () => setStatusBarStyle('auto');
   }, []));
   if (status === 'signed_out') return <Redirect href="/sign-in" />;
-  if (driver) return <DriverHome info={driver} />;
+  if (isDriver) return <DriverAppNotice />;
 
   const blockers = publishBlockers(state);
   const canSubmit = blockers.length === 0 && (state.approval === 'draft' || state.approval === 'rejected');
   const notice = problem ?? sync.message ?? state.notice;
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.primary }} contentContainerStyle={{ flexGrow: 1, backgroundColor: colors.background }}>
+    <ScrollView stickyHeaderIndices={[0]} style={{ flex: 1, backgroundColor: colors.header }} contentContainerStyle={{ flexGrow: 1, backgroundColor: colors.background }}>
+      <HomeStatusStrip />
       <HomeHeader greeting={state.shopName.trim() || t('vh.myShop')}>
         <View style={{ backgroundColor: colors.background, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm }}>
           <ToggleSwitch label={state.online ? t('vh.online') : t('vh.offline')} value={state.online} disabled={busy} onValueChange={(next) => { setProblem(null); setBusy(true); void sync.setOnline(next).then((m) => { setProblem(m); setBusy(false); }); }} />
@@ -52,7 +52,6 @@ export default function VendorHome() {
       </HomeHeader>
       <HomeSheet>
         {status === 'unconfigured' ? <Card><Text style={{ ...nativeText.body }}>{t('vh.unconfigured')}</Text></Card> : null}
-        {status === 'signed_in' ? <TeamJoinOffer /> : null}
         {blockers.length > 0 ? (
           <View style={{ gap: spacing.md }}>
             <SectionHeader title={t('vh.toFinish')} />

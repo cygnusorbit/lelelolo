@@ -1,16 +1,6 @@
-"use client";
-import { Shell } from '../../../components/Shell';
-import { WidgetEditor } from '../../../components/WidgetEditor';
-import { useStyleScope } from '../../../lib/useStyleScope';
+import { redirect } from 'next/navigation';
 
-/** White-label franchises: their own home-screen widgets for both apps. */
-export default function FranchiseWidgets() {
-  const scope = useStyleScope('franchise');
-  return (
-    <Shell area="franchise" title="Home widgets">
-      {scope.picker}
-      {scope.blocked}
-      {scope.ready ? <WidgetEditor franchiseId={scope.franchiseId} scopeLabel={scope.label} /> : null}
-    </Shell>
-  );
+/** Home widgets moved into Appearance, Home sections (2026-12-31). Old links still arrive. */
+export default function HomeWidgetsMoved() {
+  redirect('/franchise/appearance#sections');
 }

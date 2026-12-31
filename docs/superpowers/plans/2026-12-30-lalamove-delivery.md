@@ -41,6 +41,9 @@
 - [ ] Customer order screen: for delivery, an Address details field and a ToggleSwitch "Share my phone number and place with the driver". Saved right after `place_order`; if saving fails the order page asks for it again.
 - [ ] Run the test, `npm run typecheck`, `npm test`. Expected: PASS.
 
+> **Task 1 is built (2026-12-31, patch 333, migration 0119).** It differs from the text above: the driver screen is in apps/driver; `set_order_address(p_order, p_details)` and `orders.setAddress(orderId, details)` have no sharing argument. The slide toggle that shares the customer's phone and place with an outside driver moves to Task 5, where it is first used, as a column on `order_address`. Empty text removes the details.
+> **Before Task 2:** migrations 0113 to 0119 are taken, so the numbers in Tasks 2 to 7 move up. Read Kitchen / BackStore (0113, 0114: ready_at, declined_at, Shop staff) and the Driver app plan (MASTER_PLAN section 14) first: Find a driver is shared with freelance drivers.
+
 ### Task 2: Country toggle and Connect Lalamove
 **Files:** Create `supabase/migrations/0114_lalamove_connect.sql`, `supabase/functions/_shared/lalamove.ts`, `supabase/functions/lalamove-connect/index.ts`, `packages/db-tests/src/lalamoveConnect.test.ts`, `packages/db-tests/src/lalamoveClient.test.ts`, `packages/supabase/src/lalamove.ts`, `apps/vendor/app/connect-lalamove.tsx`. Modify `apps/web/src/app/admin/countries/page.tsx`, the vendor Account tab, i18n.
 

@@ -5,7 +5,7 @@ import { nativeText } from '@lelelolo/tokens';
 import { Card } from '@lelelolo/ui';
 import { useApis } from '../state/AuthProvider';
 
-/** Driver mode: the customer's name on an assigned job (no phone number: the chat and the phone stay with the vendor). */
+/** The customer's name on an assigned job (no phone number: the chat and the phone stay with the vendor). */
 export const JobCustomer = ({ orderId }: { orderId: string }) => {
   const t = useT();
   const apis = useApis();

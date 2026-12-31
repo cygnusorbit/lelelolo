@@ -125,6 +125,13 @@ export type OrderAction = { to: OrderStatus; label: string; blockedReason?: stri
 
 export const customerCanCancel = (status: OrderStatus): boolean => canTransition(status, 'cancelled');
 
+/** The longest Address details the database keeps (migration 0119). */
+export const ADDRESS_DETAILS_MAX = 300;
+/** The customer may write or change the Address details of a delivery until the order is On my way. */
+export const canChangeAddress = (order: Pick<OrderView, 'status' | 'fulfilment'>): boolean => order.fulfilment === 'delivery' && (order.status === 'requested' || order.status === 'accepted');
+/** The vendor and the assigned driver see the Address details once the order is accepted (the database hides them before). */
+export const showsAddress = (order: Pick<OrderView, 'status' | 'fulfilment'>): boolean => order.fulfilment === 'delivery' && order.status !== 'requested' && order.status !== 'cancelled';
+
 export const vendorActions = (status: OrderStatus, proofPhotoCount: number): OrderAction[] => {
   const cancel: OrderAction = { to: 'cancelled', label: translate('action.cancelOrder') };
   const next: Readonly<Record<OrderStatus, readonly OrderAction[]>> = {
@@ -201,6 +208,9 @@ export const friendlyOrderError = (message: string): string => {
     [/outside the delivery distance/i, 'err.dlvTooFar'],
     [/minimum order for delivery/i, 'err.dlvMin'],
     [/the delivery fee changed/i, 'err.dlvChanged'],
+    [/address details are for delivery/i, 'err.addrDeliveryOnly'],
+    [/address details can no longer change/i, 'err.addrLocked'],
+    [/address details are too long/i, 'err.addrTooLong'],
     [/set the shop location first/i, 'err.shopLocationFirst'],
     [/pick one of each option|these options cannot be ordered/i, 'err.optionsChanged'],
     [/invalid delivery amount/i, 'field.err.money'],

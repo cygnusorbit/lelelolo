@@ -13,7 +13,8 @@ export const VendorRowSchema = z.object({
   approved: z.boolean(),
   verified: z.boolean().optional(),
   founding_at: z.string().nullable().optional(),
-  schedule: z.array(ScheduleSlotSchema),
+  /** Hours that cannot be read count as no hours: only that shop is affected, never the whole list. */
+  schedule: z.array(ScheduleSlotSchema).catch([]),
   profile_photo_path: z.string().nullable().optional(),
 });
 export const OfferPriceRowSchema = z.object({ vendor_id: z.string().uuid(), price_minor: z.number().int(), currency: z.string().length(3).optional(), type: z.string().optional() });

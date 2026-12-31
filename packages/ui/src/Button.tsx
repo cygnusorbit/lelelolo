@@ -25,7 +25,7 @@ export const Button = ({ label, onPress, variant = 'primary', disabled = false, 
         opacity: disabled ? 0.5 : pressed ? 0.85 : 1,
       })}
     >
-      <Text style={{ ...nativeText.h3, color: primary ? colors.primaryText : colors.text }}>{label}</Text>
+      <Text style={{ ...nativeText.h3, textAlign: 'center', color: primary ? colors.primaryText : colors.text }}>{label}</Text>
     </Pressable>
   );
 };

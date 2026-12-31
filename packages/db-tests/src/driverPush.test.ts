@@ -6,7 +6,7 @@ let db: PGlite;
 let driver: string;
 type Out = { title: string; title_th: string; body: string; data: Record<string, unknown> };
 const outbox = async (user: string) => (await db.query<Out>(`select title, (select r.title from app.render_message(data->>'messageKey', 'th', coalesce(data->'messageParams', '{}'::jsonb)) r) as title_th, body, data from push_outbox where user_id = '${user}' order by created_at, title`)).rows;
-const token = (user: string, name: string) => db.exec(`insert into device_push_tokens (user_id, token, platform, app) values ('${user}', 'ExponentPushToken[${name}]', 'ios', 'vendor')`);
+const token = (user: string, app: 'vendor' | 'driver') => as(db, user, `select public.register_push_token('ExponentPushToken[${app}]', 'ios', '${app}')`);
 
 beforeEach(async () => {
   db = await makeDb();

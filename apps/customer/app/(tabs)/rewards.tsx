@@ -1,9 +1,10 @@
+import { useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { asRewardsActions } from '@lelelolo/supabase';
 import { useT } from '@lelelolo/i18n';
 import { spacing } from '@lelelolo/tokens';
-import { Chip, HandymanInviteCard, RewardsPanel, Screen } from '@lelelolo/ui';
+import { Chip, EmptyState, HandymanInviteCard, RewardsPanel, Screen } from '@lelelolo/ui';
 import { VoucherCatalogue } from '../../src/components/VoucherCatalogue';
 import { WaysToEarn } from '../../src/components/WaysToEarn';
 import { useApis, useAuth } from '../../src/state/session';
@@ -14,12 +15,14 @@ type Tab = 'catalogue' | 'ways';
 export default function Rewards() {
   const t = useT();
   const apis = useApis();
+  const router = useRouter();
   const { status } = useAuth();
   const [tab, setTab] = useState<Tab>('catalogue');
   const [version, setVersion] = useState(0);
   const actions = useMemo(() => (apis ? asRewardsActions(apis.rewards) : null), [apis]);
   return (
     <Screen scroll>
+      {status === 'signed_out' ? <EmptyState title={t('home.signInTitle')} help={t('home.signInPrompt')} actionLabel={t('common.signIn')} onAction={() => router.push('/sign-in')} /> : null}
       {apis && actions && status === 'signed_in' ? (
         <>
           <RewardsPanel key={version} actions={actions} />

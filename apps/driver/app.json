@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "Lelelolo Driver",
+    "slug": "lelelolo-driver",
+    "scheme": "lelelolo-driver",
+    "version": "0.0.14",
+    "orientation": "portrait",
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Lelelolo Driver needs your photos so you can add a proof photo of a job.",
+          "cameraPermission": "Lelelolo Driver needs the camera so you can take a proof photo of a job."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Lelelolo Driver uses your location to show the customer you are on the way. It stops when you arrive."
+        }
+      ]
+    ],
+    "ios": {
+      "bundleIdentifier": "com.lelelolo.driver",
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "en",
+        "CFBundleLocalizations": ["en", "th"]
+      }
+    },
+    "android": {
+      "package": "com.lelelolo.driver"
+    }
+  }
+}

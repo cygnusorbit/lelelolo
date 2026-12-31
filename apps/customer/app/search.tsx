@@ -5,6 +5,7 @@ import { useT } from '@lelelolo/i18n';
 import { colors, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
 import { AppIcon, Chip, Screen, ServiceTile } from '@lelelolo/ui';
 import { useCatalog } from '../src/data/useCatalog';
+import { serviceArt } from '../src/home/art';
 import { categoryIcon } from '../src/home/categoryIcon';
 import { useLookAround } from '../src/state/useLookAround';
 import { useApis } from '../src/state/session';
@@ -59,7 +60,7 @@ export default function Search() {
           <Text accessibilityRole="header" style={{ ...nativeText.h2 }}>{t('search.services')}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
             {categories.map((c) => (
-              <ServiceTile key={c.id} width={SERVICE_WIDTH} icon={categoryIcon(c.name, c.icon)} imageUrl={c.iconPath && apis ? apis.shop.categoryIconUrl(c.iconPath) : null} label={c.name} onPress={() => router.push({ pathname: '/look-around', params: { category: c.id } })} />
+              <ServiceTile key={c.id} width={SERVICE_WIDTH} icon={categoryIcon(c.name, c.icon)} art={serviceArt(c.nameEn ?? c.name)} imageUrl={c.iconPath && apis ? apis.shop.categoryIconUrl(c.iconPath) : null} label={c.name} onPress={() => router.push({ pathname: '/look-around', params: { category: c.id } })} />
             ))}
           </ScrollView>
         </View>

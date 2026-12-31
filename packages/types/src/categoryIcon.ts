@@ -21,7 +21,7 @@ const RULES: ReadonlyArray<readonly [RegExp, string]> = [
   [/pet|dog|cat\b/i, 'paw-outline'],
   [/garden|plant|tree/i, 'leaf-outline'],
   [/photo|video/i, 'camera-outline'],
-  [/cook|food|chef|cater/i, 'restaurant-outline'],
+  [/cook|food|chef|cater|restaurant/i, 'restaurant-outline'],
   [/lock|key/i, 'key-outline'],
   [/computer|phone|it\b|tech/i, 'laptop-outline'],
 ];

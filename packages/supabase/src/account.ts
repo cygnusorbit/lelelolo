@@ -85,8 +85,8 @@ export const createAccountApi = (client: SupabaseClient, getUserId: () => string
     promoPictureUrl(path: string): string {
       return client.storage.from('promo-pictures').getPublicUrl(path).data.publicUrl;
     },
-    async promos(): Promise<ApiResult<PromoView[]>> {
-      const { data, error } = await client.rpc('my_home_promos');
+    async promos(visitorCountry: string | null = null): Promise<ApiResult<PromoView[]>> {
+      const { data, error } = await client.rpc('my_home_promos', { p_country: visitorCountry });
       if (error) return failed(error);
       const parsed = z.array(PromoRowSchema).safeParse(data);
       if (!parsed.success) return unexpected();

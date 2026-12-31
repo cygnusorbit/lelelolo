@@ -32,7 +32,7 @@ describe('palette', () => {
     expect(mixHex('#000000', '#FFFFFF', 0.5)).toBe('#808080');
   });
   it('text on the darker ink is always readable, even when the admin pairs the brand colour with dark text', () => {
-    const dark = { ...defaultPalette, primaryText: '#000000' };
+    const dark = { ...defaultPalette, primary: '#1494B8', primaryText: '#000000' };
     expect(contrastProblems(dark)).toEqual([]);
     const d = derivedColors(dark);
     expect(contrastRatio(d.onPrimaryInk, d.primaryInk)).toBeGreaterThanOrEqual(4.5);

@@ -15,6 +15,7 @@ export type BookingInfo = { shopName: string; schedule: ScheduleSlot[]; timeZone
 const OfferRow = z.object({ id: z.string().uuid(), title: z.string(), price_minor: z.number().int(), duration_minutes: z.number().int().nullable() });
 const VendorBookingRow = z.object({ shop_name: z.string(), schedule: z.array(ScheduleSlotSchema), franchises: z.object({ timezone: z.string() }).nullable() });
 const BusyRow = z.object({ start_at: z.string(), end_at: z.string() });
+const AddressRow = z.object({ details: z.string() });
 
 /** Everything the apps do with orders. The database enforces the rules; this only calls it and tidies the answers. */
 export const createOrdersApi = (client: SupabaseClient) => ({
@@ -60,6 +61,21 @@ export const createOrdersApi = (client: SupabaseClient) => ({
     if (error) return failed(error);
     const parsed = OrderPeopleRowSchema.safeParse(data);
     return parsed.success ? ok(toOrderPeopleView(parsed.data)) : unexpected();
+  },
+
+  /** The Address details of a delivery (migration 0119), or null when there are none or this person may not see them. */
+  async address(orderId: string): Promise<ApiResult<string | null>> {
+    const { data, error } = await client.from('order_address').select('details').eq('order_id', orderId).maybeSingle();
+    if (error) return failed(error);
+    if (data === null) return ok(null);
+    const row = AddressRow.safeParse(data);
+    return row.success ? ok(row.data.details) : unexpected();
+  },
+
+  /** Customer: write, change or (with empty text) remove the Address details. */
+  async setAddress(orderId: string, details: string): Promise<ApiResult<true>> {
+    const { error } = await client.rpc('set_order_address', { p_order: orderId, p_details: details });
+    return error ? failed(error) : ok(true);
   },
 
   async setStatus(orderId: string, status: OrderStatus): Promise<ApiResult<true>> {
@@ -110,6 +126,7 @@ export const createOrdersApi = (client: SupabaseClient) => ({
       .on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, onChange)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'order_extras' }, onChange)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'order_photos' }, onChange)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'order_address' }, onChange)
       .subscribe();
     return () => { void client.removeChannel(channel); };
   },

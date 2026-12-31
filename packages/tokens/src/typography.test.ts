@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { applyPalette, applyTypography, colors, fontOnly, navTitleStyle, phoneTextMultiplierCap, scaledToText, textStyleFor, TOTAL_TEXT_CAP, currentTypography, defaultPalette, defaultTypography, fontFaceName, fontSizes, fontWeights, parseTypography, scaledFontSizes, textStyle, textStyles, TEXT_ROLES, nativeText, radius, sizes } from './index';
+import { applyLook, applyPalette, applyTypography, defaultLook, colors, fontOnly, navTitleStyle, phoneTextMultiplierCap, scaledToText, textStyleFor, TOTAL_TEXT_CAP, currentTypography, defaultPalette, defaultTypography, fontFaceName, fontSizes, fontWeights, parseTypography, scaledFontSizes, textStyle, textStyles, TEXT_ROLES, nativeText, radius, sizes } from './index';
 
-afterEach(() => { applyTypography(defaultTypography); applyPalette(defaultPalette); });
+afterEach(() => { applyTypography(defaultTypography); applyPalette(defaultPalette); applyLook(defaultLook); });
 
 describe('text roles', () => {
   it('every role has a size, weight and colour from the tokens', () => {
@@ -117,8 +117,9 @@ describe('Grab standard', () => {
     applyTypography({ textScalePct: 130, weight: 'standard', family: 'system' });
     expect(nativeText.body.lineHeight).toBe(Math.round(20 * 1.3));
   });
-  it('boxes use the Grab radii and heights', () => {
-    expect({ ...radius }).toEqual({ sm: 6, md: 12, lg: 16, xl: 24, pill: 999 });
+  it('boxes keep the Grab heights, and an admin can still choose the Grab corners', () => {
+    expect(applyLook({ ...defaultLook, cornerControl: 28, cornerCard: 16, buttonHeight: 56 })).toBe(true);
+    expect({ ...radius }).toEqual({ sm: 6, md: 12, lg: 16, xl: 24, control: 999, pill: 999, round: 999 });
     expect(sizes.button).toBe(56);
     expect(sizes.chip).toBe(36);
     expect(sizes.searchBar).toBe(40);

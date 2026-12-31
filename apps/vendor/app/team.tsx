@@ -3,14 +3,14 @@ import { useCallback, useState } from 'react';
 import { Share, Text, View } from 'react-native';
 import { useT } from '@lelelolo/i18n';
 import { nativeText, spacing } from '@lelelolo/tokens';
-import { partnerAppTeamUrl, teamInviteLink, teamMemberLabel, teamPhoneProblem, type MyTeamView } from '@lelelolo/types';
+import { driverAppTeamUrl, teamInviteLink, teamMemberLabel, teamPhoneProblem, type MyTeamView } from '@lelelolo/types';
 import { Button, Card, QrCode, Screen, SectionHeader, TextField, confirmAction } from '@lelelolo/ui';
 import { ShopStaff } from '../src/components/ShopStaff';
 import { useApis } from '../src/state/AuthProvider';
 
 const WEB_URL = process.env.EXPO_PUBLIC_WEB_URL;
 /** What the QR code and the shared message carry: the website page when the web address is set (a phone camera opens it), else the app link. */
-const linkFor = (token: string): string => (WEB_URL ? teamInviteLink(WEB_URL, token) : partnerAppTeamUrl(token));
+const linkFor = (token: string): string => (WEB_URL ? teamInviteLink(WEB_URL, token) : driverAppTeamUrl(token));
 
 /** The vendor's Team (Pro): Invite a driver by phone number or QR code, the drivers who joined, and the invitations still open. */
 export default function Team() {

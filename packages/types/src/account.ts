@@ -79,15 +79,15 @@ export type PromoAction = (typeof promoActions)[number];
 export const PromoRowSchema = z.object({
   id: z.string().uuid(), franchise_id: z.string().uuid().nullable(), title_en: z.string(), body_en: z.string(),
   action: z.enum(promoActions), category_id: z.string().uuid().nullable(), starts_at: z.string(), ends_at: z.string().nullable(), sort_order: z.number().int(), active: z.boolean(),
-  picture_en_path: z.string().nullish(), picture_th_path: z.string().nullish(), placement: z.enum(['promo', 'hero']).default('promo'),
+  picture_en_path: z.string().nullish(), picture_th_path: z.string().nullish(), placement: z.enum(['promo', 'hero']).default('promo'), background_color: z.string().nullish(), country_id: z.string().uuid().nullish(),
 });
 export type PromoRow = z.infer<typeof PromoRowSchema>;
-export type PromoView = { id: string; title: string; body: string; action: PromoAction; categoryId: string | null; placement: 'promo' | 'hero'; /** Path in the public promo-pictures bucket: the Thai picture in Thai when there is one, else the English one. */ picturePath: string | null };
+export type PromoView = { id: string; title: string; body: string; action: PromoAction; categoryId: string | null; placement: 'promo' | 'hero'; /** Banner background (hex), or null for the app's own. */ background: string | null; /** Whose promo it is: a franchise's own comes before its Country's, and that before everyone's. */ audience: 'franchise' | 'country' | 'everyone'; /** Path in the public promo-pictures bucket: the Thai picture in Thai when there is one, else the English one. */ picturePath: string | null };
 /** The promo in the phone's language: the translated text when there is one (Thai included), else English. */
 export const toPromoView = (r: PromoRow, translated?: TranslatedTexts, language: string = getContentLanguage()): PromoView => {
   const thai = language === 'th';
   const other = translatedFor(language, translated);
-  return { id: r.id, title: other?.title || r.title_en, body: other?.body || r.body_en, action: r.action, categoryId: r.category_id, placement: r.placement, picturePath: (thai ? r.picture_th_path : null) ?? r.picture_en_path ?? null };
+  return { id: r.id, title: other?.title || r.title_en, body: other?.body || r.body_en, action: r.action, categoryId: r.category_id, placement: r.placement, background: r.background_color ?? null, audience: r.franchise_id ? 'franchise' : r.country_id ? 'country' : 'everyone', picturePath: (thai ? r.picture_th_path : null) ?? r.picture_en_path ?? null };
 };
 
 // ----- SOS alerts (website) -----

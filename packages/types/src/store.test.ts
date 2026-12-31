@@ -18,6 +18,15 @@ describe('Kitchen / BackStore lists', () => {
     expect([at('accepted', true, 'pickup'), at('started', true, 'pickup')]).toEqual(['ready', 'ready']);
   });
 
+  it('numbers the orders that are not Ready yet, oldest first, and closes the gap when one is Ready', () => {
+    const order = (n: number, minute: number, over: Record<string, unknown> = {}) => ({ id: id.slice(0, -1) + n, status: 'accepted', created_at: `2026-12-30T10:0${minute}:00Z`, ready_at: null, fulfilment: 'pickup', driver_id: null, collect_minor: null, currency: 'THB', items: [], ...over });
+    const queue = (orders: unknown[]) => toStoreBoard(StoreBoardRowSchema.parse({ shop_name: 'Noodle House', kitchen: true, is_vendor: false, drivers: [], orders }))!.orders.map((o) => [Number(o.id.slice(-1)), o.queue]);
+    expect(queue([order(3, 5, { status: 'requested' }), order(1, 1), order(2, 2)])).toEqual([[1, 1], [2, 2], [3, 3]]);
+    expect(queue([order(1, 1, { ready_at: '2026-12-30T10:09:00Z' }), order(2, 2), order(3, 5, { status: 'requested' })])).toEqual([[1, null], [2, 1], [3, 2]]);
+    expect(queue([order(1, 1, { status: 'cancelled', declined_at: '2026-12-30T10:09:00Z' }), order(2, 2, { status: 'on_the_way', fulfilment: 'delivery' }), order(3, 5)])).toEqual([[1, null], [2, null], [3, 1]]);
+    expect(queue([order(2, 1), order(1, 1)])).toEqual(queue([order(1, 1), order(2, 1)])); // placed at the same moment: always the same order
+  });
+
   it('a list is open while it has orders; Declined is closed until tapped; a tap wins until something changes', () => {
     expect([isListOpen('new', []), isListOpen('new', ['a']), isListOpen('declined', []), isListOpen('declined', ['a'])]).toEqual([false, true, false, false]);
     const closed = { open: false, ids: ['a', 'b'] };

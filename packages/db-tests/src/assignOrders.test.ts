@@ -41,7 +41,7 @@ describe('Assign: who may assign what', () => {
   });
 });
 
-describe('Driver mode: what a driver sees and does', () => {
+describe('Driver app: what a driver sees and does', () => {
   it('sees nothing until assigned, then only that order with its items and exact location', async () => {
     await accept();
     expect(await mine(driver)).toEqual([]);

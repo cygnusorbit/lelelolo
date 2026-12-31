@@ -25,6 +25,8 @@ export const storeListLabel: Readonly<Record<StoreList, TranslationKey>> = { new
 export type StoreItemView = { title: string; quantity: number; choices: string };
 export type StoreOrderView = {
   id: string; status: OrderStatus; list: StoreList; fulfilment: Fulfilment; createdAtMs: number; declinedAtMs: number | null;
+  /** Place in the queue: 1 is the oldest order that is not Ready yet. Null once it is Ready, on its way or declined. */
+  queue: number | null;
   driverId: string | null; collectMinor: number | null; currency: string; items: StoreItemView[];
 };
 export type StoreDriverView = { driverId: string; name: string | null; phone: string | null; openJobs: number };
@@ -38,14 +40,22 @@ export const storeListOf = (order: { status: OrderStatus; ready: boolean; fulfil
   return order.fulfilment === 'pickup' ? 'ready' : 'on_my_way';
 };
 
+/** Oldest first; two orders of the same moment keep one fixed order, so they never swap places on the screen. Then every order still to be made gets its number. */
+const inQueue = (orders: readonly Omit<StoreOrderView, 'queue'>[]): StoreOrderView[] => {
+  let last = 0;
+  return [...orders]
+    .sort((a, b) => a.createdAtMs - b.createdAtMs || (a.id < b.id ? -1 : 1))
+    .map((o) => ({ ...o, queue: o.list === 'new' || o.list === 'preparing' ? (last += 1) : null }));
+};
+
 export const toStoreBoard = (row: z.infer<typeof StoreBoardRowSchema>): StoreBoardView | null => (row === null ? null : {
   shopName: row.shop_name, kitchen: row.kitchen, isVendor: row.is_vendor,
   drivers: row.drivers.map((d) => ({ driverId: d.driver_id, name: d.name, phone: d.phone, openJobs: d.open_jobs })),
-  orders: row.orders.map((o) => ({
+  orders: inQueue(row.orders.map((o) => ({
     id: o.id, status: o.status, list: storeListOf({ status: o.status, ready: o.ready_at !== null, fulfilment: o.fulfilment }), fulfilment: o.fulfilment,
     createdAtMs: Date.parse(o.created_at), declinedAtMs: o.declined_at ? Date.parse(o.declined_at) : null, driverId: o.driver_id, collectMinor: o.collect_minor, currency: o.currency,
     items: o.items.map((i) => ({ title: i.title, quantity: i.quantity, choices: i.choices.join(', ') })),
-  })),
+  }))),
 });
 
 /** What the person at the tablet chose for one list (tapping its title), and the orders that were in it at that moment. */

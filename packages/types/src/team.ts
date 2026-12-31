@@ -36,7 +36,8 @@ export const teamMemberLabel = (m: Pick<TeamMemberView, 'name' | 'phone'>): stri
 /** The web page for a Team invitation (shown when the phone camera scans the QR code). */
 export const teamInviteLink = (base: string, token: string): string => `${base.replace(/\/+$/, '')}/team/${token}`;
 /** Opens the vendor app on the Team invitation when it is installed (the vendor app's own address scheme). */
-export const partnerAppTeamUrl = (token: string): string => `lelelolo-partner://team/${token}`;
+export const DRIVER_APP_URL = 'lelelolo-driver://';
+export const driverAppTeamUrl = (token: string): string => `${DRIVER_APP_URL}team/${token}`;
 
 /** The same check the database makes on a typed phone number: empty (a QR invitation) or 8 to 15 digits, with spaces, dashes, brackets and a leading plus allowed. */
 export const teamPhoneProblem = (raw: string): boolean => {

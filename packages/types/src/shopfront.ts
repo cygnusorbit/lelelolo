@@ -7,14 +7,14 @@ import { OptionRowsSchema, toOptionGroups, type OptionGroup } from './options';
 
 // ----- Offer cards (migration 0074): services on sale near the Customer -----
 export const OfferCardRowSchema = z.object({
-  offer_id: z.string().uuid(), vendor_id: z.string().uuid(), shop_name: z.string().nullable().optional(), title: z.string(),
+  offer_id: z.string().uuid(), vendor_id: z.string().uuid(), category_id: z.string().uuid().nullable().optional(), shop_name: z.string().nullable().optional(), title: z.string(),
   price_minor: z.number().int(), currency: z.string().length(3).nullable().optional(), discount_price_minor: z.number().int(), discount_ends_on: z.string().nullable().optional(),
   photo_path: z.string().nullable().optional(), discount_percent: z.number().int().nullable().optional(), distance_m: z.number().nullable().optional(),
 });
 /** priceMinor is the Normal price, payMinor the live Discount price. */
-export type OfferCard = { offerId: string; vendorId: string; shopName: string; title: string; priceMinor: number; payMinor: number; currency: string | null; discountPercent: number | null; photoPath: string | null; distanceM: number | null };
+export type OfferCard = { offerId: string; vendorId: string; categoryId: string | null; shopName: string; title: string; priceMinor: number; payMinor: number; currency: string | null; discountPercent: number | null; photoPath: string | null; distanceM: number | null };
 export const toOfferCard = (r: z.infer<typeof OfferCardRowSchema>): OfferCard => ({
-  offerId: r.offer_id, vendorId: r.vendor_id, shopName: r.shop_name ?? '', title: r.title, priceMinor: r.price_minor, payMinor: r.discount_price_minor, currency: r.currency ?? null,
+  offerId: r.offer_id, vendorId: r.vendor_id, categoryId: r.category_id ?? null, shopName: r.shop_name ?? '', title: r.title, priceMinor: r.price_minor, payMinor: r.discount_price_minor, currency: r.currency ?? null,
   discountPercent: r.discount_percent ?? null, photoPath: r.photo_path ?? null, distanceM: r.distance_m ?? null,
 });
 export const OfferPercentRowSchema = z.object({ vendor_id: z.string().uuid(), percent: z.number().int().nullable() });

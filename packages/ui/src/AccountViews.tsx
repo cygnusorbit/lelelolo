@@ -219,7 +219,7 @@ export const PromoRow = ({ promos, onOpen, pictureUrl }: { promos: readonly Prom
   const t = useT();
   if (promos.length === 0) return null;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.md }} accessibilityLabel={t('promo.carousel')}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.md, paddingRight: spacing.lg }} accessibilityLabel={t('promo.carousel')}>
       {promos.map((p) => {
         const picture = p.picturePath && pictureUrl ? pictureUrl(p.picturePath) : null;
         return (
@@ -373,7 +373,7 @@ export const SosPanel = ({ settings, numbersFailed = false, contacts, name, loca
         accessibilityLabel={t('safety.sos.button')}
         onPress={() => { void sos(); }}
         disabled={job.busy}
-        style={({ pressed }) => ({ alignSelf: 'center', width: sizes.sosButton, height: sizes.sosButton, borderRadius: radius.pill, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', opacity: job.busy ? 0.5 : pressed ? 0.85 : 1 })}
+        style={({ pressed }) => ({ alignSelf: 'center', width: sizes.sosButton, height: sizes.sosButton, borderRadius: radius.round, backgroundColor: colors.danger, alignItems: 'center', justifyContent: 'center', opacity: job.busy ? 0.5 : pressed ? 0.85 : 1 })}
       >
         <Text style={{ ...nativeText.h1, color: colors.onDanger }}>{t('safety.sos.button')}</Text>
       </Pressable>

@@ -6,7 +6,7 @@ import { EmptyState, Screen } from '@lelelolo/ui';
 import { useApis, useAuth } from '../../src/state/AuthProvider';
 import { savePendingTeamInvite } from '../../src/state/pendingTeamInvite';
 
-/** Opened from a Team invitation link or QR code (lelelolo-partner://team/<code>). The code is remembered; the person signs in and taps Join Team on Home. */
+/** Opened from a Team invitation link or QR code (lelelolo-driver://team/<code>). The code is remembered; the person signs in and taps Join Team on Home. */
 export default function TeamInviteLink() {
   const t = useT();
   const router = useRouter();

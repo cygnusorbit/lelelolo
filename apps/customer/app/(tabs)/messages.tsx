@@ -5,6 +5,7 @@ import { useT } from '@lelelolo/i18n';
 import { nativeText } from '@lelelolo/tokens';
 import { notificationTimeText } from '@lelelolo/types';
 import { EmptyState, FloatingButton, InboxList, MenuGroup, Screen, ThreadRow } from '@lelelolo/ui';
+import { useCountry } from '../../src/state/country';
 import { useApis, useAuth, useInbox, useNotifications } from '../../src/state/session';
 
 /** Messages tab (Grab IMG_5773): a big title, the pinned system threads (Latest updates, Offers), then every chat with a vendor, newest first, and a New chat button. */
@@ -13,6 +14,7 @@ export default function Messages() {
   const t = useT();
   const apis = useApis();
   const { status } = useAuth();
+  const { visitorCountry } = useCountry();
   const { items, error, reload, configured } = useInbox();
   const notifications = useNotifications();
   const [offerCount, setOfferCount] = useState<number | null>(null);
@@ -21,9 +23,9 @@ export default function Messages() {
     void reload();
     if (!apis) return undefined;
     let alive = true;
-    void apis.account.promos().then((r) => { if (alive && r.ok) { setOfferCount(r.data.length); setFirstOffer(r.data[0]?.title ?? null); } });
+    void apis.account.promos(visitorCountry).then((r) => { if (alive && r.ok) { setOfferCount(r.data.length); setFirstOffer(r.data[0]?.title ?? null); } });
     return () => { alive = false; };
-  }, [reload, apis]));
+  }, [reload, apis, visitorCountry]));
   const signedIn = configured && status === 'signed_in';
   const latest = notifications.items?.[0] ?? null;
   const unreadUpdates = notifications.items?.filter((n) => !n.read).length ?? 0;

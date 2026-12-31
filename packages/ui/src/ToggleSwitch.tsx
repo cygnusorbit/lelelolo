@@ -2,12 +2,15 @@ import { useEffect, useRef } from 'react';
 import { Animated, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, minHitArea, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
+import { AppIcon, type IconName } from './AppIcon';
 
 export type ToggleSwitchProps = {
   value: boolean;
   onValueChange: (next: boolean) => void;
   label: string;
   disabled?: boolean;
+  /** Shows this icon in place of the text (a tight bar). The label is then only read out by a screen reader. */
+  icon?: IconName;
 };
 
 const TRACK_W = sizes.toggleTrackWidth;
@@ -16,7 +19,7 @@ const KNOB = sizes.toggleKnob;
 const PAD = (TRACK_H - KNOB) / 2;
 
 /** Slide toggle. Used everywhere instead of check marks (project rule 4): filters, online/offline, settings. */
-export const ToggleSwitch = ({ value, onValueChange, label, disabled = false }: ToggleSwitchProps) => {
+export const ToggleSwitch = ({ value, onValueChange, label, disabled = false, icon }: ToggleSwitchProps) => {
   const x = useRef(new Animated.Value(value ? 1 : 0)).current;
 
   useEffect(() => {
@@ -35,9 +38,9 @@ export const ToggleSwitch = ({ value, onValueChange, label, disabled = false }: 
       onPress={() => onValueChange(!value)}
       style={{ minHeight: minHitArea, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, opacity: disabled ? 0.5 : 1 }}
     >
-      <Text style={{ ...nativeText.body, flexShrink: 1 }}>{label}</Text>
+      {icon ? <AppIcon name={icon} size={sizes.tabIcon} color={value ? colors.primaryInk : colors.textMuted} /> : <Text style={{ ...nativeText.body, flexShrink: 1 }}>{label}</Text>}
       <Animated.View style={{ width: TRACK_W, height: TRACK_H, borderRadius: radius.pill, backgroundColor: trackColor, justifyContent: 'center' }}>
-        <Animated.View style={{ position: 'absolute', left: knobLeft, width: KNOB, height: KNOB, borderRadius: radius.pill, backgroundColor: colors.toggleKnob }} />
+        <Animated.View style={{ position: 'absolute', left: knobLeft, width: KNOB, height: KNOB, borderRadius: Math.max(0, radius.control - PAD), backgroundColor: colors.toggleKnob }} />
       </Animated.View>
     </Pressable>
   );

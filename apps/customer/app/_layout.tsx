@@ -3,10 +3,11 @@ import { I18nProvider, useCountryLanguage, useT } from '@lelelolo/i18n';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, type ReactNode } from 'react';
-import { appWordingSource, asRewardsActions, countrySettingsLoader, paletteLoader, typographyLoader } from '@lelelolo/supabase';
+import { appWordingSource, asRewardsActions, countrySettingsLoader, paletteLoader, lookLoader, typographyLoader } from '@lelelolo/supabase';
 import { colors, navTitleStyle } from '@lelelolo/tokens';
 import { AutoTranslateProvider, CountrySettingsProvider, RewardPopupHost, ThemeProvider, type TranslateFn } from '@lelelolo/ui';
 import { AuthProvider, client, useApis, useAuth } from '../src/state/session';
+import { CountryProvider, useCountry } from '../src/state/country';
 import { PushRegistration } from '../src/state/PushRegistration';
 import { FeedbackHost } from '../src/components/FeedbackHost';
 import { OnboardingGate } from '../src/components/OnboardingGate';
@@ -15,7 +16,7 @@ import { NameCardGate } from '../src/components/NameCardGate';
 /** Loads the admin's colours and text settings (platform, or the user's white-label franchise). null when Supabase is not configured: the defaults stay. */
 const loadPalette = client ? paletteLoader(client) : null;
 const loadTypography = client ? typographyLoader(client) : null;
-const loadCountry = client ? countrySettingsLoader(client) : null;
+const loadLook = client ? lookLoader(client) : null;
 /** Downloads the app wording of languages beyond English and Thai (Master: App wording). null when Supabase is not configured. */
 const wording = client ? appWordingSource(client) : undefined;
 
@@ -84,17 +85,20 @@ const CountryLanguage = () => {
   return null;
 };
 
-/** Loads the Country's currency, time zone and distance unit once, and again after a sign-in or sign-out. */
+/** Loads the Country's currency, time zone and distance unit once, and again after a sign-in, a sign-out or another Country on the Country button. */
 const CountryGate = ({ children }: { children: ReactNode }) => {
   const { status } = useAuth();
-  return <CountrySettingsProvider load={loadCountry} reloadKey={status}>{children}</CountrySettingsProvider>;
+  const { visitorCountry, version } = useCountry();
+  const load = useMemo(() => (client ? countrySettingsLoader(client, visitorCountry) : null), [visitorCountry]);
+  return <CountrySettingsProvider load={load} reloadKey={`${status}|${version}`}>{children}</CountrySettingsProvider>;
 };
 
 export default function RootLayout() {
   return (
     <I18nProvider storage={AsyncStorage} wording={wording}>
-      <ThemeProvider storage={AsyncStorage} load={loadPalette} loadTypography={loadTypography}>
+      <ThemeProvider storage={AsyncStorage} load={loadPalette} loadTypography={loadTypography} loadLook={loadLook}>
         <AuthProvider>
+        <CountryProvider>
          <CountryGate>
           <AutoTranslate>
             <PushRegistration />
@@ -107,6 +111,7 @@ export default function RootLayout() {
             <NameCardGate />
           </AutoTranslate>
          </CountryGate>
+        </CountryProvider>
         </AuthProvider>
       </ThemeProvider>
     </I18nProvider>

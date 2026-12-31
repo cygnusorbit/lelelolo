@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DriverInfoRowSchema, MyTeamRowSchema, partnerAppTeamUrl, teamInviteLink, teamMemberLabel, teamPhoneProblem, toDriverInfoView, toMyTeamView } from './team';
+import { DriverInfoRowSchema, MyTeamRowSchema, driverAppTeamUrl, teamInviteLink, teamMemberLabel, teamPhoneProblem, toDriverInfoView, toMyTeamView } from './team';
 
 const ID = '00000000-0000-4000-8000-000000000001';
 
@@ -23,7 +23,7 @@ describe('Team views', () => {
   });
   it('builds the web link and the vendor-app link', () => {
     expect(teamInviteLink('https://x.test/', '0123456789abcdef')).toBe('https://x.test/team/0123456789abcdef');
-    expect(partnerAppTeamUrl('0123456789abcdef')).toBe('lelelolo-partner://team/0123456789abcdef');
+    expect(driverAppTeamUrl('0123456789abcdef')).toBe('lelelolo-driver://team/0123456789abcdef');
   });
   it('checks a typed phone number like the database does', () => {
     for (const ok of ['', '  ', '0812345678', '+66 81 234 5678', '(02) 123-4567']) expect(teamPhoneProblem(ok), ok).toBe(false);

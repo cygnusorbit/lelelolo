@@ -7,15 +7,15 @@ export const PALETTE_KEYS = ['primary', 'primaryText', 'background', 'surface', 
 export type PaletteKey = (typeof PALETTE_KEYS)[number];
 export type Palette = Record<PaletteKey, string>;
 
-/** Platform default: lelelolo blue on white, Grab-style layout. Same values as app.default_appearance() in migration 0019. */
+/** Platform default: deep teal on white (the redesign of 2026-12-31). Same values as app.default_appearance() in migration 0116. */
 export const defaultPalette: Readonly<Palette> = Object.freeze({
-  primary: '#1494B8',
+  primary: '#0B4F63',
   primaryText: '#FFFFFF',
   background: '#FFFFFF',
-  surface: '#F4F6F7',
-  border: '#E1E6EA',
-  text: '#1C2329',
-  textMuted: '#5C6873',
+  surface: '#F4F7F8',
+  border: '#D5DFE3',
+  text: '#10262E',
+  textMuted: '#52676F',
 });
 
 /**
@@ -122,8 +122,59 @@ const fixedColors = {
   qrPaper: '#FFFFFF',
 } as const;
 
-export type Colors = Palette & ReturnType<typeof derivedColors> & { readonly [K in keyof typeof fixedColors]: string };
-const live: Colors = { ...defaultPalette, ...derivedColors(defaultPalette), ...fixedColors };
+// ===== Look: corners, shadow, spacing, button height, icons, the buttons on Home and three extra colours. An admin sets them on the website
+// (Appearance: Boxes, Pictures and icons, Home sections); the apps put them in place with applyLook() before the first screen draws, like the colours.
+// Same limits as table app_look (migration 0116): change both together. =====
+export const SHADOWS = ['none', 'soft', 'strong'] as const;
+export type ShadowStyle = (typeof SHADOWS)[number];
+export const SPACES = ['compact', 'normal', 'roomy'] as const;
+export type SpaceStyle = (typeof SPACES)[number];
+export const SERVICE_ICON_STYLES = ['coloured', 'line'] as const;
+export type ServiceIconStyle = (typeof SERVICE_ICON_STYLES)[number];
+export const TAB_ICON_STYLES = ['line', 'filled'] as const;
+export type TabIconStyle = (typeof TAB_ICON_STYLES)[number];
+/** Lowest and highest value of each number an admin may set. */
+export const LOOK_LIMITS = { cornerControl: [0, 28], cornerCard: [0, 28], buttonHeight: [44, 60], serviceIconSize: [28, 48] } as const;
+export type Look = {
+  /** null = the brand colour. */
+  headerColor: string | null;
+  offerColor: string;
+  /** Colour of line icons in Services. null = the brand colour made readable. */
+  lineIconColor: string | null;
+  cornerControl: number;
+  cornerCard: number;
+  shadow: ShadowStyle;
+  cardLines: boolean;
+  buttonHeight: number;
+  space: SpaceStyle;
+  showScan: boolean;
+  showRewards: boolean;
+  showAccount: boolean;
+  showFloating: boolean;
+  serviceIcons: ServiceIconStyle;
+  tabIcons: TabIconStyle;
+  serviceIconSize: number;
+  /** Pictures the admin uploaded (paths in the look-pictures bucket). null = the starting picture. */
+  noPhotoPath: string | null;
+  bellPath: string | null;
+};
+export const defaultLook: Readonly<Look> = Object.freeze({
+  headerColor: null, offerColor: '#C2410C', lineIconColor: null, cornerControl: 4, cornerCard: 4, shadow: 'soft', cardLines: true, buttonHeight: 52, space: 'normal',
+  showScan: true, showRewards: true, showAccount: true, showFloating: true, serviceIcons: 'coloured', tabIcons: 'line', serviceIconSize: 48, noPhotoPath: null, bellPath: null,
+});
+
+const LIGHT = '#FFFFFF';
+const DARK = '#10262E';
+/** Text that is readable on any colour: white when it reaches 4.5:1 there, otherwise the better of white and near-black. */
+export const readableText = (back: string): string => (contrastRatio(LIGHT, back) >= 4.5 || contrastRatio(LIGHT, back) >= contrastRatio(DARK, back) ? LIGHT : DARK);
+const lookColors = (p: Palette, look: Look) => {
+  const header = look.headerColor ?? p.primary;
+  return { header, onHeader: readableText(header), offer: look.offerColor, onOffer: readableText(look.offerColor), lineIcon: look.lineIconColor ?? inkFor(p.primary, p.background) };
+};
+
+export type Colors = Palette & ReturnType<typeof derivedColors> & ReturnType<typeof lookColors> & { readonly [K in keyof typeof fixedColors]: string };
+let liveLook: Look = { ...defaultLook };
+const live: Colors = { ...defaultPalette, ...derivedColors(defaultPalette), ...lookColors(defaultPalette, defaultLook), ...fixedColors };
 
 /** Read-only for screens. Only applyPalette() changes it. */
 export const colors: Readonly<Colors> = live;
@@ -132,7 +183,7 @@ export const colors: Readonly<Colors> = live;
 export const applyPalette = (raw: unknown): boolean => {
   const p = parsePalette(raw);
   if (!p) return false;
-  Object.assign(live, p, derivedColors(p));
+  Object.assign(live, p, derivedColors(p), lookColors(p, liveLook));
   return true;
 };
 
@@ -141,9 +192,86 @@ export const currentPalette = (): Palette => ({
   primary: live.primary, primaryText: live.primaryText, background: live.background, surface: live.surface, border: live.border, text: live.text, textMuted: live.textMuted,
 });
 
-export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-/** Box corners, measured from the Grab app: tag 6, input and search 12, card and tile 16, sheet and hero card 24, button and chip pill. */
-export const radius = { sm: 6, md: 12, lg: 16, xl: 24, pill: 999 } as const;
+type SpaceName = 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl';
+const SPACE_STEPS: Readonly<Record<SpaceStyle, Readonly<Record<SpaceName, number>>>> = {
+  compact: { xs: 4, sm: 6, md: 10, lg: 12, xl: 18, xxl: 24 },
+  normal: { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 },
+  roomy: { xs: 6, sm: 10, md: 14, lg: 20, xl: 30, xxl: 40 },
+};
+/** The distances of a look, without putting them in place (the website preview). */
+export const spacingFor = (space: SpaceStyle): Record<SpaceName, number> => ({ ...SPACE_STEPS[space] });
+const liveSpacing: Record<SpaceName, number> = spacingFor(defaultLook.space);
+/** Read-only for screens. Only applyLook() changes it. */
+export const spacing: Readonly<Record<SpaceName, number>> = liveSpacing;
+
+/** From this corner on, buttons, fields and avatars are drawn fully round. */
+export const FULL_ROUND_FROM = 28;
+const ROUND = 999;
+/**
+ * The corners of a look. `control` is for buttons, fields, chips and slide toggles; `lg` and `xl` for cards, sheets and heroes; `sm` and `md` for tags and pictures.
+ * `pill` follows `control` (avatars, badges, chips). `round` is always a circle: only for a dot on the map, a slider's thumb and the SOS button.
+ */
+export const radiusFor = (look: Pick<Look, 'cornerControl' | 'cornerCard'>) => {
+  const control = look.cornerControl >= FULL_ROUND_FROM ? ROUND : look.cornerControl;
+  return { sm: Math.min(6, look.cornerCard), md: Math.min(12, look.cornerCard), lg: look.cornerCard, xl: Math.round(look.cornerCard * 1.5), control, pill: control, round: ROUND };
+};
+const liveRadius: ReturnType<typeof radiusFor> = radiusFor(defaultLook);
+/** Read-only for screens. Only applyLook() changes it. */
+export const radius: Readonly<ReturnType<typeof radiusFor>> = liveRadius;
+
+const SHADOW_STEPS: Readonly<Record<ShadowStyle, { y: number; blur: number; opacity: number; elevation: number }>> = {
+  none: { y: 0, blur: 0, opacity: 0, elevation: 0 },
+  soft: { y: 2, blur: 8, opacity: 0.12, elevation: 2 },
+  strong: { y: 6, blur: 16, opacity: 0.26, elevation: 8 },
+};
+/** The shadow of a card for the phone apps (spread it into a style that has a background colour). */
+export const cardShadow = () => {
+  const x = SHADOW_STEPS[liveLook.shadow];
+  return { shadowColor: DARK, shadowOffset: { width: 0, height: x.y }, shadowOpacity: x.opacity, shadowRadius: x.blur, elevation: x.elevation };
+};
+/** The same shadow as a CSS box-shadow (the website preview). */
+export const cssShadowFor = (shadow: ShadowStyle): string => {
+  const x = SHADOW_STEPS[shadow];
+  return x.opacity === 0 ? 'none' : `0 ${x.y}px ${x.blur * 2}px rgba(16, 38, 46, ${x.opacity})`;
+};
+
+const within = (v: unknown, [lo, hi]: readonly [number, number]): v is number => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi;
+const oneOf = <T extends string>(list: readonly T[], v: unknown): T | null => list.find((x) => x === v) ?? null;
+/** A checked Look, or null when anything is missing or out of range, so a broken value can never reach the screens. */
+export const parseLook = (raw: unknown): Look | null => {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const v = raw as Record<string, unknown>;
+  const colour = (x: unknown): string | null | undefined => (x === null ? null : typeof x === 'string' ? normalizeHex(x) ?? undefined : undefined);
+  const path = (x: unknown): string | null | undefined => (x === null || typeof x === 'string' ? x : undefined);
+  const headerColor = colour(v['headerColor']);
+  const offerColor = colour(v['offerColor']);
+  const lineIconColor = colour(v['lineIconColor']);
+  const noPhotoPath = path(v['noPhotoPath']);
+  const bellPath = path(v['bellPath']);
+  const { cornerControl, cornerCard, buttonHeight, serviceIconSize, cardLines, showScan, showRewards, showAccount, showFloating } = v;
+  const shadow = oneOf(SHADOWS, v['shadow']);
+  const space = oneOf(SPACES, v['space']);
+  const serviceIcons = oneOf(SERVICE_ICON_STYLES, v['serviceIcons']);
+  const tabIcons = oneOf(TAB_ICON_STYLES, v['tabIcons']);
+  if (headerColor === undefined || !offerColor || lineIconColor === undefined || noPhotoPath === undefined || bellPath === undefined || !shadow || !space || !serviceIcons || !tabIcons) return null;
+  if (!within(cornerControl, LOOK_LIMITS.cornerControl) || !within(cornerCard, LOOK_LIMITS.cornerCard) || !within(buttonHeight, LOOK_LIMITS.buttonHeight) || !within(serviceIconSize, LOOK_LIMITS.serviceIconSize)) return null;
+  if (typeof cardLines !== 'boolean' || typeof showScan !== 'boolean' || typeof showRewards !== 'boolean' || typeof showAccount !== 'boolean' || typeof showFloating !== 'boolean') return null;
+  return { headerColor, offerColor, lineIconColor, cornerControl, cornerCard, shadow, cardLines, buttonHeight, space, showScan, showRewards, showAccount, showFloating, serviceIcons, tabIcons, serviceIconSize, noPhotoPath, bellPath };
+};
+
+/** Puts a checked look in place (call before the first screen draws). Returns false and changes nothing when it is invalid. */
+export const applyLook = (raw: unknown): boolean => {
+  const look = parseLook(raw);
+  if (!look) return false;
+  liveLook = look;
+  Object.assign(live, lookColors(live, look));
+  Object.assign(liveSpacing, spacingFor(look.space));
+  Object.assign(liveRadius, radiusFor(look));
+  liveButton.height = look.buttonHeight;
+  return true;
+};
+/** The look currently in use. */
+export const currentLook = (): Readonly<Look> => liveLook;
 
 // ===== Text: size, weight and font family. An admin sets all three (website: Appearance, Text); the apps put them in place with applyTypography()
 // before the first screen draws (ThemeProvider in packages/ui), exactly like the colours. The website itself always uses the defaults. =====
@@ -228,10 +356,11 @@ const FONT_FILE_SUFFIX: Readonly<Record<FontWeightValue, string>> = { '400': '40
 export const fontFaceName = (family: FontFamilyKey, weight: FontWeightValue): string | null =>
   family === 'system' ? null : `${FONT_FILE_PREFIX[family]}_${FONT_FILE_SUFFIX[weight]}`;
 export const minHitArea = 44;
+const liveButton = { height: defaultLook.buttonHeight };
 export const sizes = {
   avatar: 96, pin: 44, toggleTrackWidth: 48, toggleTrackHeight: 28, toggleKnob: 22, sliderThumb: 24, sliderTrack: 4, labelColumn: 64, photo: 200, borderThin: 1, borderThick: 2,
-  tabIcon: 24, icon: 20, tile: 56, tileIcon: 26, serviceIcon: 40, railCard: 220, badge: 20, searchBar: 40, button: 56, buttonSmall: 32, chip: 36, listRow: 52, rowIcon: 36, phonePreview: 280, mapPoint: 24,
-  avatarSmall: 64, cardPhoto: 96, promoCard: 132, heroBanner: 160, sosButton: 128, orderColumn: 200,
+  tabIcon: 24, icon: 20, tile: 56, tileIcon: 26, serviceIcon: 40, railCard: 220, badge: 20, searchBar: 40, /** Height of a big button; an admin sets it (Appearance, Boxes). */ get button(): number { return liveButton.height; }, buttonSmall: 32, chip: 36, listRow: 52, rowIcon: 36, phonePreview: 280, mapPoint: 24,
+  avatarSmall: 64, cardPhoto: 96, promoCard: 132, heroBanner: 160, sosButton: 128, orderColumn: 200, orderCard: 280, queueNumber: 44,
   /** Widest a website page or dialog grows: sign-in form, narrow page, wide page, dialog. */
   pageForm: 420, pageNarrow: 560, pageWide: 760, pageDialog: 820,
 } as const;

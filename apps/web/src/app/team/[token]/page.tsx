@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import { TEAM_INVITE_TOKEN, TeamInvitePreviewRowSchema, partnerAppTeamUrl, toTeamInvitePreview } from '@lelelolo/types';
+import { TEAM_INVITE_TOKEN, TeamInvitePreviewRowSchema, driverAppTeamUrl, toTeamInvitePreview } from '@lelelolo/types';
 import { getClient } from '../../../lib/supabase';
 import { H1, Muted, Notice, Stack, Button, Row } from '../../../components/ui';
 
-/** What a person sees after scanning a Team invitation QR code with the phone camera. No sign-in. Opens the partner app, where they tap Join Team. */
+/** What a person sees after scanning a Team invitation QR code with the phone camera. No sign-in. Opens the Driver app, where they tap Join Team. */
 export default function TeamInvitePage() {
   const { token } = useParams<{ token: string }>();
   const [shop, setShop] = useState<string | null | undefined>(undefined);
@@ -29,11 +29,11 @@ export default function TeamInvitePage() {
   return (
     <Stack>
       <H1>{shop.trim() === '' ? 'You are invited to join a Team' : `${shop} invites you to join its Team`}</H1>
-      <Muted>Open the partner app, sign in with your phone number, then tap Join Team on the home screen. You will work as a driver for this shop.</Muted>
+      <Muted>Open the Driver app, sign in with your phone number, then tap Join Team on the home screen. You will work as a driver for this shop.</Muted>
       <Row>
-        <a href={partnerAppTeamUrl(token)}><Button label="Open the partner app" /></a>
+        <a href={driverAppTeamUrl(token)}><Button label="Open the Driver app" /></a>
       </Row>
-      <Muted>No app yet? Install the lelelolo partner app from your app store, then open this page again.</Muted>
+      <Muted>No app yet? Install the Lelelolo Driver app from your app store, then open this page again.</Muted>
     </Stack>
   );
 }

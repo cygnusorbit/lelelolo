@@ -17,6 +17,14 @@ export const parseCountrySettings = (data: unknown): CountrySettings | null => {
   return { code: r.code, currency: r.currency, language: r.language, timeZone: r.time_zone, phoneCode: r.phone_code, dateFormat: r.date_format, distanceUnit: r.distance_unit };
 };
 
+/** One row of app_countries(): a Country a customer can pick, and where Look Around starts there. */
+export const CountryOptionRowSchema = z.object({ id: z.string().uuid(), code: z.string(), name: z.string(), currency: z.string(), lat: z.number().nullable(), lng: z.number().nullable(), mine: z.boolean() });
+export const CountryNameRowSchema = z.object({ entity_id: z.string().uuid(), field: z.string(), text_value: z.string() });
+export type CountryOption = { id: string; code: string; name: string; currency: string; center: { lat: number; lng: number } | null; mine: boolean };
+export const toCountryOption = (r: z.infer<typeof CountryOptionRowSchema>, translated?: string): CountryOption => ({
+  id: r.id, code: r.code, name: translated || r.name, currency: r.currency, center: r.lat !== null && r.lng !== null ? { lat: r.lat, lng: r.lng } : null, mine: r.mine,
+});
+
 // One copy for the whole app, like the active language: the apps and the website load it once and every formatter reads it.
 let current: CountrySettings | null = null;
 const listeners = new Set<() => void>();

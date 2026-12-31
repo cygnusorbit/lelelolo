@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { radius, sizes, spacing } from '@lelelolo/tokens';
+import { colors, normalizeHex, radius, sizes, spacing, textStyles } from '@lelelolo/tokens';
 import { dayRangeProblem, promoActions, translationLimit, type PromoAction, type PromoRow } from '@lelelolo/types';
 import { getClient } from '../lib/supabase';
 import { useAction, useLoad } from '../lib/useLoad';
@@ -9,13 +9,13 @@ import { TranslationEditor, saveExtraTexts } from './TranslationEditor';
 import { tooLongProblem, type Texts } from '../lib/translationTexts';
 
 type Category = { id: string; name: string };
-type Draft = { id: string | null; titleEn: string; bodyEn: string; action: PromoAction; categoryId: string; starts: string; ends: string; sort: string; active: boolean; placement: 'promo' | 'hero'; pictureEn: string | null; pictureTh: string | null };
+type Draft = { id: string | null; titleEn: string; bodyEn: string; action: PromoAction; categoryId: string; starts: string; ends: string; sort: string; active: boolean; placement: 'promo' | 'hero'; background: string | null; pictureEn: string | null; pictureTh: string | null };
 
 /** What each promo button does in the customer app, in the admin's words. */
 const ACTION_LABEL: Readonly<Record<PromoAction, string>> = {
   look_around: 'Open the map (Look Around)', request_now: 'Start a Request now', rewards: 'Open Rewards', invite: 'Invite friends (Rewards)', affiliate: 'Open the affiliate program', category: 'Open the map on one service',
 };
-const empty: Draft = { id: null, titleEn: '', bodyEn: '', action: 'look_around', categoryId: '', starts: '', ends: '', sort: '0', active: true, placement: 'promo', pictureEn: null, pictureTh: null };
+const empty: Draft = { id: null, titleEn: '', bodyEn: '', action: 'look_around', categoryId: '', starts: '', ends: '', sort: '0', active: true, placement: 'promo', background: null, pictureEn: null, pictureTh: null };
 const day = (iso: string | null) => (iso ? iso.slice(0, 10) : '');
 const isDay = (s: string) => s === '' || /^\d{4}-\d{2}-\d{2}$/.test(s);
 /** A yyyy-mm-dd day as the start of that day in the browser's time zone. */
@@ -30,7 +30,7 @@ export const PromoEditor = ({ franchiseId, scopeLabel, countryId = null }: { fra
   const none = { data: null, error: { message: 'not connected' } };
   const promos = useLoad<PromoRow[]>(async () => {
     if (!client) return none;
-    const q = client.from('home_promos').select('id, franchise_id, title_en, body_en, action, category_id, starts_at, ends_at, sort_order, active, picture_en_path, picture_th_path, placement').order('sort_order').order('created_at');
+    const q = client.from('home_promos').select('id, franchise_id, title_en, body_en, action, category_id, starts_at, ends_at, sort_order, active, picture_en_path, picture_th_path, placement, background_color').order('sort_order').order('created_at');
     if (franchiseId !== null) return q.eq('franchise_id', franchiseId);
     return countryId === null ? q.is('franchise_id', null).is('country_id', null) : q.is('franchise_id', null).eq('country_id', countryId);
   }, true, `${franchiseId}|${countryId}`);
@@ -60,7 +60,9 @@ export const PromoEditor = ({ franchiseId, scopeLabel, countryId = null }: { fra
     const ok = await run(async () => {
       if (!id) return { error: { message: 'The promo could not be saved.' } };
       const placed = await client.rpc('set_promo_placement', { p_promo: id, p_placement: draft.placement });
-      if (placed.error || franchiseId !== null) return placed;
+      if (placed.error) return placed;
+      const coloured = await client.rpc('set_promo_background', { p_promo: id, p_color: draft.placement === 'hero' ? draft.background : null });
+      if (coloured.error || franchiseId !== null) return coloured;
       return client.rpc('set_promo_country', { p_promo: id, p_country: countryId });
     }, 'Promo saved.', promos.reload);
     if (!ok) return;
@@ -106,14 +108,14 @@ export const PromoEditor = ({ franchiseId, scopeLabel, countryId = null }: { fra
   const openDraft = (p: PromoRow) => setDraft({
     id: p.id, titleEn: p.title_en, bodyEn: p.body_en, action: p.action, categoryId: p.category_id ?? '',
     starts: day(p.starts_at), ends: day(p.ends_at), sort: String(p.sort_order), active: p.active,
-    placement: p.placement, pictureEn: p.picture_en_path ?? null, pictureTh: p.picture_th_path ?? null,
+    placement: p.placement, background: p.background_color ?? null, pictureEn: p.picture_en_path ?? null, pictureTh: p.picture_th_path ?? null,
   });
   const categoryName = (id: string | null) => (categories.data ?? []).find((c) => c.id === id)?.name ?? '';
 
   return (
     <>
       <Card title={`Promos: ${scopeLabel}`}>
-        <Muted>Swipeable cards under the search bar on the customer Home (switch the "Promos" widget on in Home widgets). Each card has a title and a short text in both languages and opens one place in the app. Customers see the promos for everyone plus their own franchise&apos;s, lowest order number first.</Muted>
+        <Muted>Swipeable cards under the search bar on the customer Home (Appearance, Home sections: Promos). Each card has a title and a short text in both languages and opens one place in the app. Customers see the promos for everyone plus their own franchise&apos;s, lowest order number first.</Muted>
         {promos.error ? <Notice kind="error">{promos.error}</Notice> : null}
         {message ? <Notice kind={message.kind}>{message.text}</Notice> : null}
         <Table
@@ -133,14 +135,25 @@ export const PromoEditor = ({ franchiseId, scopeLabel, countryId = null }: { fra
           <Field label="Title (English)" value={draft.titleEn} onChange={(v) => set({ titleEn: v })} maxLength={60} />
           <Field label="Text (English, optional)" value={draft.bodyEn} onChange={(v) => set({ bodyEn: v })} maxLength={160} />
           <TranslationEditor franchiseId={franchiseId} entity="promo" itemId={draft.id} english={{ title: draft.titleEn, body: draft.bodyEn }} texts={texts} onTexts={setTexts} disabled={busy} />
-          <Select label="Where it shows" value={draft.placement} onChange={(v) => set({ placement: v === 'hero' ? 'hero' : 'promo' })} options={[{ value: 'promo', label: 'Promo carousel (swipeable cards)' }, { value: 'hero', label: 'Hero banner (big picture at the top; needs a picture)' }]} />
+          <Select label="Where it shows" value={draft.placement} onChange={(v) => set({ placement: v === 'hero' ? 'hero' : 'promo' })} options={[{ value: 'promo', label: 'Promo carousel (swipeable cards)' }, { value: 'hero', label: 'Hero banner (Country banner: the wide picture on Home; needs a picture)' }]} />
           {draft.id ? (
             <>
               {pictureField('en', draft.pictureEn)}
               {pictureField('th', draft.pictureTh)}
-              <Muted>A promo with a picture shows only the picture, so put any words in the picture. Best as a wide picture (about 2 to 1), PNG, JPG or WebP, under 1 MB.</Muted>
+              <Muted>{draft.placement === 'hero'
+                ? 'The picture fills the full width of Home, and the title and text are written under it, so leave words out of the picture. Best size 1170 x 720, with the main thing on the right. PNG, JPG or WebP, under 1 MB.'
+                : 'A card with a picture shows only the picture, so put any words in the picture. Best as a wide picture (about 2 to 1), PNG, JPG or WebP, under 1 MB.'}</Muted>
             </>
           ) : <Muted>Save the promo first, then add its picture.</Muted>}
+          {draft.placement === 'hero' ? (
+            <Row>
+              <label style={{ display: 'flex', alignItems: 'center', gap: spacing.md, ...textStyles.h3 }}>
+                <input type="color" value={(draft.background ?? colors.primarySoft).toLowerCase()} onChange={(e) => set({ background: normalizeHex(e.target.value) })} style={{ width: sizes.searchBar, height: sizes.searchBar, padding: 0, borderRadius: radius.control, cursor: 'pointer' }} />
+                Banner background{draft.background === null ? " (the app's own colour now)" : ''}
+              </label>
+              {draft.background !== null ? <Button label="Use the app's own colour" variant="secondary" onClick={() => set({ background: null })} disabled={busy} /> : null}
+            </Row>
+          ) : null}
           <Select label="Tapping it" value={draft.action} onChange={(v) => { const a = promoActions.find((x) => x === v); if (a) set({ action: a }); }} options={promoActions.map((a) => ({ value: a, label: ACTION_LABEL[a] }))} />
           {draft.action === 'category' ? <Select label="Service" value={draft.categoryId} onChange={(v) => set({ categoryId: v })} options={[{ value: '', label: 'Choose…' }, ...(categories.data ?? []).map((c) => ({ value: c.id, label: c.name }))]} /> : null}
           <Field label="First day (empty = today)" type="date" value={draft.starts} onChange={(v) => set({ starts: v })} />

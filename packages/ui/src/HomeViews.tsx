@@ -1,7 +1,7 @@
 import { Children, Fragment, useState, type ReactNode } from 'react';
-import { Image, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, Text, View, type ImageSourcePropType } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, fontSizes, fontWeights, minHitArea, radius, scaledToText, sizes, spacing, nativeText } from '@lelelolo/tokens';
+import { cardShadow, colors, currentLook, fontSizes, fontWeights, minHitArea, radius, readableText, scaledToText, sizes, spacing, nativeText } from '@lelelolo/tokens';
 import { notificationTimeText, type InboxItem } from '@lelelolo/types';
 import { useT } from '@lelelolo/i18n';
 import { AppIcon, type IconName } from './AppIcon';
@@ -11,12 +11,14 @@ import { Card, cardBoxStyle } from './Card';
 // Grab-style building blocks shared by both apps: coloured home header with a search bar, service tiles, banners,
 // grouped menu rows, the messages inbox and the standard empty state.
 
-/** The coloured top of a home screen. It clears the status bar itself (home screens have no native header). Without a greeting it is the slim Grab header that only holds `children`. */
+/** The part of a home screen behind the clock and battery. First child of the home ScrollView, with stickyHeaderIndices={[0]}: it stays while the rest scrolls, so the clock is always readable. */
+export const HomeStatusStrip = () => <View style={{ height: useSafeAreaInsets().top, backgroundColor: colors.header }} />;
+
+/** The coloured top of a home screen, under HomeStatusStrip (which clears the status bar). Without a greeting it is the slim Grab header that only holds `children`. */
 export const HomeHeader = ({ greeting, children }: { greeting?: string; children?: ReactNode }) => {
-  const insets = useSafeAreaInsets();
   return (
-    <View style={{ backgroundColor: colors.primary, paddingTop: insets.top + spacing.lg, paddingHorizontal: spacing.lg, paddingBottom: greeting ? spacing.xxl + spacing.lg : spacing.lg, gap: spacing.md }}>
-      {greeting ? <Text accessibilityRole="header" numberOfLines={2} style={{ ...nativeText.h1, color: colors.primaryText }}>{greeting}</Text> : null}
+    <View style={{ backgroundColor: colors.header, paddingTop: spacing.lg, paddingHorizontal: spacing.lg, paddingBottom: greeting ? spacing.xxl + spacing.lg : spacing.lg, gap: spacing.md }}>
+      {greeting ? <Text accessibilityRole="header" numberOfLines={2} style={{ ...nativeText.h1, color: colors.onHeader }}>{greeting}</Text> : null}
       {children}
     </View>
   );
@@ -75,20 +77,24 @@ export const SectionHeader = ({ title, actionLabel, onAction }: { title: string;
   </View>
 );
 
-/** One service: a big icon with no box and its name in body size underneath, like Grab. Five fit in a row (TileGrid). */
-export const ServiceTile = ({ icon, label, onPress, width, imageUrl, badge }: { icon: IconName; label: string; onPress: () => void; width?: number; imageUrl?: string | null; badge?: string }) => (
+/** One service: a big picture with no box and its name underneath, five in a row (TileGrid). The admin's own picture first, then the coloured starting picture, then a line icon (Appearance, Pictures and icons). */
+export const ServiceTile = ({ icon, label, onPress, width, imageUrl, art = null, badge }: { icon: IconName; label: string; onPress: () => void; width?: number; imageUrl?: string | null; art?: ImageSourcePropType | null; badge?: string }) => {
+  const { serviceIcons, serviceIconSize: size } = currentLook();
+  const picture = imageUrl ? { uri: imageUrl } : serviceIcons === 'coloured' ? art : null;
+  return (
   <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={({ pressed }) => ({ width: width ?? `${100 / TILES_PER_ROW}%`, alignItems: 'center', gap: spacing.xs, opacity: pressed ? 0.7 : 1 })}>
     <View style={{ width: sizes.tile, height: sizes.tile, alignItems: 'center', justifyContent: 'center' }}>
-      {imageUrl ? <Image accessibilityIgnoresInvertColors source={{ uri: imageUrl }} style={{ width: sizes.serviceIcon, height: sizes.serviceIcon }} resizeMode="contain" /> : <AppIcon name={icon} size={sizes.serviceIcon} color={colors.primaryInk} />}
+      {picture ? <Image accessibilityIgnoresInvertColors source={picture} style={{ width: size, height: size }} resizeMode="contain" /> : <AppIcon name={icon} size={Math.min(size, sizes.serviceIcon)} color={colors.lineIcon} />}
       {badge ? (
-        <View style={{ position: 'absolute', top: 0, right: -spacing.sm, paddingHorizontal: spacing.xs, borderRadius: radius.sm, backgroundColor: colors.primaryInk }}>
-          <Text numberOfLines={1} style={{ ...nativeText.label, color: colors.onPrimaryInk }}>{badge}</Text>
+        <View style={{ position: 'absolute', top: 0, right: -spacing.sm, paddingHorizontal: spacing.xs, borderRadius: radius.sm, backgroundColor: colors.offer }}>
+          <Text numberOfLines={1} style={{ ...nativeText.label, color: colors.onOffer }}>{badge}</Text>
         </View>
       ) : null}
     </View>
-    <Text numberOfLines={3} style={{ ...nativeText.body, alignSelf: 'stretch', textAlign: 'center' }}>{label}</Text>
+    <Text numberOfLines={2} style={{ ...nativeText.caption, color: colors.text, alignSelf: 'stretch', textAlign: 'center' }}>{label}</Text>
   </Pressable>
-);
+  );
+};
 
 const TILES_PER_ROW = 5;
 const TILE_ROWS = 2;
@@ -128,6 +134,40 @@ export const TileGrid = ({ children }: { children: ReactNode }) => {
   );
 };
 
+/** The tag on a picture: Offer, -20%. It sits in the bottom left corner; the picture's box must hide what sticks out. */
+export const OfferTag = ({ label }: { label: string }) => (
+  <View style={{ position: 'absolute', left: 0, bottom: 0, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderTopRightRadius: radius.md, backgroundColor: colors.offer }}>
+    <Text numberOfLines={1} style={{ ...nativeText.label, color: colors.onOffer }}>{label}</Text>
+  </View>
+);
+
+const BANNER_RATIO = 390 / 240; // the same shape as the advice on the website (1170 x 720)
+/**
+ * The Country banner: a picture over the full width of Home that runs into a band of its own colour, with the title, one line of text and, below them, a row of cards.
+ * It cancels the side padding of the sheet it stands in.
+ */
+export const CountryBanner = ({ picture, background, title, body, onPress, children }: { picture: ImageSourcePropType; background: string; title: string; body: string; onPress: () => void; children?: ReactNode }) => {
+  const ink = readableText(background);
+  return (
+    <View style={{ marginHorizontal: -spacing.lg }}>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${title}. ${body}`} onPress={onPress} style={({ pressed }) => ({ opacity: pressed ? 0.9 : 1 })}>
+        {/* The box sets the height: a picture that is part of the app would otherwise bring its own size. */}
+        <View style={{ width: '100%', aspectRatio: BANNER_RATIO }}><Image accessibilityIgnoresInvertColors source={picture} resizeMode="cover" style={{ width: '100%', height: '100%' }} /></View>
+        <View style={{ backgroundColor: background, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.lg, gap: spacing.xs }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+            <Text accessibilityRole="header" numberOfLines={2} style={{ ...nativeText.h1, color: ink, flexShrink: 1 }}>{title}</Text>
+            <View style={{ width: sizes.badge + spacing.xs, height: sizes.badge + spacing.xs, borderRadius: radius.control, backgroundColor: ink, alignItems: 'center', justifyContent: 'center' }}>
+              <AppIcon name="chevron-forward" color={background} />
+            </View>
+          </View>
+          {body !== '' ? <Text numberOfLines={2} style={{ ...nativeText.body, color: ink }}>{body}</Text> : null}
+        </View>
+      </Pressable>
+      {children ? <View style={{ backgroundColor: background, paddingLeft: spacing.lg, paddingBottom: spacing.lg }}>{children}</View> : null}
+    </View>
+  );
+};
+
 /** One of the two cards side by side at the top of Home: a small grey line, a bold title and a picture at the right (Grab). */
 export const ShortcutCard = ({ icon, line, title, onPress }: { icon: IconName; line: string; title: string; onPress: () => void }) => (
   <Pressable
@@ -148,14 +188,15 @@ export const ShortcutCard = ({ icon, line, title, onPress }: { icon: IconName; l
  * A promotion or call-to-action card. 'soft' is a light tint of the brand colour with dark text;
  * 'strong' uses the darker brand ink so white text stays readable whatever primary colour the admin picks.
  */
-export const Banner = ({ icon, title, body, actionLabel, onPress, tone = 'soft' }: { icon: IconName; title: string; body: string; actionLabel: string; onPress: () => void; tone?: 'soft' | 'strong' }) => {
+export const Banner = ({ icon, title, body, actionLabel, onPress, tone = 'soft', picture }: { icon: IconName; title: string; body: string; actionLabel: string; onPress: () => void; tone?: 'soft' | 'strong'; /** Drawn at the right instead of the icon. */ picture?: ImageSourcePropType }) => {
   const strong = tone === 'strong';
   const fore = strong ? colors.onPrimaryInk : colors.text;
   return (
     <View style={{ backgroundColor: strong ? colors.primaryInk : colors.primarySoft, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.sm }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
-        <AppIcon name={icon} color={strong ? colors.onPrimaryInk : colors.primaryInk} size={sizes.tileIcon} />
+        {picture ? null : <AppIcon name={icon} color={strong ? colors.onPrimaryInk : colors.primaryInk} size={sizes.tileIcon} />}
         <Text accessibilityRole="header" style={{ ...nativeText.h2, color: strong ? colors.onPrimaryInk : colors.primaryInk, flex: 1 }}>{title}</Text>
+        {picture ? <Image accessibilityIgnoresInvertColors source={picture} resizeMode="contain" style={{ width: sizes.tile, height: sizes.tile }} /> : null}
       </View>
       <Text style={{ ...nativeText.body, color: fore }}>{body}</Text>
       <Pressable
@@ -223,7 +264,7 @@ export const FloatingButton = ({ icon, label, onPress }: { icon: IconName; label
     accessibilityRole="button"
     accessibilityLabel={label}
     onPress={onPress}
-    style={({ pressed }) => ({ position: 'absolute', right: spacing.lg, bottom: spacing.lg, width: sizes.button, height: sizes.button, borderRadius: radius.pill, backgroundColor: colors.background, borderWidth: sizes.borderThin, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.9 : 1 })}
+    style={({ pressed }) => ({ position: 'absolute', right: spacing.lg, bottom: spacing.lg, width: sizes.button, height: sizes.button, borderRadius: radius.pill, backgroundColor: colors.background, borderWidth: sizes.borderThin, borderColor: colors.border, ...cardShadow(), alignItems: 'center', justifyContent: 'center', opacity: pressed ? 0.9 : 1 })}
   >
     <AppIcon name={icon} size={sizes.tileIcon} color={colors.primaryInk} />
   </Pressable>

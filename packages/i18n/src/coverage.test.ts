@@ -10,7 +10,7 @@ import { describe, expect, it } from 'vitest';
  */
 const root = process.env.LELELOLO_ROOT ?? fileURLToPath(new URL('../../..', import.meta.url));
 const SCANNED = [
-  'apps/customer/app', 'apps/customer/src', 'apps/vendor/app', 'apps/vendor/src', 'apps/store/app', 'apps/store/src',
+  'apps/customer/app', 'apps/customer/src', 'apps/vendor/app', 'apps/vendor/src', 'apps/store/app', 'apps/store/src', 'apps/driver/app', 'apps/driver/src',
   'packages/ui/src', 'packages/supabase/src', 'packages/types/src', 'packages/vendor-core/src', 'packages/discovery/src',
 ];
 

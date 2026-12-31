@@ -41,7 +41,7 @@ describe('shop front helpers', () => {
   });
   it('reads an Offer card row from the database', () => {
     const row = { offer_id: ID, vendor_id: ID2, shop_name: 'Shop', title: 'Fix tap', price_minor: 30000, currency: 'USD', discount_price_minor: 20000, discount_ends_on: null, photo_path: null, discount_percent: 33, distance_m: 455 };
-    expect(toOfferCard(OfferCardRowSchema.parse(row))).toEqual({ offerId: ID, vendorId: ID2, shopName: 'Shop', title: 'Fix tap', priceMinor: 30000, payMinor: 20000, currency: 'USD', discountPercent: 33, photoPath: null, distanceM: 455 });
+    expect(toOfferCard(OfferCardRowSchema.parse(row))).toEqual({ offerId: ID, vendorId: ID2, categoryId: null, shopName: 'Shop', title: 'Fix tap', priceMinor: 30000, payMinor: 20000, currency: 'USD', discountPercent: 33, photoPath: null, distanceM: 455 });
     expect(toOfferCard(OfferCardRowSchema.parse({ ...row, distance_m: null, discount_percent: undefined })).distanceM).toBeNull();
     expect(OfferCardRowSchema.safeParse({ ...row, discount_price_minor: 'x' }).success).toBe(false);
   });

@@ -42,7 +42,7 @@ export const TextField = ({ label, value, onChangeText, error, keyboardType, pla
       maxLength={maxLength ?? preset.maxLength ?? undefined}
       multiline={multiline}
       textAlignVertical={multiline ? 'top' : undefined}
-      style={{ minHeight: multiline ? minHitArea * 2 : minHitArea, ...(multiline ? { paddingVertical: spacing.sm } : {}), borderWidth: sizes.borderThin, borderColor: problem ? colors.danger : colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, ...nativeText.body, backgroundColor: colors.background }}
+      style={{ minHeight: multiline ? minHitArea * 2 : minHitArea, ...(multiline ? { paddingVertical: spacing.sm } : {}), borderWidth: sizes.borderThin, borderColor: problem ? colors.danger : colors.border, borderRadius: radius.control, paddingHorizontal: spacing.md, ...nativeText.body, backgroundColor: colors.background }}
     />
     {problem ? <Text style={{ ...nativeText.caption, color: colors.danger }}>{problem}</Text> : null}
   </View>

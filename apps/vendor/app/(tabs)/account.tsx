@@ -4,7 +4,7 @@ import { languageName, useLocale, useT } from '@lelelolo/i18n';
 import type { Brand, MyProfile } from '@lelelolo/types';
 import { BetaNote, BrandBadge, MenuGroup, MenuRow, ProfileHeader, Screen, SectionHeader, SignOutButton } from '@lelelolo/ui';
 import { useApis, useAuth, useBetaInfo, useNotifications } from '../../src/state/AuthProvider';
-import { useDriverMode } from '../../src/state/driverMode';
+import { useIsDriver } from '../../src/state/isDriver';
 import { useSignOut } from '../../src/state/PushRegistration';
 
 /** Account tab: your own details, everything about the shop (profile, shop front, services, hours, reviews), rewards, help, safety, settings, language, sign out. */
@@ -17,7 +17,7 @@ export default function Account() {
   const apis = useApis();
   const { unread, reload } = useNotifications();
   const beta = useBetaInfo();
-  const isDriver = Boolean(useDriverMode()); // a driver has no shop, so the shop entries are hidden
+  const isDriver = useIsDriver() === true; // a driver has no shop, so the shop entries are hidden
   const [founding, setFounding] = useState(false);
   const [profile, setProfile] = useState<MyProfile | null>(null);
   const [brand, setBrand] = useState<(Brand & { logoUrl: string | null }) | null>(null);

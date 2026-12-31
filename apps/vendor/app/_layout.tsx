@@ -3,7 +3,7 @@ import { I18nProvider, useCountryLanguage, useT } from '@lelelolo/i18n';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useMemo, type ReactNode } from 'react';
-import { appWordingSource, asRewardsActions, countrySettingsLoader, paletteLoader, typographyLoader } from '@lelelolo/supabase';
+import { appWordingSource, asRewardsActions, countrySettingsLoader, paletteLoader, lookLoader, typographyLoader } from '@lelelolo/supabase';
 import { colors, navTitleStyle } from '@lelelolo/tokens';
 import { CountrySettingsProvider, RewardPopupHost, ThemeProvider } from '@lelelolo/ui';
 import { AuthProvider, client, useApis, useAuth } from '../src/state/AuthProvider';
@@ -16,6 +16,7 @@ import { OnboardingGate } from '../src/components/OnboardingGate';
 /** Loads the admin's colours (platform, or the vendor's white-label franchise). null when Supabase is not configured: the defaults stay. */
 const loadPalette = client ? paletteLoader(client) : null;
 const loadTypography = client ? typographyLoader(client) : null;
+const loadLook = client ? lookLoader(client) : null;
 const loadCountry = client ? countrySettingsLoader(client) : null;
 /** Downloads the app wording of languages beyond English and Thai (Master: App wording). null when Supabase is not configured. */
 const wording = client ? appWordingSource(client) : undefined;
@@ -63,7 +64,6 @@ const Screens = () => {
           <Stack.Screen name="help" options={{ title: t('help.title') }} />
           <Stack.Screen name="invite/[token]" options={{ title: t('invite.partner.title') }} />
           <Stack.Screen name="team" options={{ title: t('team.title') }} />
-          <Stack.Screen name="team/[token]" options={{ title: t('team.title') }} />
         </Stack>
   );
 };
@@ -91,7 +91,7 @@ const CountryGate = ({ children }: { children: ReactNode }) => {
 export default function RootLayout() {
   return (
     <I18nProvider storage={AsyncStorage} wording={wording}>
-      <ThemeProvider storage={AsyncStorage} load={loadPalette} loadTypography={loadTypography}>
+      <ThemeProvider storage={AsyncStorage} load={loadPalette} loadTypography={loadTypography} loadLook={loadLook}>
         <AuthProvider>
          <CountryGate>
           <VendorProvider>

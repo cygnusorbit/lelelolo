@@ -353,6 +353,23 @@ export const createDataHooks = (getClient: () => SupabaseClient | null, getUserI
     return { photos, reload, apis };
   };
 
+  /** The Address details of a delivery, refreshed with the order. `details` is undefined until the first answer; `enabled` false asks nothing. */
+  const useOrderAddress = (orderId: string, enabled: boolean) => {
+    const apis = useApis();
+    const [details, setDetails] = useState<string | null | undefined>(undefined);
+    const [error, setError] = useState<string | null>(null);
+    const reload = useCallback(async () => {
+      if (!apis || !enabled) return;
+      const r = await apis.orders.address(orderId);
+      if (r.ok) { setDetails(r.data); setError(null); } else setError(r.message);
+    }, [apis, orderId, enabled]);
+    useEffect(() => {
+      void reload();
+      return apis && enabled ? apis.orders.subscribe(() => { void reload(); }) : undefined;
+    }, [apis, enabled, reload]);
+    return { details, error, reload };
+  };
+
   /** The messages inbox. The Messages tab calls reload each time it comes into view. */
   const useInbox = () => {
     const apis = useApis();
@@ -414,5 +431,5 @@ export const createDataHooks = (getClient: () => SupabaseClient | null, getUserI
     return { board, invites, error, reload };
   };
 
-  return { useApis, useStoreBoard, useNotifications, useVendorReviews, useShopReviews, useOrders, useOrderDetail, useChat, useBetaInfo, useCategories, useRequest, useMyRequests, useOpenRequests, useVendorLocation, useOrderPhotos, useInbox, useHomeWidgets };
+  return { useApis, useStoreBoard, useNotifications, useVendorReviews, useShopReviews, useOrders, useOrderDetail, useChat, useBetaInfo, useCategories, useRequest, useMyRequests, useOpenRequests, useVendorLocation, useOrderPhotos, useOrderAddress, useInbox, useHomeWidgets };
 };

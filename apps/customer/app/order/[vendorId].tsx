@@ -4,7 +4,7 @@ import { Image, Modal, Share, Text, View } from 'react-native';
 import { useLocale, useT } from '@lelelolo/i18n';
 import { colors, radius, sizes, spacing, nativeText } from '@lelelolo/tokens';
 import {
-  bookableStarts, bookingDurationMinutes, DEFAULT_DURATION_MINUTES, formatMoney, itemTypes, formatDay, formatLocalTime, paymentLabel, upcomingDays, utcOffsetMinutes,
+  ADDRESS_DETAILS_MAX, bookableStarts, bookingDurationMinutes, DEFAULT_DURATION_MINUTES, formatMoney, itemTypes, formatDay, formatLocalTime, paymentLabel, upcomingDays, utcOffsetMinutes,
   localMidnightMs, fulfilLabel, fulfilments, isUuid, sortBySection, type Fulfilment, type OfferFront, type SectionView, type TimeRange,
   choiceTitles, deliveryProblem, extrasMinor, quantityOf, withQuantity, type CartLine, type DeliveryQuote,
   customerAppShopUrl, pickDisclaimer, readableOn, noFavouriteAlerts, type FavouriteAlerts, type ShopPublicInfo,
@@ -58,6 +58,7 @@ export default function OrderScreen() {
   const enabledPayments = useEnabledPaymentMethods();
   const paymentChoice = enabledPayments.includes(payment) ? payment : enabledPayments[0] ?? payment;
   const [shareLocation, setShareLocation] = useState(false);
+  const [addressDetails, setAddressDetails] = useState('');
   const [placing, setPlacing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nowMs] = useState(() => Date.now());
@@ -156,8 +157,10 @@ export default function OrderScreen() {
       coupon: coupon.trim() === '' ? null : coupon.trim(),
       location: sharedPlace,
     });
+    // The order exists from here on: when only the Address details fail to save, its page says so and offers the field again.
+    const address = r.ok && way === 'delivery' && addressDetails.trim() !== '' ? await apis.orders.setAddress(r.data, addressDetails) : null;
     setPlacing(false);
-    if (r.ok) { analytics.track('order_placed', { app: 'customer' }); router.replace({ pathname: '/orders/[id]', params: { id: r.data } }); }
+    if (r.ok) { analytics.track('order_placed', { app: 'customer' }); router.replace({ pathname: '/orders/[id]', params: address && !address.ok ? { id: r.data, addressNotSaved: '1' } : { id: r.data } }); }
     else setError(r.message);
   };
 
@@ -294,6 +297,12 @@ export default function OrderScreen() {
           <Text style={{ ...nativeText.caption }}>
             {source === 'gps' ? t('c.place.roughArea') : t('c.place.locationOff')}
           </Text>
+          {way === 'delivery' ? (
+            <>
+              <TextField label={t('addr.title')} placeholder={t('addr.hint')} value={addressDetails} onChangeText={setAddressDetails} maxLength={ADDRESS_DETAILS_MAX} multiline />
+              <Text style={{ ...nativeText.caption }}>{t('addr.private')}</Text>
+            </>
+          ) : null}
 
           <Card>
             {delivering && quote?.status === 'ok' ? <Text style={{ ...nativeText.body }}>{t('order.deliveryFee')} · {feeMinor === 0 ? t('dlv.fact.free') : formatMoney(feeMinor, quote.currency)}</Text> : null}

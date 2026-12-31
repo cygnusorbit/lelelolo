@@ -4,6 +4,7 @@ import { createContentTextsApi } from '@lelelolo/supabase';
 import { z } from 'zod';
 import { activeCurrency, BoostSchema, ExchangeRateRowSchema, nameFrom, type TranslatedTexts } from '@lelelolo/types';
 import { CategoryRowSchema, OfferPriceRowSchema, RankRowSchema, RatingRowSchema, VendorRowSchema, listingsFromRows, type VendorListing } from '@lelelolo/discovery';
+import { useCountry } from '../state/country';
 import { useAuth } from '../state/session';
 import { categories as seedCategories, seedVendors, type CategoryInfo } from './seed';
 
@@ -12,6 +13,7 @@ export type Catalog = { vendors: readonly VendorListing[]; categories: readonly 
 /** Real vendors and categories from Supabase when it is configured; the built-in sample list otherwise (or if loading fails). */
 export const useCatalog = (): Catalog => {
   const { client } = useAuth();
+  const { visitorCountry } = useCountry();
   const [live, setLive] = useState<{ vendors: VendorListing[]; categories: CategoryInfo[] } | null>(null);
 
   useEffect(() => {
@@ -24,7 +26,7 @@ export const useCatalog = (): Catalog => {
         client.from('categories').select('id, name, icon, icon_path').order('sort_order'),
         client.from('vendor_rating_stats').select('vendor_id, review_count, rating_average'),
         client.rpc('search_boost'),
-        client.rpc('search_ranks'),
+        client.rpc('search_ranks', { p_country: visitorCountry }),
         client.from('exchange_rates').select('currency, per_usd'),
       ]);
       if (v.error || o.error || c.error) return; // keep the sample list rather than showing an empty map by mistake
@@ -41,10 +43,10 @@ export const useCatalog = (): Catalog => {
       // Exchange rates only compare shops with different currencies; without them such a shop is listed last under Lowest price.
       const rateRows = z.array(ExchangeRateRowSchema).safeParse(x.data);
       const rates = new Map(!x.error && rateRows.success ? rateRows.data.map((q) => [q.currency, q.per_usd] as const) : []);
-      setLive({ vendors: listingsFromRows(vendors.data, offers.data, !r.error && ratingRows.success ? ratingRows.data : [], boost, !k.error && rankRows.success ? rankRows.data : [], { currency: activeCurrency(), rates }), categories: cats.data.map((c) => ({ id: c.id, name: c.name, icon: c.icon ?? null, iconPath: c.icon_path ?? null })) });
+      setLive({ vendors: listingsFromRows(vendors.data, offers.data, !r.error && ratingRows.success ? ratingRows.data : [], boost, !k.error && rankRows.success ? rankRows.data : [], { currency: activeCurrency(), rates }), categories: cats.data.map((c) => ({ id: c.id, name: c.name, nameEn: c.name, icon: c.icon ?? null, iconPath: c.icon_path ?? null })) });
     })().catch(() => { /* offline: the sample list stays */ });
     return () => { alive = false; };
-  }, [client]);
+  }, [client, visitorCountry]);
 
   // Category names in the person's language (the Master writes them on the website). Until they load, or when a name has none, the English name shows.
   const { language } = useLanguage();

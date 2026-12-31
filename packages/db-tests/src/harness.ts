@@ -170,6 +170,11 @@ export const makeDb = async (): Promise<PGlite> => {
   await db.exec(migration('0112_delivery_and_options.sql'));
   await db.exec(migration('0113_kitchen_backstore.sql'));
   await db.exec(migration('0114_declined_list.sql'));
+  await db.exec(migration('0115_driver_app_push.sql'));
+  await db.exec(migration('0116_app_look.sql'));
+  await db.exec(migration('0117_pick_country.sql'));
+  await db.exec(migration('0118_visitor_offers.sql'));
+  await db.exec(migration('0119_address_details.sql'));
   await db.exec(`
     insert into franchises (id, name, is_master) values ('${ID.fA}','Franchise A',false),('${ID.fB}','Franchise B',false);
     insert into profiles (id, role, franchise_id, display_name, phone) values
